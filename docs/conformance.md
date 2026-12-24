@@ -116,7 +116,8 @@ first run:
 | JavaScript drops the rounding of compact forms when `roundingPriority` stands alone | 3 |
 | ICU writes the symbol beside the name when the currency has a pattern of its own | 1 |
 
-Four more reasons come only with other seeds: they are the methods of `MFIntlComparison` with the pragma
+The other two runs have one more reason: when twelve hours are asked for, JavaScript counts from 12 to 11,
+and CLDR from 0 to 11 in Japanese. Each reason is a method of `MFIntlComparison` with the pragma
 `reason:kinds:`.
 
 To run it again:

@@ -178,14 +178,6 @@ MFIntlComparison >> hasOldZoneName: aCase [
 ]
 
 { #category : 'explaining' }
-MFIntlComparison >> hasOtherHourLength: aCase [
-
-	<reason: 'V8 gives the hour the length of its option, not the one of the language' kinds: #( 'date' )>
-	^ (((aCase at: 'options') at: 'skeleton') includesAnyOf: 'hHj') and: [
-		  (self hasPlainSpaces: aCase) not and: [ (self simplified: (aCase at: 'ours')) = (self simplified: (aCase at: 'text')) ] ]
-]
-
-{ #category : 'explaining' }
 MFIntlComparison >> hasOtherJoin: aCase [
 
 	<reason: 'The files of ICU for fr-ML lack the pattern that joins a date and a time' kinds: #( 'date' )>
@@ -237,14 +229,6 @@ MFIntlComparison >> hasRulesOfLanguage: aCase [
 	(locale parentNames anySatisfy: [ :each |
 		 each = 'pt-PT' or: [ each ~= 'root' and: [ (each copyUpTo: $-) ~= locale id language ] ] ]) ifFalse: [ ^ false ].
 	^ (self digitsIn: (aCase at: 'ours')) = (self digitsIn: (aCase at: 'text'))
-]
-
-{ #category : 'explaining' }
-MFIntlComparison >> hasSignsOfRegion: aCase [
-	"The escudo of Cape Verde has the dollar sign as its decimal sign."
-
-	<reason: 'ICU writes all currencies with the signs of the currency of the region' kinds: #( 'currency' )>
-	^ (aCase at: 'locale') = 'pt-CV' and: [ (self digitsIn: (aCase at: 'ours')) = (self digitsIn: (aCase at: 'text')) ]
 ]
 
 { #category : 'explaining' }

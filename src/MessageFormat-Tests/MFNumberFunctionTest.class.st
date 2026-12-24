@@ -28,6 +28,20 @@ MFNumberFunctionTest >> testCategoryOfTheDigits [
 ]
 
 { #category : 'tests' }
+MFNumberFunctionTest >> testCategoryOfTheWholeNumber [
+	"1E6 is a million and 1K is a thousand: neither is `one`."
+
+	#( #( '1000000 :number pharo:notation=scientific' '1E6 files' ) #( '1 :number pharo:notation=scientific' '1E0 file' )
+	   #( '1000 :number pharo:notation=engineering' '1E3 files' ) #( '1000 :number pharo:notation=compact' '1K files' )
+	   #( '0.1 :number pharo:notation=scientific' '1E-1 files' ) ) do: [ :each |
+		self
+			assert: ('.local $n = {NUMBER} .match $n one {{{$n} file}} * {{{$n} files}}' copyReplaceAll: 'NUMBER' with: each first)
+			writes: each second ].
+	self assert: '{100 :unit unit=meter unitDisplay=long pharo:notation=scientific}' writes: '1E2 meters'.
+	self assert: '{1 :unit unit=meter unitDisplay=long pharo:notation=scientific}' writes: '1E0 meter'
+]
+
+{ #category : 'tests' }
 MFNumberFunctionTest >> testCompactFormOfTheNumberOne [
 	"French has a word alone for the very number 1000, not for -1000."
 

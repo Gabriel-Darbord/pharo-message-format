@@ -123,9 +123,9 @@ MFNumberFormat >> basicPrecision [
 
 { #category : 'accessing' }
 MFNumberFormat >> categoryOf: aRoundedNumber [
-	"The plural category of the digits that are written."
+	"The plural category of the digits that are written. In a compact or scientific form the whole number counts, as in ICU: 1E6 is a million, and not one."
 
-	^ locale cardinalRules categoryOf: (notation pluralOperandsOf: aRoundedNumber)
+	^ locale cardinalRules categoryOf: aRoundedNumber pluralOperands
 ]
 
 { #category : 'settings' }
@@ -410,7 +410,7 @@ MFNumberFormat >> numberingSystem: aString [
 { #category : 'accessing' }
 MFNumberFormat >> ordinalCategoryOf: aRoundedNumber [
 
-	^ locale ordinalRules categoryOf: (notation pluralOperandsOf: aRoundedNumber)
+	^ locale ordinalRules categoryOf: aRoundedNumber pluralOperands
 ]
 
 { #category : 'private' }

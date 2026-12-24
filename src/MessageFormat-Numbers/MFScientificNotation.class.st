@@ -57,13 +57,6 @@ MFScientificNotation >> minimumExponentDigits: anInteger [
 	minimumExponentDigits := anInteger
 ]
 
-{ #category : 'accessing' }
-MFScientificNotation >> pluralOperandsOf: aRoundedNumber [
-	"The digits before the exponent decide, as in ICU."
-
-	^ aRoundedNumber mantissa pluralOperands
-]
-
 { #category : 'rounding' }
 MFScientificNotation >> round: aDecimal for: aFormat [
 	"Rounding can make the number longer: 9.99E2 with two digits is 1.0E3."

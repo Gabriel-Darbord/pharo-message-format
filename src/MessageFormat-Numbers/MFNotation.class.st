@@ -28,12 +28,6 @@ MFNotation >> patternFor: aRoundedNumber in: aFormat [
 	^ aFormat pattern
 ]
 
-{ #category : 'accessing' }
-MFNotation >> pluralOperandsOf: aRoundedNumber [
-
-	^ aRoundedNumber pluralOperands
-]
-
 { #category : 'rounding' }
 MFNotation >> round: aDecimal for: aFormat [
 

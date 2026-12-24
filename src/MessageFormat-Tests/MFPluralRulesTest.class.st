@@ -80,6 +80,22 @@ MFPluralRulesTest >> testOperands [
 ]
 
 { #category : 'tests' }
+MFPluralRulesTest >> testOperandsOfNegativeExponent [
+	"A negative exponent moves the digits behind the point: 1.20e-3 is 0.00120."
+
+	| operands |
+	operands := MFPluralOperands from: '1.20e-3'.
+	self assert: operands n equals: 12 / 10000.
+	self assert: operands i equals: 0.
+	self assert: operands v equals: 5.
+	self assert: operands w equals: 4.
+	self assert: operands f equals: 120.
+	self assert: operands t equals: 12.
+	self assert: operands e equals: -3.
+	self assert: (MFPluralOperands from: '123.4e-1') i equals: 12
+]
+
+{ #category : 'tests' }
 MFPluralRulesTest >> testPolish [
 
 	self

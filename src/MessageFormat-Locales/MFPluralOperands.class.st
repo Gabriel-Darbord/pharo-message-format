@@ -80,14 +80,20 @@ MFPluralOperands >> numberFrom: digits [
 
 { #category : 'initialization' }
 MFPluralOperands >> setInteger: anInteger fraction: aString exponent: anExponent [
-	"With an exponent the value is the whole number: 1.2c6 is 1200000."
+	"With an exponent the value is the whole number: 1.2c6 is 1200000, and 1.2e-3 is 0.0012."
 
-	| moved |
+	| digits size |
 	exponent := anExponent.
-	moved := exponent min: aString size.
-	integer := anInteger * (10 raisedTo: exponent) + ((self numberFrom: (aString first: moved)) * (10 raisedTo: exponent - moved)).
-	fraction := aString allButFirst: moved.
-	fractionSize := fraction size
+	digits := anInteger * (10 raisedTo: aString size) + (self numberFrom: aString).
+	size := aString size - exponent.
+	size < 0 ifTrue: [
+			digits := digits * (10 raisedTo: size negated).
+			size := 0 ].
+	integer := digits // (10 raisedTo: size).
+	fractionSize := size.
+	fraction := size = 0
+		            ifTrue: [ '' ]
+		            ifFalse: [ digits \\ (10 raisedTo: size) printPaddedWith: $0 to: size ]
 ]
 
 { #category : 'private' }

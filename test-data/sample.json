@@ -1,0 +1,1375 @@
+{
+ "messageformat": "4.1.0",
+ "node": "26.0.0",
+ "icu": "78.3",
+ "cases": [
+  {
+   "language": "en",
+   "key": "files.deleted",
+   "values": {
+    "count": 1
+   },
+   "messageformat": "1 file was deleted.",
+   "errors": [],
+   "intl": [
+    "1"
+   ]
+  },
+  {
+   "language": "en",
+   "key": "files.deleted",
+   "values": {
+    "count": 2
+   },
+   "messageformat": "2 files were deleted.",
+   "errors": [],
+   "intl": [
+    "2"
+   ]
+  },
+  {
+   "language": "en",
+   "key": "files.deleted",
+   "values": {
+    "count": 5
+   },
+   "messageformat": "5 files were deleted.",
+   "errors": [],
+   "intl": [
+    "5"
+   ]
+  },
+  {
+   "language": "en",
+   "key": "files.deleted",
+   "values": {
+    "count": 1000000
+   },
+   "messageformat": "1,000,000 files were deleted.",
+   "errors": [],
+   "intl": [
+    "1,000,000"
+   ]
+  },
+  {
+   "language": "en",
+   "key": "mail.new",
+   "values": {
+    "count": 0
+   },
+   "messageformat": "You have no new messages.",
+   "errors": [],
+   "intl": [
+    "0"
+   ]
+  },
+  {
+   "language": "en",
+   "key": "mail.new",
+   "values": {
+    "count": 1200
+   },
+   "messageformat": "You have 1,200 new messages.",
+   "errors": [],
+   "intl": [
+    "1,200"
+   ]
+  },
+  {
+   "language": "en",
+   "key": "race.rank",
+   "values": {
+    "rank": 1
+   },
+   "messageformat": "You finished 1st.",
+   "errors": [],
+   "intl": [
+    "1"
+   ]
+  },
+  {
+   "language": "en",
+   "key": "race.rank",
+   "values": {
+    "rank": 23
+   },
+   "messageformat": "You finished 23rd.",
+   "errors": [],
+   "intl": [
+    "23"
+   ]
+  },
+  {
+   "language": "en",
+   "key": "report.average",
+   "values": {
+    "value": 1234567.891
+   },
+   "messageformat": "Average: 1,234,567.891",
+   "errors": [],
+   "intl": [
+    "1,234,567.891"
+   ]
+  },
+  {
+   "language": "en",
+   "key": "cart.total",
+   "values": {
+    "price": 1234.5,
+    "currency": "EUR"
+   },
+   "messageformat": "Total: €1,234.50",
+   "errors": [],
+   "intl": [
+    "€1,234.50"
+   ]
+  },
+  {
+   "language": "en",
+   "key": "cart.total",
+   "values": {
+    "price": 5000,
+    "currency": "JPY"
+   },
+   "messageformat": "Total: ¥5,000",
+   "errors": [],
+   "intl": [
+    "¥5,000"
+   ]
+  },
+  {
+   "language": "en",
+   "key": "sale.off",
+   "values": {
+    "part": 0.25
+   },
+   "messageformat": "25% off",
+   "errors": [],
+   "intl": [
+    "25%"
+   ]
+  },
+  {
+   "language": "en",
+   "key": "run.distance",
+   "values": {
+    "distance": 42.195
+   },
+   "messageformat": "You ran 42.195 kilometers.",
+   "errors": [],
+   "intl": [
+    "42.195 kilometers"
+   ]
+  },
+  {
+   "language": "en",
+   "key": "meeting.start",
+   "values": {
+    "when": "2026-12-24T17:30:00Z"
+   },
+   "messageformat": "The meeting starts on Thursday, December 24 at 6:30 PM.",
+   "errors": [],
+   "intl": [
+    "Thursday, December 24",
+    "6:30 PM"
+   ]
+  },
+  {
+   "language": "en",
+   "key": "photo.added",
+   "values": {
+    "name": "Zoé",
+    "gender": "female"
+   },
+   "messageformat": "⁨Zoé⁩ added your photo to her album.",
+   "errors": [],
+   "intl": []
+  },
+  {
+   "language": "en",
+   "key": "photo.added",
+   "values": {
+    "name": "ليلى",
+    "gender": "other"
+   },
+   "messageformat": "⁨ليلى⁩ added your photo to their album.",
+   "errors": [],
+   "intl": []
+  },
+  {
+   "language": "en",
+   "key": "post.likes",
+   "values": {
+    "name": "Ada",
+    "count": 0
+   },
+   "messageformat": "Nobody likes this yet.",
+   "errors": [],
+   "intl": []
+  },
+  {
+   "language": "en",
+   "key": "post.likes",
+   "values": {
+    "name": "Ada",
+    "count": 2
+   },
+   "messageformat": "⁨Ada⁩ and 1 other person like this.",
+   "errors": [],
+   "intl": []
+  },
+  {
+   "language": "en",
+   "key": "post.likes",
+   "values": {
+    "name": "Ada",
+    "count": 1235
+   },
+   "messageformat": "⁨Ada⁩ and 1,234 other people like this.",
+   "errors": [],
+   "intl": [
+    "1,234"
+   ]
+  },
+  {
+   "language": "fr",
+   "key": "files.deleted",
+   "values": {
+    "count": 1
+   },
+   "messageformat": "1 fichier a été supprimé.",
+   "errors": [],
+   "intl": [
+    "1"
+   ]
+  },
+  {
+   "language": "fr",
+   "key": "files.deleted",
+   "values": {
+    "count": 2
+   },
+   "messageformat": "2 fichiers ont été supprimés.",
+   "errors": [],
+   "intl": [
+    "2"
+   ]
+  },
+  {
+   "language": "fr",
+   "key": "files.deleted",
+   "values": {
+    "count": 5
+   },
+   "messageformat": "5 fichiers ont été supprimés.",
+   "errors": [],
+   "intl": [
+    "5"
+   ]
+  },
+  {
+   "language": "fr",
+   "key": "files.deleted",
+   "values": {
+    "count": 1000000
+   },
+   "messageformat": "1 000 000 de fichiers ont été supprimés.",
+   "errors": [],
+   "intl": [
+    "1 000 000"
+   ]
+  },
+  {
+   "language": "fr",
+   "key": "mail.new",
+   "values": {
+    "count": 0
+   },
+   "messageformat": "Vous n’avez pas de nouveau message.",
+   "errors": [],
+   "intl": [
+    "0"
+   ]
+  },
+  {
+   "language": "fr",
+   "key": "mail.new",
+   "values": {
+    "count": 1200
+   },
+   "messageformat": "Vous avez 1 200 nouveaux messages.",
+   "errors": [],
+   "intl": [
+    "1 200"
+   ]
+  },
+  {
+   "language": "fr",
+   "key": "race.rank",
+   "values": {
+    "rank": 1
+   },
+   "messageformat": "Vous êtes 1er.",
+   "errors": [],
+   "intl": [
+    "1"
+   ]
+  },
+  {
+   "language": "fr",
+   "key": "race.rank",
+   "values": {
+    "rank": 23
+   },
+   "messageformat": "Vous êtes 23e.",
+   "errors": [],
+   "intl": [
+    "23"
+   ]
+  },
+  {
+   "language": "fr",
+   "key": "report.average",
+   "values": {
+    "value": 1234567.891
+   },
+   "messageformat": "Moyenne : 1 234 567,891",
+   "errors": [],
+   "intl": [
+    "1 234 567,891"
+   ]
+  },
+  {
+   "language": "fr",
+   "key": "cart.total",
+   "values": {
+    "price": 1234.5,
+    "currency": "EUR"
+   },
+   "messageformat": "Total : 1 234,50 €",
+   "errors": [],
+   "intl": [
+    "1 234,50 €"
+   ]
+  },
+  {
+   "language": "fr",
+   "key": "cart.total",
+   "values": {
+    "price": 5000,
+    "currency": "JPY"
+   },
+   "messageformat": "Total : 5 000 JPY",
+   "errors": [],
+   "intl": [
+    "5 000 JPY"
+   ]
+  },
+  {
+   "language": "fr",
+   "key": "sale.off",
+   "values": {
+    "part": 0.25
+   },
+   "messageformat": "25 % de réduction",
+   "errors": [],
+   "intl": [
+    "25 %"
+   ]
+  },
+  {
+   "language": "fr",
+   "key": "run.distance",
+   "values": {
+    "distance": 42.195
+   },
+   "messageformat": "Vous avez couru 42,195 kilomètres.",
+   "errors": [],
+   "intl": [
+    "42,195 kilomètres"
+   ]
+  },
+  {
+   "language": "fr",
+   "key": "meeting.start",
+   "values": {
+    "when": "2026-12-24T17:30:00Z"
+   },
+   "messageformat": "La réunion commence le jeudi 24 décembre à 18:30.",
+   "errors": [],
+   "intl": [
+    "jeudi 24 décembre",
+    "18:30"
+   ]
+  },
+  {
+   "language": "fr",
+   "key": "photo.added",
+   "values": {
+    "name": "Zoé",
+    "gender": "female"
+   },
+   "messageformat": "⁨Zoé⁩ a ajouté votre photo à son album.",
+   "errors": [],
+   "intl": []
+  },
+  {
+   "language": "fr",
+   "key": "photo.added",
+   "values": {
+    "name": "ليلى",
+    "gender": "other"
+   },
+   "messageformat": "⁨ليلى⁩ a ajouté votre photo à son album.",
+   "errors": [],
+   "intl": []
+  },
+  {
+   "language": "fr",
+   "key": "post.likes",
+   "values": {
+    "name": "Ada",
+    "count": 0
+   },
+   "messageformat": "Personne n’aime ça pour l’instant.",
+   "errors": [],
+   "intl": []
+  },
+  {
+   "language": "fr",
+   "key": "post.likes",
+   "values": {
+    "name": "Ada",
+    "count": 2
+   },
+   "messageformat": "⁨Ada⁩ et 1 autre personne aiment ça.",
+   "errors": [],
+   "intl": []
+  },
+  {
+   "language": "fr",
+   "key": "post.likes",
+   "values": {
+    "name": "Ada",
+    "count": 1235
+   },
+   "messageformat": "⁨Ada⁩ et 1 234 autres personnes aiment ça.",
+   "errors": [],
+   "intl": [
+    "1 234"
+   ]
+  },
+  {
+   "language": "ar",
+   "key": "files.deleted",
+   "values": {
+    "count": 1
+   },
+   "messageformat": "حُذف ملف واحد.",
+   "errors": [],
+   "intl": [
+    "1"
+   ]
+  },
+  {
+   "language": "ar",
+   "key": "files.deleted",
+   "values": {
+    "count": 2
+   },
+   "messageformat": "حُذف ملفان.",
+   "errors": [],
+   "intl": [
+    "2"
+   ]
+  },
+  {
+   "language": "ar",
+   "key": "files.deleted",
+   "values": {
+    "count": 5
+   },
+   "messageformat": "حُذفت ⁧5⁩ ملفات.",
+   "errors": [],
+   "intl": [
+    "5"
+   ]
+  },
+  {
+   "language": "ar",
+   "key": "files.deleted",
+   "values": {
+    "count": 1000000
+   },
+   "messageformat": "حُذف ⁧1,000,000⁩ ملف.",
+   "errors": [],
+   "intl": [
+    "1,000,000"
+   ]
+  },
+  {
+   "language": "ar",
+   "key": "mail.new",
+   "values": {
+    "count": 0
+   },
+   "messageformat": "ليست لديك رسائل جديدة.",
+   "errors": [],
+   "intl": [
+    "0"
+   ]
+  },
+  {
+   "language": "ar",
+   "key": "mail.new",
+   "values": {
+    "count": 1200
+   },
+   "messageformat": "لديك ⁧1,200⁩ رسالة جديدة.",
+   "errors": [],
+   "intl": [
+    "1,200"
+   ]
+  },
+  {
+   "language": "ar",
+   "key": "race.rank",
+   "values": {
+    "rank": 1
+   },
+   "messageformat": "وصلت في المركز ⁧1⁩.",
+   "errors": [],
+   "intl": [
+    "1"
+   ]
+  },
+  {
+   "language": "ar",
+   "key": "race.rank",
+   "values": {
+    "rank": 23
+   },
+   "messageformat": "وصلت في المركز ⁧23⁩.",
+   "errors": [],
+   "intl": [
+    "23"
+   ]
+  },
+  {
+   "language": "ar",
+   "key": "report.average",
+   "values": {
+    "value": 1234567.891
+   },
+   "messageformat": "المتوسط: ⁧1,234,567.891⁩",
+   "errors": [],
+   "intl": [
+    "1,234,567.891"
+   ]
+  },
+  {
+   "language": "ar",
+   "key": "cart.total",
+   "values": {
+    "price": 1234.5,
+    "currency": "EUR"
+   },
+   "messageformat": "المجموع: ⁧‏1,234.50 €⁩",
+   "errors": [],
+   "intl": [
+    "‏1,234.50 €"
+   ]
+  },
+  {
+   "language": "ar",
+   "key": "cart.total",
+   "values": {
+    "price": 5000,
+    "currency": "JPY"
+   },
+   "messageformat": "المجموع: ⁧‏5,000 JP¥⁩",
+   "errors": [],
+   "intl": [
+    "‏5,000 JP¥"
+   ]
+  },
+  {
+   "language": "ar",
+   "key": "sale.off",
+   "values": {
+    "part": 0.25
+   },
+   "messageformat": "خصم ⁧25‎%‎⁩",
+   "errors": [],
+   "intl": [
+    "25‎%‎"
+   ]
+  },
+  {
+   "language": "ar",
+   "key": "run.distance",
+   "values": {
+    "distance": 42.195
+   },
+   "messageformat": "ركضت ⁧42.195 كيلومتر⁩.",
+   "errors": [],
+   "intl": [
+    "42.195 كيلومتر"
+   ]
+  },
+  {
+   "language": "ar",
+   "key": "meeting.start",
+   "values": {
+    "when": "2026-12-24T17:30:00Z"
+   },
+   "messageformat": "يبدأ الاجتماع يوم ⁧الخميس، 24 ديسمبر⁩ الساعة ⁧6:30 م⁩.",
+   "errors": [],
+   "intl": [
+    "الخميس، 24 ديسمبر",
+    "6:30 م"
+   ]
+  },
+  {
+   "language": "ar",
+   "key": "photo.added",
+   "values": {
+    "name": "Zoé",
+    "gender": "female"
+   },
+   "messageformat": "أضافت ⁨Zoé⁩ صورتك إلى ألبومها.",
+   "errors": [],
+   "intl": []
+  },
+  {
+   "language": "ar",
+   "key": "photo.added",
+   "values": {
+    "name": "ليلى",
+    "gender": "other"
+   },
+   "messageformat": "أضاف ⁨ليلى⁩ صورتك إلى ألبومه.",
+   "errors": [],
+   "intl": []
+  },
+  {
+   "language": "ar",
+   "key": "post.likes",
+   "values": {
+    "name": "Ada",
+    "count": 0
+   },
+   "messageformat": "لا أحد معجب بهذا بعد.",
+   "errors": [],
+   "intl": []
+  },
+  {
+   "language": "ar",
+   "key": "post.likes",
+   "values": {
+    "name": "Ada",
+    "count": 2
+   },
+   "messageformat": "⁨Ada⁩ وشخص آخر معجبان بهذا.",
+   "errors": [],
+   "intl": []
+  },
+  {
+   "language": "ar",
+   "key": "post.likes",
+   "values": {
+    "name": "Ada",
+    "count": 1235
+   },
+   "messageformat": "⁨Ada⁩ و⁧1,234⁩ شخصًا آخر معجبون بهذا.",
+   "errors": [],
+   "intl": [
+    "1,234"
+   ]
+  },
+  {
+   "language": "hi",
+   "key": "files.deleted",
+   "values": {
+    "count": 1
+   },
+   "messageformat": "1 फ़ाइल हटाई गई।",
+   "errors": [],
+   "intl": [
+    "1"
+   ]
+  },
+  {
+   "language": "hi",
+   "key": "files.deleted",
+   "values": {
+    "count": 2
+   },
+   "messageformat": "2 फ़ाइलें हटाई गईं।",
+   "errors": [],
+   "intl": [
+    "2"
+   ]
+  },
+  {
+   "language": "hi",
+   "key": "files.deleted",
+   "values": {
+    "count": 5
+   },
+   "messageformat": "5 फ़ाइलें हटाई गईं।",
+   "errors": [],
+   "intl": [
+    "5"
+   ]
+  },
+  {
+   "language": "hi",
+   "key": "files.deleted",
+   "values": {
+    "count": 1000000
+   },
+   "messageformat": "10,00,000 फ़ाइलें हटाई गईं।",
+   "errors": [],
+   "intl": [
+    "10,00,000"
+   ]
+  },
+  {
+   "language": "hi",
+   "key": "mail.new",
+   "values": {
+    "count": 0
+   },
+   "messageformat": "आपके लिए कोई नया संदेश नहीं है।",
+   "errors": [],
+   "intl": [
+    "0"
+   ]
+  },
+  {
+   "language": "hi",
+   "key": "mail.new",
+   "values": {
+    "count": 1200
+   },
+   "messageformat": "आपके लिए 1,200 नए संदेश हैं।",
+   "errors": [],
+   "intl": [
+    "1,200"
+   ]
+  },
+  {
+   "language": "hi",
+   "key": "race.rank",
+   "values": {
+    "rank": 1
+   },
+   "messageformat": "आपको 1ला स्थान मिला।",
+   "errors": [],
+   "intl": [
+    "1"
+   ]
+  },
+  {
+   "language": "hi",
+   "key": "race.rank",
+   "values": {
+    "rank": 23
+   },
+   "messageformat": "आपको 23वाँ स्थान मिला।",
+   "errors": [],
+   "intl": [
+    "23"
+   ]
+  },
+  {
+   "language": "hi",
+   "key": "report.average",
+   "values": {
+    "value": 1234567.891
+   },
+   "messageformat": "औसत: 12,34,567.891",
+   "errors": [],
+   "intl": [
+    "12,34,567.891"
+   ]
+  },
+  {
+   "language": "hi",
+   "key": "cart.total",
+   "values": {
+    "price": 1234.5,
+    "currency": "EUR"
+   },
+   "messageformat": "कुल: €1,234.50",
+   "errors": [],
+   "intl": [
+    "€1,234.50"
+   ]
+  },
+  {
+   "language": "hi",
+   "key": "cart.total",
+   "values": {
+    "price": 5000,
+    "currency": "JPY"
+   },
+   "messageformat": "कुल: JP¥5,000",
+   "errors": [],
+   "intl": [
+    "JP¥5,000"
+   ]
+  },
+  {
+   "language": "hi",
+   "key": "sale.off",
+   "values": {
+    "part": 0.25
+   },
+   "messageformat": "25% की छूट",
+   "errors": [],
+   "intl": [
+    "25%"
+   ]
+  },
+  {
+   "language": "hi",
+   "key": "run.distance",
+   "values": {
+    "distance": 42.195
+   },
+   "messageformat": "आपने 42.195 किलोमीटर दौड़ लगाई।",
+   "errors": [],
+   "intl": [
+    "42.195 किलोमीटर"
+   ]
+  },
+  {
+   "language": "hi",
+   "key": "meeting.start",
+   "values": {
+    "when": "2026-12-24T17:30:00Z"
+   },
+   "messageformat": "बैठक गुरुवार, 24 दिसंबर को 6:30 pm पर शुरू होगी।",
+   "errors": [],
+   "intl": [
+    "गुरुवार, 24 दिसंबर",
+    "6:30 pm"
+   ]
+  },
+  {
+   "language": "hi",
+   "key": "photo.added",
+   "values": {
+    "name": "Zoé",
+    "gender": "female"
+   },
+   "messageformat": "⁨Zoé⁩ ने आपकी तस्वीर अपने एल्बम में जोड़ी।",
+   "errors": [],
+   "intl": []
+  },
+  {
+   "language": "hi",
+   "key": "photo.added",
+   "values": {
+    "name": "ليلى",
+    "gender": "other"
+   },
+   "messageformat": "⁨ليلى⁩ ने आपकी तस्वीर अपने एल्बम में जोड़ी।",
+   "errors": [],
+   "intl": []
+  },
+  {
+   "language": "hi",
+   "key": "post.likes",
+   "values": {
+    "name": "Ada",
+    "count": 0
+   },
+   "messageformat": "अभी तक किसी को यह पसंद नहीं है।",
+   "errors": [],
+   "intl": []
+  },
+  {
+   "language": "hi",
+   "key": "post.likes",
+   "values": {
+    "name": "Ada",
+    "count": 2
+   },
+   "messageformat": "⁨Ada⁩ और 1 अन्य व्यक्ति को यह पसंद है।",
+   "errors": [],
+   "intl": []
+  },
+  {
+   "language": "hi",
+   "key": "post.likes",
+   "values": {
+    "name": "Ada",
+    "count": 1235
+   },
+   "messageformat": "⁨Ada⁩ और 1,234 अन्य लोगों को यह पसंद है।",
+   "errors": [],
+   "intl": [
+    "1,234"
+   ]
+  },
+  {
+   "language": "pl",
+   "key": "files.deleted",
+   "values": {
+    "count": 1
+   },
+   "messageformat": "Usunięto 1 plik.",
+   "errors": [],
+   "intl": [
+    "1"
+   ]
+  },
+  {
+   "language": "pl",
+   "key": "files.deleted",
+   "values": {
+    "count": 2
+   },
+   "messageformat": "Usunięto 2 pliki.",
+   "errors": [],
+   "intl": [
+    "2"
+   ]
+  },
+  {
+   "language": "pl",
+   "key": "files.deleted",
+   "values": {
+    "count": 5
+   },
+   "messageformat": "Usunięto 5 plików.",
+   "errors": [],
+   "intl": [
+    "5"
+   ]
+  },
+  {
+   "language": "pl",
+   "key": "files.deleted",
+   "values": {
+    "count": 1000000
+   },
+   "messageformat": "Usunięto 1 000 000 plików.",
+   "errors": [],
+   "intl": [
+    "1 000 000"
+   ]
+  },
+  {
+   "language": "pl",
+   "key": "mail.new",
+   "values": {
+    "count": 0
+   },
+   "messageformat": "Nie masz nowych wiadomości.",
+   "errors": [],
+   "intl": [
+    "0"
+   ]
+  },
+  {
+   "language": "pl",
+   "key": "mail.new",
+   "values": {
+    "count": 1200
+   },
+   "messageformat": "Masz 1200 nowych wiadomości.",
+   "errors": [],
+   "intl": [
+    "1200"
+   ]
+  },
+  {
+   "language": "pl",
+   "key": "race.rank",
+   "values": {
+    "rank": 1
+   },
+   "messageformat": "Masz 1. miejsce.",
+   "errors": [],
+   "intl": [
+    "1"
+   ]
+  },
+  {
+   "language": "pl",
+   "key": "race.rank",
+   "values": {
+    "rank": 23
+   },
+   "messageformat": "Masz 23. miejsce.",
+   "errors": [],
+   "intl": [
+    "23"
+   ]
+  },
+  {
+   "language": "pl",
+   "key": "report.average",
+   "values": {
+    "value": 1234567.891
+   },
+   "messageformat": "Średnia: 1 234 567,891",
+   "errors": [],
+   "intl": [
+    "1 234 567,891"
+   ]
+  },
+  {
+   "language": "pl",
+   "key": "cart.total",
+   "values": {
+    "price": 1234.5,
+    "currency": "EUR"
+   },
+   "messageformat": "Razem: 1234,50 €",
+   "errors": [],
+   "intl": [
+    "1234,50 €"
+   ]
+  },
+  {
+   "language": "pl",
+   "key": "cart.total",
+   "values": {
+    "price": 5000,
+    "currency": "JPY"
+   },
+   "messageformat": "Razem: 5000 JPY",
+   "errors": [],
+   "intl": [
+    "5000 JPY"
+   ]
+  },
+  {
+   "language": "pl",
+   "key": "sale.off",
+   "values": {
+    "part": 0.25
+   },
+   "messageformat": "Rabat 25%",
+   "errors": [],
+   "intl": [
+    "25%"
+   ]
+  },
+  {
+   "language": "pl",
+   "key": "run.distance",
+   "values": {
+    "distance": 42.195
+   },
+   "messageformat": "Twój bieg: 42,195 kilometra.",
+   "errors": [],
+   "intl": [
+    "42,195 kilometra"
+   ]
+  },
+  {
+   "language": "pl",
+   "key": "meeting.start",
+   "values": {
+    "when": "2026-12-24T17:30:00Z"
+   },
+   "messageformat": "Spotkanie: czwartek, 24 grudnia, godz. 18:30.",
+   "errors": [],
+   "intl": [
+    "czwartek, 24 grudnia",
+    "18:30"
+   ]
+  },
+  {
+   "language": "pl",
+   "key": "photo.added",
+   "values": {
+    "name": "Zoé",
+    "gender": "female"
+   },
+   "messageformat": "⁨Zoé⁩ dodała Twoje zdjęcie do swojego albumu.",
+   "errors": [],
+   "intl": []
+  },
+  {
+   "language": "pl",
+   "key": "photo.added",
+   "values": {
+    "name": "ليلى",
+    "gender": "other"
+   },
+   "messageformat": "⁨ليلى⁩: Twoje zdjęcie jest teraz w albumie.",
+   "errors": [],
+   "intl": []
+  },
+  {
+   "language": "pl",
+   "key": "post.likes",
+   "values": {
+    "name": "Ada",
+    "count": 0
+   },
+   "messageformat": "Nikt jeszcze tego nie lubi.",
+   "errors": [],
+   "intl": []
+  },
+  {
+   "language": "pl",
+   "key": "post.likes",
+   "values": {
+    "name": "Ada",
+    "count": 2
+   },
+   "messageformat": "⁨Ada⁩ i 1 inna osoba lubią to.",
+   "errors": [],
+   "intl": []
+  },
+  {
+   "language": "pl",
+   "key": "post.likes",
+   "values": {
+    "name": "Ada",
+    "count": 1235
+   },
+   "messageformat": "⁨Ada⁩ i 1234 inne osoby lubią to.",
+   "errors": [],
+   "intl": [
+    "1234"
+   ]
+  },
+  {
+   "language": "ja",
+   "key": "files.deleted",
+   "values": {
+    "count": 1
+   },
+   "messageformat": "1 個のファイルを削除しました。",
+   "errors": [],
+   "intl": [
+    "1"
+   ]
+  },
+  {
+   "language": "ja",
+   "key": "files.deleted",
+   "values": {
+    "count": 2
+   },
+   "messageformat": "2 個のファイルを削除しました。",
+   "errors": [],
+   "intl": [
+    "2"
+   ]
+  },
+  {
+   "language": "ja",
+   "key": "files.deleted",
+   "values": {
+    "count": 5
+   },
+   "messageformat": "5 個のファイルを削除しました。",
+   "errors": [],
+   "intl": [
+    "5"
+   ]
+  },
+  {
+   "language": "ja",
+   "key": "files.deleted",
+   "values": {
+    "count": 1000000
+   },
+   "messageformat": "1,000,000 個のファイルを削除しました。",
+   "errors": [],
+   "intl": [
+    "1,000,000"
+   ]
+  },
+  {
+   "language": "ja",
+   "key": "mail.new",
+   "values": {
+    "count": 0
+   },
+   "messageformat": "新しいメッセージはありません。",
+   "errors": [],
+   "intl": [
+    "0"
+   ]
+  },
+  {
+   "language": "ja",
+   "key": "mail.new",
+   "values": {
+    "count": 1200
+   },
+   "messageformat": "新しいメッセージが 1,200 件あります。",
+   "errors": [],
+   "intl": [
+    "1,200"
+   ]
+  },
+  {
+   "language": "ja",
+   "key": "race.rank",
+   "values": {
+    "rank": 1
+   },
+   "messageformat": "1 位でした。",
+   "errors": [],
+   "intl": [
+    "1"
+   ]
+  },
+  {
+   "language": "ja",
+   "key": "race.rank",
+   "values": {
+    "rank": 23
+   },
+   "messageformat": "23 位でした。",
+   "errors": [],
+   "intl": [
+    "23"
+   ]
+  },
+  {
+   "language": "ja",
+   "key": "report.average",
+   "values": {
+    "value": 1234567.891
+   },
+   "messageformat": "平均: 1,234,567.891",
+   "errors": [],
+   "intl": [
+    "1,234,567.891"
+   ]
+  },
+  {
+   "language": "ja",
+   "key": "cart.total",
+   "values": {
+    "price": 1234.5,
+    "currency": "EUR"
+   },
+   "messageformat": "合計: €1,234.50",
+   "errors": [],
+   "intl": [
+    "€1,234.50"
+   ]
+  },
+  {
+   "language": "ja",
+   "key": "cart.total",
+   "values": {
+    "price": 5000,
+    "currency": "JPY"
+   },
+   "messageformat": "合計: ￥5,000",
+   "errors": [],
+   "intl": [
+    "￥5,000"
+   ]
+  },
+  {
+   "language": "ja",
+   "key": "sale.off",
+   "values": {
+    "part": 0.25
+   },
+   "messageformat": "25%オフ",
+   "errors": [],
+   "intl": [
+    "25%"
+   ]
+  },
+  {
+   "language": "ja",
+   "key": "run.distance",
+   "values": {
+    "distance": 42.195
+   },
+   "messageformat": "42.195 キロメートル走りました。",
+   "errors": [],
+   "intl": [
+    "42.195 キロメートル"
+   ]
+  },
+  {
+   "language": "ja",
+   "key": "meeting.start",
+   "values": {
+    "when": "2026-12-24T17:30:00Z"
+   },
+   "messageformat": "会議は12月24日木曜日の18:30に始まります。",
+   "errors": [],
+   "intl": [
+    "12月24日木曜日",
+    "18:30"
+   ]
+  },
+  {
+   "language": "ja",
+   "key": "photo.added",
+   "values": {
+    "name": "Zoé",
+    "gender": "female"
+   },
+   "messageformat": "⁨Zoé⁩さんがあなたの写真をアルバムに追加しました。",
+   "errors": [],
+   "intl": []
+  },
+  {
+   "language": "ja",
+   "key": "photo.added",
+   "values": {
+    "name": "ليلى",
+    "gender": "other"
+   },
+   "messageformat": "⁨ليلى⁩さんがあなたの写真をアルバムに追加しました。",
+   "errors": [],
+   "intl": []
+  },
+  {
+   "language": "ja",
+   "key": "post.likes",
+   "values": {
+    "name": "Ada",
+    "count": 0
+   },
+   "messageformat": "まだ「いいね！」はありません。",
+   "errors": [],
+   "intl": []
+  },
+  {
+   "language": "ja",
+   "key": "post.likes",
+   "values": {
+    "name": "Ada",
+    "count": 2
+   },
+   "messageformat": "⁨Ada⁩さんと他 1 人が「いいね！」しました。",
+   "errors": [],
+   "intl": []
+  },
+  {
+   "language": "ja",
+   "key": "post.likes",
+   "values": {
+    "name": "Ada",
+    "count": 1235
+   },
+   "messageformat": "⁨Ada⁩さんと他 1,234 人が「いいね！」しました。",
+   "errors": [],
+   "intl": [
+    "1,234"
+   ]
+  }
+ ]
+}

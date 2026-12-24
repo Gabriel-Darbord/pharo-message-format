@@ -1,0 +1,46 @@
+{
+  "files.deleted": [
+    ".input {$count :number}",
+    ".match $count",
+    "zero {{لم يُحذف أي ملف.}}",
+    "one  {{حُذف ملف واحد.}}",
+    "two  {{حُذف ملفان.}}",
+    "few  {{حُذفت {$count} ملفات.}}",
+    "many {{حُذف {$count} ملفًا.}}",
+    "*    {{حُذف {$count} ملف.}}"
+  ],
+  "mail.new": [
+    ".input {$count :number}",
+    ".match $count",
+    "zero {{ليست لديك رسائل جديدة.}}",
+    "one  {{لديك رسالة جديدة واحدة.}}",
+    "two  {{لديك رسالتان جديدتان.}}",
+    "few  {{لديك {$count} رسائل جديدة.}}",
+    "many {{لديك {$count} رسالة جديدة.}}",
+    "*    {{لديك {$count} رسالة جديدة.}}"
+  ],
+  "race.rank": "وصلت في المركز {$rank :number}.",
+  "report.average": "المتوسط: {$value :number}",
+  "cart.total": "المجموع: {$price :currency currency=$currency}",
+  "sale.off": "خصم {$part :percent}",
+  "run.distance": "ركضت {$distance :unit unit=kilometer unitDisplay=long}.",
+  "meeting.start": "يبدأ الاجتماع يوم {$when :date fields=month-day-weekday length=long timeZone=|Europe/Paris|} الساعة {$when :time precision=minute timeZone=|Europe/Paris|}.",
+  "photo.added": [
+    ".input {$gender :string}",
+    ".match $gender",
+    "female {{أضافت {$name} صورتك إلى ألبومها.}}",
+    "*      {{أضاف {$name} صورتك إلى ألبومه.}}"
+  ],
+  "post.likes": [
+    ".input {$count :integer}",
+    ".local $others = {$count :offset subtract=1}",
+    ".match $count $others",
+    "0 *    {{لا أحد معجب بهذا بعد.}}",
+    "* zero {{{$name} معجب بهذا.}}",
+    "* one  {{{$name} وشخص آخر معجبان بهذا.}}",
+    "* two  {{{$name} وشخصان آخران معجبون بهذا.}}",
+    "* few  {{{$name} و{$others} أشخاص آخرين معجبون بهذا.}}",
+    "* many {{{$name} و{$others} شخصًا آخر معجبون بهذا.}}",
+    "* *    {{{$name} و{$others} شخص آخر معجبون بهذا.}}"
+  ]
+}

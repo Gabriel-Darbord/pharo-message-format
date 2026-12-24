@@ -1,0 +1,39 @@
+{
+  "files.deleted": [
+    ".input {$count :number}",
+    ".match $count",
+    "one {{{$count} फ़ाइल हटाई गई।}}",
+    "*   {{{$count} फ़ाइलें हटाई गईं।}}"
+  ],
+  "mail.new": [
+    ".input {$count :number}",
+    ".match $count",
+    "0   {{आपके लिए कोई नया संदेश नहीं है।}}",
+    "one {{आपके लिए {$count} नया संदेश है।}}",
+    "*   {{आपके लिए {$count} नए संदेश हैं।}}"
+  ],
+  "race.rank": [
+    ".input {$rank :number select=ordinal}",
+    ".match $rank",
+    "one  {{आपको {$rank}ला स्थान मिला।}}",
+    "two  {{आपको {$rank}रा स्थान मिला।}}",
+    "few  {{आपको {$rank}था स्थान मिला।}}",
+    "many {{आपको {$rank}ठा स्थान मिला।}}",
+    "*    {{आपको {$rank}वाँ स्थान मिला।}}"
+  ],
+  "report.average": "औसत: {$value :number}",
+  "cart.total": "कुल: {$price :currency currency=$currency}",
+  "sale.off": "{$part :percent} की छूट",
+  "run.distance": "आपने {$distance :unit unit=kilometer unitDisplay=long} दौड़ लगाई।",
+  "meeting.start": "बैठक {$when :date fields=month-day-weekday length=long timeZone=|Europe/Paris|} को {$when :time precision=minute timeZone=|Europe/Paris|} पर शुरू होगी।",
+  "photo.added": "{$name} ने आपकी तस्वीर अपने एल्बम में जोड़ी।",
+  "post.likes": [
+    ".input {$count :integer}",
+    ".local $others = {$count :offset subtract=1}",
+    ".match $count $others",
+    "0 *   {{अभी तक किसी को यह पसंद नहीं है।}}",
+    "1 *   {{{$name} को यह पसंद है।}}",
+    "* one {{{$name} और {$others} अन्य व्यक्ति को यह पसंद है।}}",
+    "* *   {{{$name} और {$others} अन्य लोगों को यह पसंद है।}}"
+  ]
+}

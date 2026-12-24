@@ -1,0 +1,24 @@
+{
+  "files.deleted": "{$count :number} 個のファイルを削除しました。",
+  "mail.new": [
+    ".input {$count :number}",
+    ".match $count",
+    "0 {{新しいメッセージはありません。}}",
+    "* {{新しいメッセージが {$count} 件あります。}}"
+  ],
+  "race.rank": "{$rank :number} 位でした。",
+  "report.average": "平均: {$value :number}",
+  "cart.total": "合計: {$price :currency currency=$currency}",
+  "sale.off": "{$part :percent}オフ",
+  "run.distance": "{$distance :unit unit=kilometer unitDisplay=long}走りました。",
+  "meeting.start": "会議は{$when :date fields=month-day-weekday length=long timeZone=|Europe/Paris|}の{$when :time precision=minute timeZone=|Europe/Paris|}に始まります。",
+  "photo.added": "{$name}さんがあなたの写真をアルバムに追加しました。",
+  "post.likes": [
+    ".input {$count :integer}",
+    ".local $others = {$count :offset subtract=1}",
+    ".match $count $others",
+    "0 * {{まだ「いいね！」はありません。}}",
+    "1 * {{{$name}さんが「いいね！」しました。}}",
+    "* * {{{$name}さんと他 {$others} 人が「いいね！」しました。}}"
+  ]
+}

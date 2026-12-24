@@ -1,0 +1,43 @@
+{
+  "files.deleted": [
+    ".input {$count :number}",
+    ".match $count",
+    "one  {{Usunięto {$count} plik.}}",
+    "few  {{Usunięto {$count} pliki.}}",
+    "many {{Usunięto {$count} plików.}}",
+    "*    {{Usunięto {$count} pliku.}}"
+  ],
+  "mail.new": [
+    ".input {$count :number}",
+    ".match $count",
+    "0    {{Nie masz nowych wiadomości.}}",
+    "one  {{Masz {$count} nową wiadomość.}}",
+    "few  {{Masz {$count} nowe wiadomości.}}",
+    "many {{Masz {$count} nowych wiadomości.}}",
+    "*    {{Masz {$count} nowej wiadomości.}}"
+  ],
+  "race.rank": "Masz {$rank :number}. miejsce.",
+  "report.average": "Średnia: {$value :number}",
+  "cart.total": "Razem: {$price :currency currency=$currency}",
+  "sale.off": "Rabat {$part :percent}",
+  "run.distance": "Twój bieg: {$distance :unit unit=kilometer unitDisplay=long}.",
+  "meeting.start": "Spotkanie: {$when :date fields=month-day-weekday length=long timeZone=|Europe/Paris|}, godz. {$when :time precision=minute timeZone=|Europe/Paris|}.",
+  "photo.added": [
+    ".input {$gender :string}",
+    ".match $gender",
+    "female {{{$name} dodała Twoje zdjęcie do swojego albumu.}}",
+    "male   {{{$name} dodał Twoje zdjęcie do swojego albumu.}}",
+    "*      {{{$name}: Twoje zdjęcie jest teraz w albumie.}}"
+  ],
+  "post.likes": [
+    ".input {$count :integer}",
+    ".local $others = {$count :offset subtract=1}",
+    ".match $count $others",
+    "0 *    {{Nikt jeszcze tego nie lubi.}}",
+    "1 *    {{{$name} lubi to.}}",
+    "* one  {{{$name} i {$others} inna osoba lubią to.}}",
+    "* few  {{{$name} i {$others} inne osoby lubią to.}}",
+    "* many {{{$name} i {$others} innych osób lubi to.}}",
+    "* *    {{{$name} i {$others} innej osoby lubi to.}}"
+  ]
+}

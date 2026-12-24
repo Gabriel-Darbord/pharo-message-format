@@ -83,6 +83,24 @@ MFDateFormatTest >> testEras [
 ]
 
 { #category : 'tests' }
+MFDateFormatTest >> testEveryZoneHasItsNames [
+	"The times at which a zone changes its names can all be read."
+
+	| names |
+	names := MFZoneNames for: (self locale: 'en').
+	(self data supplementalAt: 'zoneGroups') keysDo: [ :each |
+		self
+			write: each
+			offset: 0
+			rule: 'GMT0'
+			in: MFTimeZoneFiles default directory.
+		#( '1960-01-01T00:00:00Z' '2026-01-01T00:00:00Z' ) do: [ :text |
+			| moment |
+			moment := (MFMoment readFrom: text) inZone: (MFTimeZone named: each).
+			self deny: (names nameFor: moment isLong: true) equals: '' ] ]
+]
+
+{ #category : 'tests' }
 MFDateFormatTest >> testHourOfTheRegion [
 
 	self
@@ -221,4 +239,21 @@ MFDateFormatTest >> testZoneNames [
 	self assert: (names offsetTextFor: 561 isLong: true) equals: 'GMT+00:09:21'.
 	names := MFZoneNames for: (self locale: 'fr').
 	self assert: (names offsetTextFor: -12600 isLong: false) equals: 'UTC−3:30'
+]
+
+{ #category : 'tests' }
+MFDateFormatTest >> testZoneNamesOfMonrovia [
+	"Monrovia changed its clocks at 00:44:30, the only change in CLDR with seconds."
+
+	| names nameOf |
+	self
+		write: 'Africa/Monrovia'
+		offset: 0
+		rule: 'GMT0'
+		in: MFTimeZoneFiles default directory.
+	names := MFZoneNames for: (self locale: 'en').
+	nameOf := [ :text :isLong | names nameFor: ((MFMoment readFrom: text) inZone: (MFTimeZone named: 'Africa/Monrovia')) isLong: isLong ].
+	self assert: (nameOf value: '1972-01-07T00:44:29Z' value: true) equals: 'GMT+00:00'.
+	self assert: (nameOf value: '1972-01-07T00:44:30Z' value: true) equals: 'Greenwich Mean Time'.
+	self assert: (nameOf value: '2026-01-01T00:00:00Z' value: false) equals: 'GMT'
 ]

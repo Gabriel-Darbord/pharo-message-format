@@ -117,7 +117,7 @@ MFMoment class >> readTime: aString year: aYear month: aMonth day: aDay [
 			offset := rest = 'Z'
 				          ifTrue: [ 0 ]
 				          ifFalse: [ MFTimeZone offsetFrom: rest ].
-			(offset isNotNil and: [ offset abs <= 50400 ]) ifFalse: [ ^ nil ] ].
+			offset ifNil: [ ^ nil ] ].
 	^ self
 		  year: aYear
 		  month: aMonth

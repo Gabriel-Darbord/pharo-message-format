@@ -76,6 +76,20 @@ MFTimeZoneTest >> testFixedZones [
 ]
 
 { #category : 'tests' }
+MFTimeZoneTest >> testLimitOfFixedZones [
+	"No clock is more than 14 hours away from UTC, and an hour has 60 minutes."
+
+	self assert: ((MFTimeZone named: '+14:00') offsetAt: 0) equals: 50400.
+	self assert: ((MFTimeZone named: '-14:00') offsetAt: 0) equals: -50400.
+	self assert: 14 hours asMessageTimeZone identifier equals: '+14:00'.
+	#( '+14:01' '-14:01' '+99:99' '+05:60' '+24:00' ) do: [ :each | self should: [ MFTimeZone named: each ] raise: MFMissingData ].
+	{
+		(14 hours + 1 second).
+		100 hours.
+		100 hours negated } do: [ :each | self should: [ each asMessageTimeZone ] raise: MFMissingData ]
+]
+
+{ #category : 'tests' }
 MFTimeZoneTest >> testNoFiles [
 
 	self should: [ (MFTimeZoneFiles on: nil) zoneNamed: 'Europe/Paris' ] raise: MFMissingData

@@ -149,6 +149,8 @@ MFDateFunctionTest >> testParts [
 MFDateFunctionTest >> testTimeZoneErrors [
 
 	self assert: '{$d :datetime timeZone=|Europe/Nowhere|}' writes: '{$d}' error: 'bad-option'.
+	self assert: '{$d :datetime timeZone=|+99:99|}' writes: '{$d}' error: 'bad-option'.
+	self assert: '{|2026-07-01T14:05:09+99:99| :datetime}' writes: '{|2026-07-01T14:05:09+99:99|}' error: 'bad-operand'.
 	self assert: '{|2026-07-01T14:05:09| :datetime timeZone=input}' writes: 'Jul 1, 2026, 2:05 PM' error: 'bad-operand'
 ]
 

@@ -40,10 +40,13 @@ MFZoneNames >> groupOf: aZoneName at: utcSeconds [
 
 { #category : 'private' }
 MFZoneNames >> is: utcSeconds after: aTextOrNil [
-	"The text is a time in UTC such as `2010-04-04 09:00`, or nil for no limit."
+	"The text is a time in UTC such as `2010-04-04 09:00`, or nil for no limit. Few times have seconds: Monrovia changed its clocks at `1972-01-07 00:44:30`."
 
+	| text |
 	aTextOrNil ifNil: [ ^ true ].
-	^ utcSeconds >= (MFMoment readFrom: (aTextOrNil copyReplaceAll: ' ' with: 'T') , ':00Z') utcSeconds
+	text := aTextOrNil copyReplaceAll: ' ' with: 'T'.
+	text size = 16 ifTrue: [ text := text , ':00' ].
+	^ utcSeconds >= (MFMoment readFrom: text , 'Z') utcSeconds
 ]
 
 { #category : 'accessing' }

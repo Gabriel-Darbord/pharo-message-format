@@ -17,6 +17,13 @@ Class {
 }
 
 { #category : 'instance creation' }
+MFTimeZone class >> maximumOffset [
+	"The seconds of 14 hours. This is the limit of the standard for the values of dates, and no place on Earth is further from UTC today."
+
+	^ 50400
+]
+
+{ #category : 'instance creation' }
 MFTimeZone class >> named: aString [
 	"A name of the time zone database such as `Europe/Paris`, or a distance such as `+05:30`. Signal MFMissingData when there is no such zone."
 
@@ -35,15 +42,17 @@ MFTimeZone class >> offset: seconds [
 
 { #category : 'instance creation' }
 MFTimeZone class >> offsetFrom: aString [
-	"The seconds of a text such as `+05:30` or `-14:00`, or nil when it has another form."
+	"The seconds of a text such as `+05:30` or `-14:00`, or nil when it has another form or no clock can have this distance."
 
-	| minutes |
+	| minutes seconds |
 	(aString size = 6 and: [ (aString at: 4) = $: and: [ '+-' includes: aString first ] ]) ifFalse: [ ^ nil ].
 	#( 2 3 5 6 ) do: [ :each | ((aString at: each) between: $0 and: $9) ifFalse: [ ^ nil ] ].
-	minutes := (aString copyFrom: 2 to: 3) asInteger * 60 + (aString copyFrom: 5 to: 6) asInteger.
-	^ minutes * (aString first = $-
-		   ifTrue: [ -60 ]
-		   ifFalse: [ 60 ])
+	minutes := (aString copyFrom: 5 to: 6) asInteger.
+	seconds := (aString copyFrom: 2 to: 3) asInteger * 60 + minutes * 60.
+	(minutes < 60 and: [ seconds <= self maximumOffset ]) ifFalse: [ ^ nil ].
+	^ aString first = $-
+		  ifTrue: [ seconds negated ]
+		  ifFalse: [ seconds ]
 ]
 
 { #category : 'instance creation' }

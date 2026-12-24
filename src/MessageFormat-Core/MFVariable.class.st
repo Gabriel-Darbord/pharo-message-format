@@ -26,6 +26,12 @@ MFVariable >> acceptVisitor: aVisitor [
 	^ aVisitor visitVariable: self
 ]
 
+{ #category : 'accessing' }
+MFVariable >> fallbackSource [
+
+	^ '$' , name
+]
+
 { #category : 'testing' }
 MFVariable >> isVariable [
 

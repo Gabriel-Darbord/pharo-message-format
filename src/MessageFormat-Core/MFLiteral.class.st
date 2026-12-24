@@ -26,6 +26,17 @@ MFLiteral >> acceptVisitor: aVisitor [
 	^ aVisitor visitLiteral: self
 ]
 
+{ #category : 'accessing' }
+MFLiteral >> fallbackSource [
+
+	^ String streamContents: [ :stream |
+			  stream nextPut: $|.
+			  value do: [ :each |
+					  ('|\' includes: each) ifTrue: [ stream nextPut: $\ ].
+					  stream nextPut: each ].
+			  stream nextPut: $| ]
+]
+
 { #category : 'testing' }
 MFLiteral >> isLiteral [
 

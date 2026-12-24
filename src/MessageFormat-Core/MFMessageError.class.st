@@ -40,6 +40,12 @@ MFMessageError class >> reason: aString at: aNode in: aSource [
 		  yourself
 ]
 
+{ #category : 'converting' }
+MFMessageError >> asMessageError [
+
+	^ self
+]
+
 { #category : 'accessing' }
 MFMessageError >> column [
 	"The column of the mistake in its line, from 1, or nil when the place is not known."

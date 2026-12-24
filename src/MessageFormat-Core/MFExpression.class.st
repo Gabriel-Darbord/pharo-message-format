@@ -42,6 +42,13 @@ MFExpression >> attributes: aCollection [
 ]
 
 { #category : 'accessing' }
+MFExpression >> fallbackSource [
+	"The piece of me that is written when I have no value, as the standard defines it."
+
+	^ operand ifNil: [ ':' , function name ] ifNotNil: [ operand fallbackSource ]
+]
+
+{ #category : 'accessing' }
 MFExpression >> function [
 
 	^ function

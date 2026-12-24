@@ -179,6 +179,29 @@ MFDecimal >> order [
 		  ifFalse: [ guess ]
 ]
 
+{ #category : 'converting' }
+MFDecimal >> plainText [
+	"All my digits in the shortest way, such as `-1.5`: this is how a message writes the key of a variant. nil when the digits never end, as for a third, and when I am no number."
+
+	| scaled count digits |
+	special ifNotNil: [ ^ nil ].
+	scaled := magnitude.
+	count := 0.
+	[ scaled isInteger ] whileFalse: [
+			(scaled denominator \\ 2 = 0 or: [ scaled denominator \\ 5 = 0 ]) ifFalse: [ ^ nil ].
+			scaled := scaled * 10.
+			count := count + 1 ].
+	digits := scaled printString.
+	count > 0 ifTrue: [
+			digits := digits padLeftTo: count + 1 with: $0.
+			digits := '{1}.{2}' format: {
+					          (digits allButLast: count).
+					          (digits last: count) } ].
+	^ (negative and: [ scaled > 0 ])
+		  ifTrue: [ '-' , digits ]
+		  ifFalse: [ digits ]
+]
+
 { #category : 'printing' }
 MFDecimal >> printOn: aStream [
 

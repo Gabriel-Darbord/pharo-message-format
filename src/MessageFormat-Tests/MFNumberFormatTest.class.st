@@ -24,7 +24,7 @@ MFNumberFormatTest >> testCompact [
 
 	self
 		assert: [ :format | (format compact: 'long') format: 1234567.891 ]
-		writes: #( 'en' '1.2 million' 'fr' '1,2 million' 'de' '1,2 Millionen' 'ja' '123万' 'hi' '12_लाख' ).
+		writes: #( 'en' '1.2 million' 'fr' '1,2 million' 'de' '1,2 Millionen' 'ja' '123万' 'hi' '12 लाख' ).
 	self assert: [ :format | (format compact: 'short') format: 999999 ] writes: #( 'en' '1M' 'fr' '1_M' )
 ]
 

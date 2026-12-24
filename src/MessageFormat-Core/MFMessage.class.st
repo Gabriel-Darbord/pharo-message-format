@@ -43,6 +43,17 @@ MFMessage >> functionNames [
 	^ (MFReferenceCollector on: self) functions
 ]
 
+{ #category : 'accessing' }
+MFMessage >> functionOf: aVariable [
+	"The MFFunctionReference that the declarations give to a variable, or nil. A variable declared with another one has its function."
+
+	| declaration operand |
+	declaration := declarations detect: [ :each | each variable name = aVariable name ] ifNone: [ ^ nil ].
+	declaration expression function ifNotNil: [ :function | ^ function ].
+	operand := declaration expression operand.
+	^ (operand isVariable and: [ operand name ~= aVariable name ]) ifTrue: [ self functionOf: operand ]
+]
+
 { #category : 'testing' }
 MFMessage >> hasSelectors [
 
@@ -54,6 +65,13 @@ MFMessage >> initialize [
 
 	super initialize.
 	declarations := #(  )
+]
+
+{ #category : 'accessing' }
+MFMessage >> markupNames [
+	"The names of my markup: `link` for `{#link}` and `{/link}`."
+
+	^ (MFReferenceCollector on: self) markups
 ]
 
 { #category : 'accessing' }

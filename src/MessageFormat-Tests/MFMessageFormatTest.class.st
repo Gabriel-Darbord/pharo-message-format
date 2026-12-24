@@ -10,6 +10,20 @@ Class {
 }
 
 { #category : 'tests' }
+MFMessageFormatTest >> testDictionaries [
+	"The ordered and the small one are no subclasses of Dictionary."
+
+	{
+		Dictionary.
+		OrderedDictionary.
+		SmallDictionary } do: [ :each |
+			| values |
+			values := each new.
+			values at: 'name' put: 'Ada'.
+			self assert: ((self message: 'Hello {$name}') format: values) equals: 'Hello Ada' ]
+]
+
+{ #category : 'tests' }
 MFMessageFormatTest >> testErrorsShowThePlace [
 
 	| error |

@@ -137,6 +137,15 @@ MessageFormat >> functions: aFunctionRegistry [
 	context functions: aFunctionRegistry
 ]
 
+{ #category : 'converting' }
+MessageFormat >> inLanguage: aNameOrLocale [
+	"The same message with the numbers, dates and plural forms of another language. The words stay as they are."
+
+	^ self copy
+		  setLocale: aNameOrLocale;
+		  yourself
+]
+
 { #category : 'initialization' }
 MessageFormat >> initialize [
 
@@ -171,6 +180,13 @@ MessageFormat >> message [
 	"The tree of my source, a MFMessage, or nil when the source is wrong."
 
 	^ message
+]
+
+{ #category : 'copying' }
+MessageFormat >> postCopy [
+
+	super postCopy.
+	context := context copy
 ]
 
 { #category : 'printing' }

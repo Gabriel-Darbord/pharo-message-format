@@ -116,6 +116,14 @@ MFContext >> numberFunction [
 	^ MFFunctionRegistry standard at: 'number'
 ]
 
+{ #category : 'copying' }
+MFContext >> postCopy [
+	"The formats belong to the language that I had."
+
+	super postCopy.
+	formats := Dictionary new
+]
+
 { #category : 'accessing' }
 MFContext >> timeZone [
 

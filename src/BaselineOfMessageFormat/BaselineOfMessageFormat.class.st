@@ -45,14 +45,17 @@ BaselineOfMessageFormat >> baseline: spec [
 			package: 'MessageFormat-Numbers' with: [ spec requires: #( 'MessageFormat-Locales' ) ];
 			package: 'MessageFormat-Dates' with: [ spec requires: #( 'MessageFormat-Numbers' ) ];
 			package: 'MessageFormat-Core' with: [ spec requires: #( 'MessageFormat-Numbers' 'MessageFormat-Dates' ) ];
+			package: 'MessageFormat-Catalogs' with: [ spec requires: #( 'MessageFormat-Core' ) ];
+			package: 'MessageFormat-Inspector' with: [ spec requires: #( 'MessageFormat-Catalogs' ) ];
 			package: 'MessageFormat-DataBuilder' with: [ spec requires: #( 'MessageFormat-Locales' ) ];
-			package: 'MessageFormat-Tests' with: [ spec requires: #( 'MessageFormat-Core' 'MessageFormat-DataBuilder' ) ];
+			package: 'MessageFormat-Tests' with: [ spec requires: #( 'MessageFormat-Inspector' 'MessageFormat-DataBuilder' ) ];
 			package: 'MessageFormat-Conformance' with: [ spec requires: #( 'MessageFormat-Tests' ) ].
 		spec
-			group: 'Core' with: #( 'MessageFormat-Locales' 'MessageFormat-Numbers' 'MessageFormat-Dates' 'MessageFormat-Core' );
+			group: 'Core' with: #( 'MessageFormat-Locales' 'MessageFormat-Numbers' 'MessageFormat-Dates' 'MessageFormat-Core' 'MessageFormat-Catalogs' );
+			group: 'UI' with: #( 'Core' 'MessageFormat-Inspector' );
 			group: 'Tools' with: #( 'MessageFormat-DataBuilder' );
-			group: 'Tests' with: #( 'Core' 'Tools' 'MessageFormat-Tests' 'MessageFormat-Conformance' );
-			group: 'default' with: #( 'Core' );
+			group: 'Tests' with: #( 'UI' 'Tools' 'MessageFormat-Tests' 'MessageFormat-Conformance' );
+			group: 'default' with: #( 'UI' );
 			group: 'all' with: #( 'Tests' ) ]
 ]
 

@@ -10,3 +10,10 @@ Class {
 	#package : 'MessageFormat-Locales',
 	#tag : 'Errors'
 }
+
+{ #category : 'accessing' }
+MFError >> description [
+	"My text says all, so the name of my class is not in front of it."
+
+	^ messageText ifNil: [ super description ]
+]

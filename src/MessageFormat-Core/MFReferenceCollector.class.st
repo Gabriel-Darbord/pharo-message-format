@@ -1,5 +1,5 @@
 "
-I collect the variables that a message reads and the functions that it uses.
+I collect the variables that a message reads, the functions that it uses, and the names of its markup.
 "
 Class {
 	#name : 'MFReferenceCollector',
@@ -7,7 +7,8 @@ Class {
 	#instVars : [
 		'variables',
 		'functions',
-		'declared'
+		'declared',
+		'markups'
 	],
 	#category : 'MessageFormat-Core-Visitors',
 	#package : 'MessageFormat-Core',
@@ -35,7 +36,14 @@ MFReferenceCollector >> initialize [
 	super initialize.
 	variables := OrderedCollection new.
 	functions := OrderedCollection new.
+	markups := OrderedCollection new.
 	declared := Set new
+]
+
+{ #category : 'accessing' }
+MFReferenceCollector >> markups [
+
+	^ markups
 ]
 
 { #category : 'accessing' }
@@ -63,6 +71,13 @@ MFReferenceCollector >> visitLocalDeclaration: aDeclaration [
 
 	self visit: aDeclaration expression.
 	declared add: aDeclaration variable name
+]
+
+{ #category : 'visiting' }
+MFReferenceCollector >> visitMarkup: aMarkup [
+
+	markups addIfNotPresent: aMarkup name.
+	super visitMarkup: aMarkup
 ]
 
 { #category : 'visiting' }

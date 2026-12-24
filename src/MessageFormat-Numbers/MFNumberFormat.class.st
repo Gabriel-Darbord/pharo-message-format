@@ -1,0 +1,548 @@
+"
+I write numbers as a language does. My settings have the names and the meaning of the options of messages and of ECMAScript.
+
+```
+(MFNumberFormat locale: 'en') format: 1234567.891
+"""">>> '1,234,567.891'""""
+
+(MFNumberFormat locale: 'en')
+	minimumFractionDigits: 2;
+	signDisplay: #always;
+	format: 3
+"""">>> '+3.00'""""
+```
+
+I am for plain numbers. My subclasses add a percent sign, a currency or a unit. All settings come before the first number: after that I keep what I found in the data.
+"
+Class {
+	#name : 'MFNumberFormat',
+	#superclass : 'Object',
+	#instVars : [
+		'locale',
+		'numberingSystem',
+		'notation',
+		'scale',
+		'minimumInteger',
+		'maximumInteger',
+		'minimumFraction',
+		'maximumFraction',
+		'minimumSignificant',
+		'maximumSignificant',
+		'roundingIncrement',
+		'roundingPriority',
+		'roundingMode',
+		'stripsZeros',
+		'grouping',
+		'signDisplay',
+		'alwaysShowsDecimal',
+		'symbols',
+		'precision',
+		'pattern',
+		'patternPrecision'
+	],
+	#category : 'MessageFormat-Numbers-Formatting',
+	#package : 'MessageFormat-Numbers',
+	#tag : 'Formatting'
+}
+
+{ #category : 'instance creation' }
+MFNumberFormat class >> locale: aNameOrLocale [
+
+	^ self new
+		  locale: (aNameOrLocale isString
+				   ifTrue: [ MFLocale named: aNameOrLocale ]
+				   ifFalse: [ aNameOrLocale ]);
+		  yourself
+]
+
+{ #category : 'instance creation' }
+MFNumberFormat class >> pattern: aString locale: aNameOrLocale [
+	"Write numbers with a pattern of your own, such as `00.0`. The signs and digits are still the ones of the language."
+
+	^ (self locale: aNameOrLocale)
+		  usePattern: (MFNumberPattern from: aString);
+		  yourself
+]
+
+{ #category : 'private' }
+MFNumberFormat >> addText: aString kind: aKind to: parts [
+	"White space around a word is a part of its own, of the kind #literal."
+
+	| start end |
+	start := (1 to: aString size) detect: [ :each | (self isSpace: (aString at: each)) not ] ifNone: [
+			         aString ifNotEmpty: [ parts add: #literal -> aString ].
+			         ^ self ].
+	end := (aString size to: 1 by: -1) detect: [ :each | (self isSpace: (aString at: each)) not ].
+	start > 1 ifTrue: [ parts add: #literal -> (aString first: start - 1) ].
+	parts add: aKind -> (aString copyFrom: start to: end).
+	end < aString size ifTrue: [ parts add: #literal -> (aString allButFirst: end) ]
+]
+
+{ #category : 'private' }
+MFNumberFormat >> affix: someParts [
+	"The parts before or after the digits, with the signs of the language."
+
+	| result |
+	result := OrderedCollection new.
+	someParts do: [ :each |
+			each key = #literal
+				ifTrue: [ self addText: each value kind: self literalKind to: result ]
+				ifFalse: [ result add: each key -> (self textFor: each key) ] ].
+	^ result
+]
+
+{ #category : 'settings' }
+MFNumberFormat >> alwaysShowsDecimal: aBoolean [
+	"Write the decimal sign also without a fraction: `3.`"
+
+	alwaysShowsDecimal := aBoolean
+]
+
+{ #category : 'private' }
+MFNumberFormat >> basicPrecision [
+	"Limits that are not set come from the language, but a limit that is set moves the other one when they contradict."
+
+	| hasSignificant hasFraction |
+	patternPrecision ifNotNil: [ ^ patternPrecision precision ].
+	hasSignificant := minimumSignificant isNotNil or: [ maximumSignificant isNotNil ].
+	hasFraction := minimumFraction isNotNil or: [ maximumFraction isNotNil ].
+	roundingPriority = #auto ifTrue: [
+			hasSignificant ifTrue: [
+					^ MFPrecision new
+						  setSignificant: self leastSignificant to: self mostSignificant;
+						  yourself ].
+			(notation isCompact and: [ hasFraction not ]) ifTrue: [ ^ MFPrecision compact ].
+			^ MFPrecision fraction: self leastFraction to: self mostFraction ].
+	(notation isCompact and: [ hasFraction not and: [ hasSignificant not ] ]) ifTrue: [ ^ MFPrecision compact ].
+	^ MFPrecision new
+		  setSignificant: self leastSignificant to: self mostSignificant;
+		  setFraction: self leastFraction to: self mostFraction;
+		  priority: roundingPriority;
+		  yourself
+]
+
+{ #category : 'accessing' }
+MFNumberFormat >> categoryOf: aRoundedNumber [
+	"The plural category of the digits that are written."
+
+	^ locale cardinalRules categoryOf: (notation pluralOperandsOf: aRoundedNumber)
+]
+
+{ #category : 'settings' }
+MFNumberFormat >> compact: aWidth [
+	"`short` for 1.2M, `long` for 1.2 million."
+
+	notation := MFCompactNotation new
+		            width: aWidth;
+		            yourself
+]
+
+{ #category : 'accessing' }
+MFNumberFormat >> compactPatterns [
+
+	^ self symbols compactPatternsAt: { notation width }
+]
+
+{ #category : 'private' }
+MFNumberFormat >> decimalSign [
+
+	^ self symbols symbolAt: 'decimal'
+]
+
+{ #category : 'private' }
+MFNumberFormat >> defaultMaximumFraction [
+
+	^ self pattern maximumFraction
+]
+
+{ #category : 'private' }
+MFNumberFormat >> defaultMinimumFraction [
+
+	^ self pattern minimumFraction
+]
+
+{ #category : 'private' }
+MFNumberFormat >> digitsOf: aRoundedNumber [
+
+	| parts integer fraction |
+	parts := OrderedCollection new.
+	integer := self integerDigitsOf: aRoundedNumber.
+	fraction := aRoundedNumber fractionDigits.
+	(integer isEmpty and: [ fraction isEmpty ]) ifTrue: [ integer := '0' ].
+	self group: integer on: parts.
+	(alwaysShowsDecimal or: [ fraction isNotEmpty ]) ifTrue: [ parts add: #decimal -> self decimalSign ].
+	fraction ifNotEmpty: [ parts add: #fraction -> (self symbols digitsFor: fraction) ].
+	notation writeExponentOf: aRoundedNumber on: parts in: self.
+	^ parts
+]
+
+{ #category : 'formatting' }
+MFNumberFormat >> format: aNumber [
+	"The text of a number."
+
+	^ (self formatDecimal: (MFDecimal from: aNumber)) text
+]
+
+{ #category : 'formatting' }
+MFNumberFormat >> formatDecimal: aDecimal [
+	"The parts of the text, with the digits that were kept."
+
+	| scaled number sign numberPattern digits |
+	scaled := scale = 1
+		          ifTrue: [ aDecimal ]
+		          ifFalse: [ aDecimal * scale ].
+	scaled isFinite ifTrue: [ number := notation round: scaled for: self ].
+	sign := self signOf: scaled isZero: (scaled special = #nan or: [ number isNotNil and: [ number isZero ] ]).
+	numberPattern := number ifNil: [ self pattern ] ifNotNil: [ notation patternFor: number in: self ].
+	digits := number ifNil: [ OrderedCollection with: (self partForSpecial: scaled special) ] ifNotNil: [
+			numberPattern hasDigits
+				ifTrue: [ self digitsOf: number ]
+				ifFalse: [ #(  ) ] ].
+	^ MFFormattedNumber
+		  parts: (self
+				   wrap:
+				   (self join: (self affix: (numberPattern prefixFor: sign)) with: digits with: (self affix: (numberPattern suffixFor: sign)))
+				   for: number)
+		  number: number
+]
+
+{ #category : 'private' }
+MFNumberFormat >> group: aString on: parts [
+	"Add the integer digits with the group signs."
+
+	| size primary secondary start end sign |
+	aString ifEmpty: [ ^ self ].
+	size := aString size.
+	primary := self pattern primaryGroup.
+	(primary = 0 or: [ size - primary < self minimumGroupingDigits ]) ifTrue: [
+		^ parts add: #integer -> (self symbols digitsFor: aString) ].
+	secondary := self pattern secondaryGroup.
+	sign := self groupSign.
+	start := 1.
+	end := size - primary \\ secondary.
+	end = 0 ifTrue: [ end := secondary ].
+	[ end < size ] whileTrue: [
+			parts
+				add: #integer -> (self symbols digitsFor: (aString copyFrom: start to: end));
+				add: #group -> sign.
+			start := end + 1.
+			end := size - end <= primary
+				       ifTrue: [ size ]
+				       ifFalse: [ end + secondary ] ].
+	parts add: #integer -> (self symbols digitsFor: (aString copyFrom: start to: size))
+]
+
+{ #category : 'private' }
+MFNumberFormat >> groupSign [
+
+	^ self symbols symbolAt: 'group'
+]
+
+{ #category : 'settings' }
+MFNumberFormat >> grouping: aSymbol [
+	"#auto as the language does, #always, #min2 for two digits at least before the first group sign, or #never."
+
+	grouping := aSymbol
+]
+
+{ #category : 'initialization' }
+MFNumberFormat >> initialize [
+
+	super initialize.
+	notation := MFNotation new.
+	scale := 1.
+	roundingPriority := #auto.
+	roundingMode := #halfExpand.
+	stripsZeros := false.
+	signDisplay := #auto.
+	alwaysShowsDecimal := false
+]
+
+{ #category : 'private' }
+MFNumberFormat >> integerDigitsOf: aRoundedNumber [
+
+	| integer minimum digits |
+	integer := aRoundedNumber integerPart.
+	minimum := minimumInteger ifNil: [ self pattern minimumInteger ].
+	digits := integer = 0
+		          ifTrue: [ '' ]
+		          ifFalse: [ integer printString ].
+	(maximumInteger isNotNil and: [ digits size > maximumInteger ]) ifTrue: [ digits := digits last: maximumInteger ].
+	^ digits size < minimum
+		  ifTrue: [ digits padLeftTo: minimum with: $0 ]
+		  ifFalse: [ digits ]
+]
+
+{ #category : 'private' }
+MFNumberFormat >> isSpace: aCharacter [
+
+	^ aCharacter isSeparator or: [ Unicode isSpaceSeparator: aCharacter ]
+]
+
+{ #category : 'private' }
+MFNumberFormat >> join: aPrefix with: digits with: aSuffix [
+
+	^ aPrefix , digits , aSuffix
+]
+
+{ #category : 'private' }
+MFNumberFormat >> leastFraction [
+
+	^ minimumFraction ifNil: [
+		  maximumFraction ifNil: [ self defaultMinimumFraction ] ifNotNil: [ self defaultMinimumFraction min: maximumFraction ] ]
+]
+
+{ #category : 'private' }
+MFNumberFormat >> leastSignificant [
+
+	^ minimumSignificant ifNil: [ 1 ]
+]
+
+{ #category : 'private' }
+MFNumberFormat >> literalKind [
+
+	^ notation isCompact
+		  ifTrue: [ #compact ]
+		  ifFalse: [ #literal ]
+]
+
+{ #category : 'accessing' }
+MFNumberFormat >> locale [
+
+	^ locale
+]
+
+{ #category : 'accessing' }
+MFNumberFormat >> locale: aLocale [
+
+	locale := aLocale
+]
+
+{ #category : 'settings' }
+MFNumberFormat >> maximumFractionDigits: anInteger [
+
+	maximumFraction := anInteger
+]
+
+{ #category : 'settings' }
+MFNumberFormat >> maximumIntegerDigits: anInteger [
+	"The digits further left are not written: 2026 with two digits is 26."
+
+	maximumInteger := anInteger
+]
+
+{ #category : 'settings' }
+MFNumberFormat >> maximumSignificantDigits: anInteger [
+
+	maximumSignificant := anInteger
+]
+
+{ #category : 'settings' }
+MFNumberFormat >> minimumFractionDigits: anInteger [
+
+	minimumFraction := anInteger
+]
+
+{ #category : 'private' }
+MFNumberFormat >> minimumGroupingDigits [
+	"How many digits stand at least before the first group sign."
+
+	| kind |
+	kind := grouping ifNil: [ notation defaultGrouping ].
+	kind = #always ifTrue: [ ^ 1 ].
+	kind = #never ifTrue: [ ^ SmallInteger maxVal ].
+	kind = #min2 ifTrue: [ ^ self symbols minimumGroupingDigits max: 2 ].
+	^ self symbols minimumGroupingDigits
+]
+
+{ #category : 'settings' }
+MFNumberFormat >> minimumIntegerDigits: anInteger [
+
+	minimumInteger := anInteger
+]
+
+{ #category : 'settings' }
+MFNumberFormat >> minimumSignificantDigits: anInteger [
+
+	minimumSignificant := anInteger
+]
+
+{ #category : 'private' }
+MFNumberFormat >> mostFraction [
+
+	^ maximumFraction ifNil: [ self defaultMaximumFraction max: self leastFraction ]
+]
+
+{ #category : 'private' }
+MFNumberFormat >> mostSignificant [
+	"21 is the limit of ECMAScript."
+
+	^ maximumSignificant ifNil: [ 21 max: self leastSignificant ]
+]
+
+{ #category : 'settings' }
+MFNumberFormat >> notation: aNotation [
+
+	notation := aNotation
+]
+
+{ #category : 'settings' }
+MFNumberFormat >> numberingSystem: aString [
+	"A name of CLDR such as `arab`. Without it the language decides."
+
+	numberingSystem := aString
+]
+
+{ #category : 'accessing' }
+MFNumberFormat >> ordinalCategoryOf: aRoundedNumber [
+
+	^ locale ordinalRules categoryOf: (notation pluralOperandsOf: aRoundedNumber)
+]
+
+{ #category : 'private' }
+MFNumberFormat >> partForSpecial: aSymbol [
+
+	^ aSymbol -> (self symbols symbolAt: aSymbol)
+]
+
+{ #category : 'accessing' }
+MFNumberFormat >> pattern [
+
+	^ pattern ifNil: [ pattern := self symbols patternAt: self patternPath ]
+]
+
+{ #category : 'private' }
+MFNumberFormat >> patternPath [
+
+	^ #( 'decimal' )
+]
+
+{ #category : 'accessing' }
+MFNumberFormat >> precision [
+
+	^ precision ifNil: [
+			  precision := self basicPrecision.
+			  roundingIncrement ifNotNil: [ precision increment: roundingIncrement ].
+			  precision
+				  mode: roundingMode;
+				  stripsZeros: stripsZeros;
+				  yourself ]
+]
+
+{ #category : 'printing' }
+MFNumberFormat >> printOn: aStream [
+
+	super printOn: aStream.
+	locale ifNotNil: [
+			aStream
+				nextPut: $(;
+				nextPutAll: locale name;
+				nextPut: $) ]
+]
+
+{ #category : 'settings' }
+MFNumberFormat >> roundingIncrement: anInteger [
+	"Round to a multiple of this many units of the last fraction digit."
+
+	roundingIncrement := anInteger
+]
+
+{ #category : 'settings' }
+MFNumberFormat >> roundingMode: aSymbol [
+
+	roundingMode := aSymbol
+]
+
+{ #category : 'settings' }
+MFNumberFormat >> roundingPriority: aSymbol [
+	"What decides when there are limits for fraction digits and for significant digits: #auto (the significant ones), #morePrecision or #lessPrecision."
+
+	roundingPriority := aSymbol
+]
+
+{ #category : 'settings' }
+MFNumberFormat >> scale: aNumber [
+	"Multiply each number before the rounding."
+
+	scale := aNumber
+]
+
+{ #category : 'settings' }
+MFNumberFormat >> signDisplay: aSymbol [
+	"#auto, #always, #never, #exceptZero or #negative, which writes no sign for a number that is rounded to zero."
+
+	signDisplay := aSymbol
+]
+
+{ #category : 'private' }
+MFNumberFormat >> signOf: aDecimal isZero: aBoolean [
+	"1 for a plus, -1 for a minus and 0 for no sign. The flag says that the digits that are written are all zero."
+
+	signDisplay = #never ifTrue: [ ^ 0 ].
+	(aBoolean and: [ signDisplay = #exceptZero or: [ signDisplay = #negative ] ]) ifTrue: [ ^ 0 ].
+	aDecimal isNegative ifTrue: [ ^ -1 ].
+	^ (signDisplay = #always or: [ signDisplay = #exceptZero ])
+		  ifTrue: [ 1 ]
+		  ifFalse: [ 0 ]
+]
+
+{ #category : 'settings' }
+MFNumberFormat >> stripsZeros: aBoolean [
+	"Whether 3.00 is written as 3, when 3.50 keeps its zero."
+
+	stripsZeros := aBoolean
+]
+
+{ #category : 'accessing' }
+MFNumberFormat >> symbols [
+
+	^ symbols ifNil: [ symbols := MFNumberSymbols locale: locale system: numberingSystem ]
+]
+
+{ #category : 'private' }
+MFNumberFormat >> textFor: aKind [
+
+	^ self symbols textFor: aKind
+]
+
+{ #category : 'settings' }
+MFNumberFormat >> usePattern: aNumberPattern [
+
+	pattern := patternPrecision := aNumberPattern.
+	notation := aNumberPattern notation
+]
+
+{ #category : 'private' }
+MFNumberFormat >> wrap: parts for: aRoundedNumber [
+	"Add what stands around the number with its sign, such as the name of a unit."
+
+	| text |
+	text := self wrapperFor: (aRoundedNumber ifNil: [ 'other' ] ifNotNil: [ self categoryOf: aRoundedNumber ]).
+	^ text ifNil: [ parts ] ifNotNil: [ self wrap: parts with: text kind: self wrapperKind ]
+]
+
+{ #category : 'private' }
+MFNumberFormat >> wrap: parts with: aString kind: aKind [
+	"The text has {0} in the place of the number."
+
+	| result index |
+	index := aString findString: '{0}'.
+	index = 0 ifTrue: [ ^ OrderedCollection with: aKind -> aString ].
+	result := OrderedCollection new.
+	self addText: (aString first: index - 1) kind: aKind to: result.
+	result addAll: parts.
+	self addText: (aString allButFirst: index + 2) kind: aKind to: result.
+	^ result
+]
+
+{ #category : 'private' }
+MFNumberFormat >> wrapperFor: aCategory [
+
+	^ nil
+]
+
+{ #category : 'private' }
+MFNumberFormat >> wrapperKind [
+
+	^ #literal
+]

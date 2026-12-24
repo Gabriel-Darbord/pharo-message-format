@@ -4,9 +4,6 @@ I am the parent of the tests that write messages in several languages. While one
 Class {
 	#name : 'MFTestCase',
 	#superclass : 'TestCase',
-	#instVars : [
-		'previousData'
-	],
 	#category : 'MessageFormat-Tests-Support',
 	#package : 'MessageFormat-Tests',
 	#tag : 'Support'
@@ -38,8 +35,10 @@ MFTestCase >> locale: aString [
 
 { #category : 'running' }
 MFTestCase >> runCase [
+	"A slot cannot hold the data before: SUnit empties all slots at the end of a test."
 
-	previousData := MFLocaleData current.
+	| before |
+	before := MFLocaleData current.
 	MFLocaleData current: self data.
-	[ super runCase ] ensure: [ MFLocaleData current: previousData ]
+	[ super runCase ] ensure: [ MFLocaleData current: before ]
 ]

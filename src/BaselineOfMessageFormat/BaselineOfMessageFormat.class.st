@@ -42,12 +42,13 @@ BaselineOfMessageFormat >> baseline: spec [
 		spec postLoadDoIt: #loadDefaultLanguages.
 		spec
 			package: 'MessageFormat-Locales';
-			package: 'MessageFormat-Core' with: [ spec requires: #( 'MessageFormat-Locales' ) ];
+			package: 'MessageFormat-Numbers' with: [ spec requires: #( 'MessageFormat-Locales' ) ];
+			package: 'MessageFormat-Core' with: [ spec requires: #( 'MessageFormat-Numbers' ) ];
 			package: 'MessageFormat-DataBuilder' with: [ spec requires: #( 'MessageFormat-Locales' ) ];
 			package: 'MessageFormat-Tests' with: [ spec requires: #( 'MessageFormat-Core' 'MessageFormat-DataBuilder' ) ];
 			package: 'MessageFormat-Conformance' with: [ spec requires: #( 'MessageFormat-Tests' ) ].
 		spec
-			group: 'Core' with: #( 'MessageFormat-Locales' 'MessageFormat-Core' );
+			group: 'Core' with: #( 'MessageFormat-Locales' 'MessageFormat-Numbers' 'MessageFormat-Core' );
 			group: 'Tools' with: #( 'MessageFormat-DataBuilder' );
 			group: 'Tests' with: #( 'Core' 'Tools' 'MessageFormat-Tests' 'MessageFormat-Conformance' );
 			group: 'default' with: #( 'Core' );

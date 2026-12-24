@@ -1,0 +1,24 @@
+[
+  {"key": "files.deleted", "values": {"count": 1}, "intl": [{"value": "count"}]},
+  {"key": "files.deleted", "values": {"count": 2}, "intl": [{"value": "count"}]},
+  {"key": "files.deleted", "values": {"count": 5}, "intl": [{"value": "count"}]},
+  {"key": "files.deleted", "values": {"count": 1000000}, "intl": [{"value": "count"}]},
+  {"key": "mail.new", "values": {"count": 0}, "intl": [{"value": "count"}]},
+  {"key": "mail.new", "values": {"count": 1200}, "intl": [{"value": "count"}]},
+  {"key": "race.rank", "values": {"rank": 1}, "intl": [{"value": "rank"}]},
+  {"key": "race.rank", "values": {"rank": 23}, "intl": [{"value": "rank"}]},
+  {"key": "report.average", "values": {"value": 1234567.891}, "intl": [{"value": "value"}]},
+  {"key": "cart.total", "values": {"price": 1234.5, "currency": "EUR"}, "intl": [{"value": "price", "options": {"style": "currency", "currency": "EUR"}}]},
+  {"key": "cart.total", "values": {"price": 5000, "currency": "JPY"}, "intl": [{"value": "price", "options": {"style": "currency", "currency": "JPY"}}]},
+  {"key": "sale.off", "values": {"part": 0.25}, "intl": [{"value": "part", "options": {"style": "percent"}}]},
+  {"key": "run.distance", "values": {"distance": 42.195}, "intl": [{"value": "distance", "options": {"style": "unit", "unit": "kilometer", "unitDisplay": "long"}}]},
+  {"key": "meeting.start", "values": {"when": "2026-12-24T17:30:00Z"}, "intl": [
+    {"date": "when", "options": {"weekday": "long", "month": "long", "day": "numeric", "timeZone": "Europe/Paris"}},
+    {"date": "when", "options": {"hour": "numeric", "minute": "numeric", "timeZone": "Europe/Paris"}}
+  ]},
+  {"key": "photo.added", "values": {"name": "Zoé", "gender": "female"}, "intl": []},
+  {"key": "photo.added", "values": {"name": "ليلى", "gender": "other"}, "intl": []},
+  {"key": "post.likes", "values": {"name": "Ada", "count": 0}, "intl": []},
+  {"key": "post.likes", "values": {"name": "Ada", "count": 2}, "intl": []},
+  {"key": "post.likes", "values": {"name": "Ada", "count": 1235}, "intl": [{"value": "count", "subtract": 1}]}
+]

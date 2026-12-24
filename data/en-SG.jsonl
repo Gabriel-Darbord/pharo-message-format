@@ -1,0 +1,3 @@
+{"currencies":{"SGD":{"symbol":"$"}}}
+{"dates":{"date":{"short":"d/M/yy"},"dateSkeletons":{"short":"yyMd"}}}
+{"zones":{"groups":{"Malaysia":{"short":{"standard":"MYT"}},"Singapore":{"short":{"standard":"SGT"}}}}}

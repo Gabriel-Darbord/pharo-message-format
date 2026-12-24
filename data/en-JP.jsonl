@@ -1,0 +1,2 @@
+{"dates":{"available":{"GyMd":"y/MM/dd G","H":"H","Hm":"H:mm","Hms":"H:mm:ss","Hmsv":"H:mm:ss v","Hmv":"H:mm v","yM":"MM/y","yMEd":"E, y/MM/dd","yMd":"y/MM/dd"},"date":{"short":"y/MM/dd"},"dateSkeletons":{"short":"yMd"},"time":{"full":"H:mm:ss zzzz","long":"H:mm:ss z","medium":"H:mm:ss","short":"H:mm"}}}
+{"zones":{"groups":{"Alaska":{"short":null},"America_Central":{"short":null},"America_Eastern":{"short":null},"America_Mountain":{"short":null},"America_Pacific":{"short":null},"Atlantic":{"short":null},"Hawaii":{"short":null},"Hawaii_Aleutian":{"short":null}}}}

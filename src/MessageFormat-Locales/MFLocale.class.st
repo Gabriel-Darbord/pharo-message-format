@@ -1,0 +1,143 @@
+"
+I am a language as a message needs it: the name that the program asked for, and the data that serves it best.
+
+```
+(MFLocale named: 'en-GB') isLeftToRight.
+"">>> true""
+
+(MFLocale named: 'en-US') dataName.
+"">>> 'en'""
+```
+"
+Class {
+	#name : 'MFLocale',
+	#superclass : 'Object',
+	#instVars : [
+		'id',
+		'record',
+		'data',
+		'values'
+	],
+	#category : 'MessageFormat-Locales-Locales',
+	#package : 'MessageFormat-Locales',
+	#tag : 'Locales'
+}
+
+{ #category : 'instance creation' }
+MFLocale class >> named: aString [
+	"The language of the current data. Signal MFMissingData when it is not loaded."
+
+	^ MFLocaleData current localeNamed: aString
+]
+
+{ #category : 'caching' }
+MFLocale >> at: aKey ifAbsentPut: aBlock [
+	"Keep what is slow to make from the data, such as a number pattern."
+
+	^ values at: aKey ifAbsentPut: aBlock
+]
+
+{ #category : 'plurals' }
+MFLocale >> cardinalRules [
+	"The rules for quantities: 1 file, 2 files."
+
+	^ self rulesIn: 'plurals'
+]
+
+{ #category : 'accessing' }
+MFLocale >> data [
+
+	^ data
+]
+
+{ #category : 'accessing' }
+MFLocale >> dataName [
+	"The name of the locale that gives the values."
+
+	^ record name
+]
+
+{ #category : 'accessing' }
+MFLocale >> fullId [
+	"My name with its script and region, the likely ones when the name has none."
+
+	^ self at: #fullId ifAbsentPut: [ data tree maximize: (data tree canonicalize: id) ]
+]
+
+{ #category : 'accessing' }
+MFLocale >> id [
+
+	^ id
+]
+
+{ #category : 'testing' }
+MFLocale >> isLeftToRight [
+
+	^ self isRightToLeft not
+]
+
+{ #category : 'testing' }
+MFLocale >> isRightToLeft [
+
+	^ (data supplementalAt: 'rightToLeft') includes: self fullId script
+]
+
+{ #category : 'accessing' }
+MFLocale >> name [
+	"The name that the program asked for."
+
+	^ id name
+]
+
+{ #category : 'plurals' }
+MFLocale >> ordinalRules [
+	"The rules for places in an order: 1st, 2nd."
+
+	^ self rulesIn: 'ordinals'
+]
+
+{ #category : 'accessing' }
+MFLocale >> parentNames [
+	"The names of the locales that my values can come from, the nearest first."
+
+	^ data tree chainOf: record name
+]
+
+{ #category : 'printing' }
+MFLocale >> printOn: aStream [
+
+	super printOn: aStream.
+	aStream
+		nextPut: $(;
+		nextPutAll: id name;
+		nextPut: $)
+]
+
+{ #category : 'private' }
+MFLocale >> rulesIn: aSection [
+	"Few locales have rules of their own, as `pt-PT` has. A language can have rules and no other data."
+
+	^ self at: aSection ifAbsentPut: [
+			  | all name |
+			  all := data supplementalAt: aSection.
+			  name := self parentNames , {
+				          (data tree canonicalize: id) language.
+				          'root' } detect: [ :each | each ~= 'root' and: [ all includesKey: each ] ] ifNone: [ 'root' ].
+			  MFPluralRules from: (all at: name ifAbsent: [ Dictionary new ]) ]
+]
+
+{ #category : 'accessing' }
+MFLocale >> sectionAt: aName [
+	"A section of the data: `numbers`, `currencies`, `dates`, `zones` or `units`."
+
+	^ record sectionAt: aName
+]
+
+{ #category : 'initialization' }
+MFLocale >> setId: aLocaleId record: aRecord data: aLocaleData [
+
+	id := aLocaleId.
+	record := aRecord.
+	data := aLocaleData.
+	values := Dictionary new
+]

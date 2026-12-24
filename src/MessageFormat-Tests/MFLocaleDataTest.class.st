@@ -1,0 +1,118 @@
+"
+I test the loading of languages and how a locale takes values from its parents.
+"
+Class {
+	#name : 'MFLocaleDataTest',
+	#superclass : 'MFTestCase',
+	#category : 'MessageFormat-Tests-Locales',
+	#package : 'MessageFormat-Tests',
+	#tag : 'Locales'
+}
+
+{ #category : 'running' }
+MFLocaleDataTest >> newData [
+
+	^ MFLocaleData on: MFLocaleData defaultDirectory
+]
+
+{ #category : 'tests' }
+MFLocaleDataTest >> testDirectoryWithoutData [
+
+	self should: [ MFLocaleData on: FileSystem memory root ] raise: MFMissingData
+]
+
+{ #category : 'tests' }
+MFLocaleDataTest >> testEverySectionCanBeRead [
+
+	self data availableNames do: [ :each |
+			| locale |
+			locale := self locale: each.
+			#( 'numbers' 'currencies' 'dates' 'zones' 'units' ) do: [ :section |
+				self deny: (locale sectionAt: section) isEmpty description: each ] ].
+	self data flush
+]
+
+{ #category : 'tests' }
+MFLocaleDataTest >> testFlushKeepsTheData [
+
+	| data |
+	data := self newData.
+	data load: 'en'.
+	data flush.
+	self assert: (data localeNamed: 'en') dataName equals: 'en'
+]
+
+{ #category : 'tests' }
+MFLocaleDataTest >> testLanguageThatIsNotLoaded [
+
+	self
+		should: [ self newData localeNamed: 'de-AT' ]
+		raise: MFMissingData
+		whoseDescriptionIncludes: 'MFLocaleData current load: ''de'''
+		description: 'The text says what to do'
+]
+
+{ #category : 'tests' }
+MFLocaleDataTest >> testLoadALanguageWithItsRegions [
+
+	| data |
+	data := self newData.
+	data load: 'fr'.
+	self assert: (data isLoaded: 'fr').
+	self assert: (data isLoaded: 'fr-CA').
+	self deny: (data isLoaded: 'de')
+]
+
+{ #category : 'tests' }
+MFLocaleDataTest >> testLoadOneRegionWithItsParents [
+
+	| data |
+	data := self newData.
+	data load: #( 'es-MX' 'zh-TW' ).
+	self assert: data loadedNames equals: #( 'es' 'es-419' 'es-MX' 'root' 'zh-Hant' )
+]
+
+{ #category : 'tests' }
+MFLocaleDataTest >> testUnknownLanguageNeedsNoFile [
+
+	| data |
+	data := self newData.
+	data load: 'root'.
+	self assert: (data localeNamed: 'tlh') dataName equals: 'root'
+]
+
+{ #category : 'tests' }
+MFLocaleDataTest >> testUnload [
+
+	| data |
+	data := self newData.
+	data load: 'ja'.
+	data unload: 'ja'.
+	self assert: data loadedNames equals: #( 'root' )
+]
+
+{ #category : 'tests' }
+MFLocaleDataTest >> testValueThatOnlyTheParentHas [
+	"The symbol $AR of French is not used in Canada, which writes the code ARS."
+
+	self assert: (((self locale: 'fr') sectionAt: 'currencies') at: 'ARS' at: 'symbol') equals: '$AR'.
+	self deny: ((((self locale: 'fr-CA') sectionAt: 'currencies') at: 'ARS') includesKey: 'symbol')
+]
+
+{ #category : 'tests' }
+MFLocaleDataTest >> testValuesOfTheParents [
+	"Austria changes the group sign of German, and keeps its decimal sign."
+
+	| austria germany |
+	austria := ((self locale: 'de-AT') sectionAt: 'numbers') at: 'latn' at: 'symbols'.
+	germany := ((self locale: 'de') sectionAt: 'numbers') at: 'latn' at: 'symbols'.
+	self assert: (austria at: 'decimal') equals: ','.
+	self assert: (austria at: 'group') equals: (Character codePoint: 160) asString.
+	self assert: (germany at: 'group') equals: '.'
+]
+
+{ #category : 'tests' }
+MFLocaleDataTest >> testVersion [
+
+	self assert: self data version equals: '49.1.0'
+]

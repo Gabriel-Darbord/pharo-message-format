@@ -1,0 +1,2 @@
+{"currencies":{"PAB":{"symbol":"B/."}}}
+{"dates":{"available":{"MEd":"E, MM/dd","Md":"MM/dd","yM":"MM/y","yMEd":"E MM/dd/y","yMd":"MM/dd/y"},"date":{"medium":"MM/dd/y","short":"MM/dd/yy"},"dateSkeletons":{"medium":"yMMdd","short":"yyMMdd"},"periods":{"format":{"abbreviated":{"am":"a. m.","noon":"mediodía","pm":"p. m."},"narrow":{"am":"a. m.","noon":"mediodía","pm":"p. m."},"wide":{"am":"a. m.","noon":"mediodía","pm":"p. m."}},"stand-alone":{"abbreviated":{"am":"a. m.","pm":"p. m."},"narrow":{"am":"a. m.","pm":"p. m."},"wide":{"am":"a. m.","pm":"p. m."}}}}}

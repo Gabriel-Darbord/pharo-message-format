@@ -1,0 +1,2 @@
+{"dates":{"available":{"GyMd":"d.M.y G","MEd":"E, dd.MM","MMdd":"dd.MM","Md":"dd.MM","yM":"MM.y","yMEd":"E, dd.MM.y","yMd":"dd.MM.y"},"date":{"short":"dd.MM.y"}}}
+{"numbers":{"latn":{"currency":{"accounting":"¤ #,##0.00;¤-#,##0.00","accounting-alpha":"¤ #,##0.00;¤-#,##0.00","standard":"¤ #,##0.00;¤-#,##0.00","standard-alpha":"¤ #,##0.00;¤-#,##0.00"},"symbols":{"group":"'","superscriptingExponent":"·"}}}}

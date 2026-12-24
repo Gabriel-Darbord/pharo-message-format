@@ -1,0 +1,110 @@
+"
+I check the two classes that compare random cases with other programs, MFIntlComparison and MFTreeComparison. They need files that Node writes, so I give them a few cases of my own. A comparison that finds nothing is worth something only when it can find a difference.
+"
+Class {
+	#name : 'MFRandomComparisonTest',
+	#superclass : 'MFTestCase',
+	#category : 'MessageFormat-Conformance',
+	#package : 'MessageFormat-Conformance'
+}
+
+{ #category : 'tests' }
+MFRandomComparisonTest >> testIntlDifferences [
+	"The second case has a wrong text, and the third one the plain space that Node writes."
+
+	| comparison directory |
+	directory := FileSystem memory root / 'cases.jsonl'.
+	directory writeStreamDo: [ :stream |
+			stream << '{"kind":"cardinal","locale":"en","value":"1","options":{},"text":"one"}
+{"kind":"number","locale":"fr","value":"1.5","options":{},"text":"1.5"}
+{"kind":"date","locale":"en","value":"2026-01-02T15:04:05Z","options":{"skeleton":"hmma","timeZone":"UTC"},"text":"3:04 PM"}
+' withInternalLineEndings ].
+	comparison := MFIntlComparison new
+		              data: MFAllLanguages current data;
+		              yourself.
+	comparison compareFile: directory.
+	self assert: comparison counts size equals: 3.
+	self assert: (comparison differences collect: [ :each | each at: 'ours' ] as: Array) equals: #( '1,5' ).
+	self assert: comparison explained size equals: 1
+]
+
+{ #category : 'tests' }
+MFRandomComparisonTest >> testIntlReasons [
+	"Three answers of Node with a known reason, and three wrong ones that look like them."
+
+	| comparison caseOf |
+	comparison := MFIntlComparison new
+		              data: MFAllLanguages current data;
+		              yourself.
+	caseOf := [ :kind :locale :value :options :text |
+	          Dictionary newFromPairs: { 'kind'. kind. 'locale'. locale. 'value'. value. 'options'. (Dictionary newFromPairs: options). 'text'. text } ].
+	{
+		{ 'cardinal'. 'fr'. '0.5'. #( 'pharo:notation' 'scientific' ). 'many' }.
+		{ 'unit'. 'sr-Latn'. '762194'. #( 'unit' 'second' 'unitDisplay' 'long' 'pharo:notation' 'compact' ). '762 hilj. sekunde' }.
+		{ 'percent'. 'bs'. '0.5'. #( 'pharo:numberingSystem' 'thai' ). '๕๐' , Character nbsp asString , '%' } } do: [ :each |
+		comparison compare: (caseOf valueWithArguments: each) ].
+	self assertEmpty: comparison differences.
+	self assert: comparison explained size equals: 3.
+	{
+		{ 'cardinal'. 'en'. '1000000'. #( 'pharo:notation' 'scientific' ). 'one' }.
+		{ 'unit'. 'sr-Latn'. '762194'. #( 'unit' 'second' 'unitDisplay' 'long' 'pharo:notation' 'compact' ). '762 hilj. sekunda' }.
+		{ 'number'. 'en'. '1234.5'. #( 'pharo:numberingSystem' 'arab' ). '١,٢٣٤.٥' } } do: [ :each |
+		comparison compare: (caseOf valueWithArguments: each) ].
+	self assert: comparison differences size equals: 3
+]
+
+{ #category : 'tests' }
+MFRandomComparisonTest >> testSameTree [
+
+	| comparison |
+	comparison := self treeComparisonOf: 'Hello {$name}!' errors: #(  ) tree: (self treeOf: 'Hello {|| }' , '!').
+	self assert: comparison differences size equals: 1.
+	comparison := self treeComparisonOf: 'Hello {$name}!' errors: #(  ) tree: (self treeOf: 'Hello { $name }!').
+	self assertEmpty: comparison differences
+]
+
+{ #category : 'tests' }
+MFRandomComparisonTest >> testTreeErrors [
+
+	| comparison |
+	comparison := self treeComparisonOf: '{' errors: #( 'parse-error' ) tree: nil.
+	self assertEmpty: comparison differences.
+	comparison := self treeComparisonOf: 'a' errors: #( 'parse-error' ) tree: nil.
+	self assert: comparison differences size equals: 1.
+	comparison := self treeComparisonOf: '{:f a=1 a=2}' errors: #( 'duplicate-option-name' ) tree: nil.
+	self assertEmpty: comparison differences.
+	comparison := self treeComparisonOf: '{' errors: #(  ) tree: (self treeOf: 'a').
+	self assert: comparison differences size equals: 1
+]
+
+{ #category : 'tests' }
+MFRandomComparisonTest >> testTreeExplanations [
+
+	| comparison marks |
+	comparison := self treeComparisonOf: 'a' , Character null asString errors: #(  ) tree: (self treeOf: 'a').
+	self assert: comparison explained size equals: 1.
+	marks := (Character codePoint: 16r2068) asString , (Character codePoint: 16r200E) asString.
+	comparison := self treeComparisonOf: '{$' , marks , 'a}' errors: #(  ) tree: (self treeOf: '{$a}').
+	self assert: comparison explained size equals: 1.
+	self assertEmpty: comparison differences
+]
+
+{ #category : 'private' }
+MFRandomComparisonTest >> treeComparisonOf: aString errors: aCollection tree: aTree [
+
+	| case |
+	case := Dictionary new.
+	case
+		at: 'source' put: aString;
+		at: 'errors' put: aCollection.
+	aTree ifNotNil: [ case at: 'tree' put: aTree ].
+	^ MFTreeComparison new
+		  compareLine: (STONJSON toString: case);
+		  yourself
+]
+
+{ #category : 'private' }
+MFRandomComparisonTest >> treeOf: aString [
+
+	^ (MFParser parse: aString) asDataModel
+]

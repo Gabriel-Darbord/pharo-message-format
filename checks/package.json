@@ -1,0 +1,9 @@
+{
+  "name": "message-format-checks",
+  "private": true,
+  "description": "What the checks need from other implementations",
+  "type": "module",
+  "dependencies": {
+    "messageformat": "4.1.0"
+  }
+}

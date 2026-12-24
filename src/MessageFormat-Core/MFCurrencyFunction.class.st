@@ -3,7 +3,7 @@ I am `:currency`. The currency comes from the option `currency` or from a MFAmou
 
 ```
 (MessageFormat locale: 'en' source: '{1234.5 :currency currency=EUR}') format
-"""""">>> '€1,234.50'""""""
+"">>> '€1,234.50'""
 ```
 "
 Class {

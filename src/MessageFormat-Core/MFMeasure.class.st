@@ -4,7 +4,7 @@ I am a number with a unit of CLDR, such as `kilometer` or `liter-per-hour`. Give
 ```
 (MessageFormat locale: 'en' source: '{$way :unit unitDisplay=long} to go')
 	format: { 'way' -> (MFMeasure number: 3 unit: 'kilometer') } asDictionary
-"""""">>> '3 kilometers to go'""""""
+"">>> '3 kilometers to go'""
 ```
 "
 Class {

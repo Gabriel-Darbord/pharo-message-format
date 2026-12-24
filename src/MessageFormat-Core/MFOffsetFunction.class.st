@@ -3,7 +3,7 @@ I am `:offset`. I add a small integer to a number, or subtract it, for a text su
 
 ```
 (MessageFormat locale: 'en' source: 'Ada and {4 :offset subtract=1} others') format
-"""""">>> 'Ada and 3 others'""""""
+"">>> 'Ada and 3 others'""
 ```
 "
 Class {

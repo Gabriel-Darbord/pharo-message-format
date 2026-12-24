@@ -4,7 +4,7 @@ I am an amount of money: a number and the code of its currency. Give me to a mes
 ```
 (MessageFormat locale: 'en' source: 'You pay {$price :currency}.')
 	format: { 'price' -> (MFAmount number: 12.5 currency: 'EUR') } asDictionary
-"""""">>> 'You pay €12.50.'""""""
+"">>> 'You pay €12.50.'""
 ```
 "
 Class {

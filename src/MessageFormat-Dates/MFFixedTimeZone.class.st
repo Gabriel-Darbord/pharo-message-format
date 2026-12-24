@@ -3,7 +3,7 @@ I am always at the same distance from UTC, in seconds. A date of Pharo and a dat
 
 ```
 (MFTimeZone named: 'UTC') name
-"""""">>> 'Etc/UTC'""""""
+"">>> 'Etc/UTC'""
 ```
 "
 Class {

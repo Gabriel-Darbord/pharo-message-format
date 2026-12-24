@@ -3,7 +3,7 @@ I am `:unit`, a draft of the standard. The unit comes from the option `unit` or 
 
 ```
 (MessageFormat locale: 'en' source: '{3 :unit unit=kilometer unitDisplay=long}') format
-"""""">>> '3 kilometers'""""""
+"">>> '3 kilometers'""
 ```
 "
 Class {

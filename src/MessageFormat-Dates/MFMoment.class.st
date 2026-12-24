@@ -5,7 +5,7 @@ I am a date, a time, or both, as a calendar and a clock on the wall show them. I
 
 ```
 ((MFMoment readFrom: '2026-07-01T12:00:00Z') inZone: (MFTimeZone named: '+02:00')) hour
-"""""">>> 14""""""
+"">>> 14""
 ```
 
 My calendar is the Gregorian one, also for dates before 1582.

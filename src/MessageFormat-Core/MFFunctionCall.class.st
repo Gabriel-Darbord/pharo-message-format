@@ -9,8 +9,9 @@ functions := MFFunctionRegistry standard copy.
 functions at: 'my:pad' put: [ :value :call | value padLeftTo: (call integerAt: 'size' ifAbsent: [ 5 ]) with: $. ].
 (MessageFormat locale: 'en' source: '{$name :my:pad size=6}')
 	functions: functions;
+	isolatesDirections: false;
 	format: { 'name' -> 'Ada' } asDictionary
-"""""">>> '...Ada'""""""
+"">>> '...Ada'""
 ```
 "
 Class {

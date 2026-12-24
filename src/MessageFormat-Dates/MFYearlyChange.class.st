@@ -3,7 +3,7 @@ I am the day and the time at which the clocks change every year. My text has one
 
 ```
 ((MFYearlyChange from: 'M3.5.0/1') secondsIn: 2026) - (DateAndTime year: 2026 month: 3 day: 29 hour: 1 minute: 0 second: 0 offset: Duration zero) asUnixTime
-"""""">>> 0""""""
+"">>> 0""
 ```
 "
 Class {

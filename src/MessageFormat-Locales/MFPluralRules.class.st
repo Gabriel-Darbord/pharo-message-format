@@ -2,13 +2,13 @@
 I choose the plural category of a number: `zero`, `one`, `two`, `few`, `many` or `other`. My rules come from CLDR. English has two categories for cardinals (1 file, 2 files) and four for ordinals (1st, 2nd, 3rd, 4th).
 
 ```
-(MFLocale named: 'en') cardinalRules categoryOf: (MFPluralOperands from: '1')
+(MFLocale named: 'en') cardinalRules categoryOf: (MFPluralOperands from: '1').
 "">>> 'one'""
 
-(MFLocale named: 'en') cardinalRules categoryOf: (MFPluralOperands from: '1.0')
+(MFLocale named: 'en') cardinalRules categoryOf: (MFPluralOperands from: '1.0').
 "">>> 'other'""
 
-(MFLocale named: 'en') ordinalRules categoryOf: (MFPluralOperands from: '22')
+(MFLocale named: 'en') ordinalRules categoryOf: (MFPluralOperands from: '22').
 "">>> 'two'""
 ```
 "

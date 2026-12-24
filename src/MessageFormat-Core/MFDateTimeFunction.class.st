@@ -15,8 +15,8 @@ These may come from a variable, and the next function keeps them:
 - `calendar`: I know only `gregory`; another one is reported, and the date is written in the Gregorian calendar.
 
 ```
-(MessageFormat locale: 'en' source: '{|2026-01-02T15:04:05| :datetime dateLength=long}') format
-"""""">>> 'January 2, 2026 at 3:04 PM'""""""
+(MessageFormat locale: 'de' source: '{|2026-01-02T15:04:05| :datetime dateLength=long}') format
+"">>> '2. Januar 2026 um 15:04'""
 ```
 "
 Class {

@@ -9,7 +9,7 @@ The options of the standard do not have all that the language data can do. These
 
 ```
 (MessageFormat locale: 'en' source: '{1234567 :number pharo:notation=compact}') format
-"""""">>> '1.2M'""""""
+"">>> '1.2M'""
 ```
 "
 Class {

@@ -9,7 +9,7 @@ message := MessageFormat locale: 'en' source: '.input {$count :number}
 one {{You have {$count} new message.}}
 *   {{You have {$count} new messages.}}'.
 message format: { 'count' -> 1200 } asDictionary
-"""""">>> 'You have 1,200 new messages.'""""""
+"">>> 'You have 1,200 new messages.'""
 ```
 
 A source with a mistake signals an error that shows the place. `locale:source:onError:` gives the errors to a block instead, and answers a message that writes `{�}`. A mistake with a value never stops the program: the message writes `{$name}` in its place, and `format:onError:` and `resultFor:` tell what was wrong.

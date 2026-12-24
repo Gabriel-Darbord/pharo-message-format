@@ -4,7 +4,7 @@ I am `:time`. My options are `precision` (`hour`, `minute`, `second`) and `timeZ
 ```
 (MessageFormat locale: 'de' source: '{$start :time}')
 	format: { 'start' -> (Time hour: 9 minute: 30 second: 0) } asDictionary
-"""""">>> '09:30'""""""
+"">>> '09:30'""
 ```
 "
 Class {

@@ -3,7 +3,7 @@ I let a message read an object, but only what the program lists. Each entry of t
 
 ```
 (MFObjectInput on: 3/4 reading: { #numerator. 'below' -> #denominator }) at: 'below' ifAbsent: [ nil ]
-"""""">>> 4""""""
+"">>> 4""
 ```
 "
 Class {

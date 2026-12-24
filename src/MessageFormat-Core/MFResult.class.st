@@ -5,7 +5,7 @@ I am all that comes out when a message is formatted: the text, its parts (MFPart
 | result |
 result := (MessageFormat locale: 'en' source: 'Hello {$name}!') resultFor: Dictionary new.
 result errors first type
-"""""">>> #'unresolved-variable'""""""
+"">>> #'unresolved-variable'""
 ```
 "
 Class {

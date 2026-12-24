@@ -6,7 +6,7 @@ A number and a date have `parts` of their own, for example #integer, #group and 
 ```
 ((MessageFormat locale: 'en' source: 'Total: {12.5 :number}') resultFor: Dictionary new) parts last parts
 	collect: [ :each | each type ] as: Array
-"""""">>> #(#integer #decimal #fraction)""""""
+"">>> #(#integer #decimal #fraction)""
 ```
 "
 Class {

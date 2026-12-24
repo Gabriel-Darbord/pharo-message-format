@@ -3,7 +3,7 @@ I am `:percent`: 0.25 is written 25%, and 25 is the number that chooses the vari
 
 ```
 (MessageFormat locale: 'en' source: '{0.256 :percent maximumFractionDigits=1}') format
-"""""">>> '25.6%'""""""
+"">>> '25.6%'""
 ```
 "
 Class {

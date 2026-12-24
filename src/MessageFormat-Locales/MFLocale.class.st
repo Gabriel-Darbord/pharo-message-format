@@ -2,10 +2,10 @@
 I am a language as a message needs it: the name that the program asked for, and the data that serves it best.
 
 ```
-(MFLocale named: 'en-GB') isLeftToRight
+(MFLocale named: 'en-GB') isLeftToRight.
 "">>> true""
 
-(MFLocale named: 'en-US') dataName
+(MFLocale named: 'en-US') dataName.
 "">>> 'en'""
 ```
 "

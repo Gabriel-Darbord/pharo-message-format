@@ -10,7 +10,7 @@ The package accepts two things that the grammar of the standard forbids. I count
 comparison := MFTreeComparison new.
 comparison compareLine: '{""source"": ""Hello {$name}!"", ""errors"": [], ""tree"": {""type"": ""message"", ""declarations"": [], ""pattern"": [""Hello "", {""type"": ""expression"", ""arg"": {""type"": ""variable"", ""name"": ""name""}}, ""!""]}}'.
 comparison differences size
-"""""">>> 0""""""
+"">>> 0""
 ```
 "
 Class {

@@ -9,8 +9,9 @@ functions := MFFunctionRegistry standard copy.
 functions at: 'my:shout' put: [ :value | value asUppercase ].
 (MessageFormat locale: 'en' source: 'He said {$word :my:shout}.')
 	functions: functions;
+	isolatesDirections: false;
 	format: { 'word' -> 'no' } asDictionary
-"""""">>> 'He said NO.'""""""
+"">>> 'He said NO.'""
 ```
 
 A translation chooses the function and the options, and nothing more: only what is in here can run.

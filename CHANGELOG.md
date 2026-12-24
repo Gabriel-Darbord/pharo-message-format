@@ -1,0 +1,12 @@
+# Changelog
+
+## Unreleased
+
+- Messages in the syntax of Unicode MessageFormat 2 (LDML 48.2): parser, tree, all errors of the standard with their
+  place, and the tree written back as text.
+- The functions `:string`, `:number`, `:integer`, `:percent`, `:currency`, `:offset`, `:unit`, `:date`, `:time` and
+  `:datetime`, and functions of the program.
+- The data of CLDR 49.1 for all its languages, loaded one by one, with the parents that CLDR gives.
+- Marks of the writing direction around values.
+- Catalogs of messages in files, with a check of the translations.
+- Panes of the inspector for a message, for catalogs and for the place of an error.

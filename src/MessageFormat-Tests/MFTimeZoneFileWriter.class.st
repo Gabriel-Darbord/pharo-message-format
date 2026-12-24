@@ -6,7 +6,7 @@ I write a file of the time zone database for the tests, in the second version of
 	 offset: 3600 isDaylight: false;
 	 rule: 'CET-1CEST,M3.5.0,M10.5.0/3';
 	 bytes) size
-"""""">>> 136""""""
+"">>> 136""
 ```
 "
 Class {

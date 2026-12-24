@@ -3,7 +3,7 @@ I am `:integer`. I round the operand to an integer, 1.5 to 2, and this integer i
 
 ```
 (MessageFormat locale: 'en' source: '{4.2 :integer}') format
-"""""">>> '4'""""""
+"">>> '4'""
 ```
 "
 Class {

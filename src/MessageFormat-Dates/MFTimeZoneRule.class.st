@@ -5,7 +5,7 @@ I say how the clocks of a region change every year from now on. I read the last 
 | rule |
 rule := MFTimeZoneRule from: 'CET-1CEST,M3.5.0,M10.5.0/3'.
 (rule offsetAt: (DateAndTime year: 2050 month: 7 day: 1) asUnixTime) / 3600
-"""""">>> 2""""""
+"">>> 2""
 ```
 "
 Class {

@@ -3,7 +3,7 @@ I am a time zone: I know how far a clock there is from UTC at a given moment. `n
 
 ```
 (MFTimeZone named: '+05:30') offsetAt: 0
-"""""">>> 19800""""""
+"">>> 19800""
 ```
 
 I count time in seconds since 1970, in UTC.

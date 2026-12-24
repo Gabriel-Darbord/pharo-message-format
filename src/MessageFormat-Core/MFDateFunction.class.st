@@ -4,7 +4,7 @@ I am `:date`. My options are `fields` and `length`, with the values of `dateFiel
 ```
 (MessageFormat locale: 'en' source: 'Closed on {$day :date fields=month-day-weekday length=long}.')
 	format: { 'day' -> (Date year: 2026 month: 12 day: 25) } asDictionary
-"""""">>> 'Closed on Friday, December 25.'""""""
+"">>> 'Closed on Friday, December 25.'""
 ```
 "
 Class {

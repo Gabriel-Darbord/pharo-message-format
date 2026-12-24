@@ -4,7 +4,7 @@ I am `:string`. I write a text as it is, and choose the variant whose key is the
 ```
 (MessageFormat locale: 'en' source: '.input {$state :string} .match $state open {{It is open.}} * {{It is closed.}}')
 	format: { 'state' -> 'open' } asDictionary
-"""""">>> 'It is open.'""""""
+"">>> 'It is open.'""
 ```
 "
 Class {

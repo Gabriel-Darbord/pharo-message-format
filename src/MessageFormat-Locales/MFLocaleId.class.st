@@ -2,10 +2,10 @@
 I am the name of a locale in its parts: a language, and maybe a script, a region, variants and the keywords of the extension `u`. I accept `fr-CA`, `fr_CA` and `FR-ca`, and I print the first form.
 
 ```
-(MFLocaleId from: 'zh_hant_tw-u-nu-hanidec') script
+(MFLocaleId from: 'zh_hant_tw-u-nu-hanidec') script.
 "">>> 'Hant'""
 
-((MFLocaleId from: 'zh-Hant-TW-u-nu-hanidec') keywordAt: 'nu')
+((MFLocaleId from: 'zh-Hant-TW-u-nu-hanidec') keywordAt: 'nu').
 "">>> 'hanidec'""
 ```
 "

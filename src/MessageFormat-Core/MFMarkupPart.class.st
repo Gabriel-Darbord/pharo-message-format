@@ -3,7 +3,7 @@ I am markup of a message, such as `{#link to=home}` or `{/link}`. I add nothing 
 
 ```
 ((MessageFormat locale: 'en' source: '{#b}Now{/b}') resultFor: Dictionary new) parts first kind
-"""""">>> #open""""""
+"">>> #open""
 ```
 "
 Class {

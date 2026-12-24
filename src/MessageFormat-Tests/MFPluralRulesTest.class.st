@@ -1,5 +1,5 @@
 "
-I test the plural rules. MFConformanceTest compares them with the tests of the Unicode project.
+I test the plural rules. MFPluralConformanceTest compares them with the tests of the Unicode project.
 "
 Class {
 	#name : 'MFPluralRulesTest',

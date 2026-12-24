@@ -1,0 +1,186 @@
+// Write random cases with what Intl answers, one JSON object on each line.
+//
+//   node checks/intl-cases.mjs LOCALES-FILE [COUNT] [SEED] > cases.jsonl
+//
+// LOCALES-FILE has the name of one locale on each line. The class MFIntlComparison
+// of the package MessageFormat-Conformance reads the cases and compares.
+import { readFileSync } from 'node:fs'
+
+const [, , localesFile, count = '120000', seed = '1'] = process.argv
+let state = Number(seed) >>> 0
+
+// mulberry32: the same seed gives the same cases on every computer.
+function random() {
+  state = (state + 0x6d2b79f5) >>> 0
+  let t = state
+  t = Math.imul(t ^ (t >>> 15), t | 1)
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+}
+const below = n => Math.floor(random() * n)
+const pick = list => list[below(list.length)]
+const chance = p => random() < p
+
+// Intl.PluralRules knows only languages, and has the same rules for all regions but pt-PT.
+const language = name => name.split('-')[0]
+const locales = readFileSync(localesFile, 'utf8').split('\n').filter(name => {
+  if (!name) return false
+  try {
+    return new Intl.NumberFormat(name).resolvedOptions().locale === name &&
+      new Intl.DateTimeFormat(name).resolvedOptions().locale === name &&
+      language(new Intl.PluralRules(name).resolvedOptions().locale) === language(name)
+  } catch { return false }
+})
+console.error(`${locales.length} locales, node ${process.version}, ICU ${process.versions.icu}, CLDR ${process.versions.cldr}, time zones ${process.versions.tz}`)
+
+function decimal() {
+  const digits = n => Array.from({ length: n }, () => below(10)).join('')
+  const kind = below(6)
+  let text
+  if (kind === 0) text = String(below(30))
+  else if (kind === 1) text = String(below(3000000))
+  else if (kind === 2) text = `${below(2000)}.${digits(1 + below(4))}`
+  else if (kind === 3) text = `0.${digits(1 + below(8))}`
+  else if (kind === 4) text = `${1 + below(9)}${digits(below(18))}`
+  else text = `${1 + below(9)}${digits(below(12))}.${digits(1 + below(6))}`
+  return (chance(0.2) ? '-' : '') + text
+}
+
+const modes = ['ceil', 'floor', 'expand', 'trunc', 'halfCeil', 'halfFloor', 'halfExpand', 'halfTrunc', 'halfEven']
+
+function digitOptions() {
+  const options = {}
+  if (chance(0.15)) options.minimumIntegerDigits = 1 + below(6)
+  const kind = below(5)
+  if (kind === 1 || kind === 3) {
+    const min = below(5)
+    if (chance(0.7)) options.minimumFractionDigits = min
+    if (chance(0.7)) options.maximumFractionDigits = min + below(4)
+  }
+  if (kind === 2 || kind === 3) {
+    const min = 1 + below(5)
+    if (chance(0.7)) options.minimumSignificantDigits = min
+    if (chance(0.7)) options.maximumSignificantDigits = min + below(6)
+  }
+  if (kind === 3 && chance(0.7)) options.roundingPriority = pick(['auto', 'morePrecision', 'lessPrecision'])
+  if (chance(0.2)) options.roundingMode = pick(modes)
+  if (chance(0.15)) options.trailingZeroDisplay = pick(['auto', 'stripIfInteger'])
+  return options
+}
+
+function numberOptions() {
+  const options = digitOptions()
+  if (chance(0.25)) options.signDisplay = pick(['auto', 'always', 'exceptZero', 'negative', 'never'])
+  if (chance(0.2)) options.useGrouping = pick(['auto', 'always', 'never', 'min2'])
+  return options
+}
+
+// Intl has other names for a few values, and wants false for "never".
+function forIntl(options) {
+  const result = { ...options }
+  if (result.useGrouping === 'never') result.useGrouping = false
+  if (result['pharo:notation']) { result.notation = result['pharo:notation']; delete result['pharo:notation'] }
+  if (result['pharo:compactDisplay']) { result.compactDisplay = result['pharo:compactDisplay']; delete result['pharo:compactDisplay'] }
+  return result
+}
+
+const currencies = ['EUR', 'USD', 'JPY', 'INR', 'BRL', 'CHF', 'KWD', 'PLN', 'GBP', 'CNY', 'XOF', 'HUF', 'MXN', 'TRY', 'ILS', 'CLP', 'KRW', 'RUB', 'THB', 'EGP']
+const units = Intl.supportedValuesOf('unit')
+const zones = ['UTC', 'Europe/Paris', 'Europe/London', 'America/New_York', 'America/Los_Angeles', 'Asia/Tokyo', 'Asia/Kolkata',
+  'Australia/Sydney', 'America/Sao_Paulo', 'Africa/Cairo', 'Asia/Kathmandu', 'Europe/Dublin', 'America/St_Johns', 'Pacific/Auckland', 'Asia/Dubai']
+
+const makers = {
+  cardinal: locale => plural(locale, 'cardinal'),
+  ordinal: locale => plural(locale, 'ordinal'),
+  number(locale) {
+    const options = numberOptions()
+    if (chance(0.25)) {
+      options['pharo:notation'] = pick(['compact', 'compact', 'scientific', 'engineering'])
+      if (options['pharo:notation'] === 'compact') options['pharo:compactDisplay'] = pick(['short', 'long'])
+    }
+    return number(locale, options, forIntl(options))
+  },
+  percent(locale) {
+    const options = numberOptions()
+    delete options.minimumIntegerDigits
+    return number(locale, options, { ...forIntl(options), style: 'percent' })
+  },
+  currency(locale) {
+    const options = { currency: pick(currencies) }
+    const intl = { style: 'currency', currency: options.currency }
+    if (chance(0.7)) options.currencyDisplay = intl.currencyDisplay = pick(['symbol', 'narrowSymbol', 'name', 'code'])
+    if (chance(0.3)) options.currencySign = intl.currencySign = 'accounting'
+    if (chance(0.3)) options.fractionDigits = intl.minimumFractionDigits = intl.maximumFractionDigits = below(5)
+    if (chance(0.2)) {
+      options.useGrouping = pick(['auto', 'always', 'never', 'min2'])
+      intl.useGrouping = options.useGrouping === 'never' ? false : options.useGrouping
+    }
+    return number(locale, options, intl)
+  },
+  unit(locale) {
+    const options = { unit: pick(units), unitDisplay: pick(['short', 'narrow', 'long']) }
+    return number(locale, options, { style: 'unit', ...options })
+  },
+  date(locale) {
+    const options = { calendar: 'gregory', timeZone: pick(zones) }
+    let skeleton = ''
+    const add = (name, values) => { const [value, letters] = pick(values); options[name] = value; skeleton += letters }
+    const kind = below(3)
+    if (kind !== 1) {
+      const fields = pick(['y', 'yM', 'yMd', 'yMd', 'yMd', 'yMEd', 'yMEd', 'Md', 'MEd', 'E', 'M', 'd', 'GyMd', 'Ed'])
+      const month = [['numeric', 'M'], ['2-digit', 'MM'], ['short', 'MMM'], ['long', 'MMMM']]
+      if (fields.includes('G')) add('era', [['short', 'GGG'], ['long', 'GGGG']])
+      if (fields.includes('y')) add('year', [['numeric', 'y'], ['2-digit', 'yy']])
+      if (fields.includes('M')) add('month', month)
+      if (fields.includes('E')) add('weekday', [['short', 'EEE'], ['long', 'EEEE'], ['narrow', 'EEEEE']])
+      if (fields.includes('d')) add('day', [['numeric', 'd'], ['2-digit', 'dd']])
+    }
+    if (kind !== 0) {
+      const cycle = below(4)
+      const letter = cycle === 0 ? 'h' : cycle === 1 ? 'H' : 'j'
+      if (cycle === 0) options.hourCycle = 'h12'
+      if (cycle === 1) options.hourCycle = 'h23'
+      add('hour', [['numeric', letter]])
+      const precision = below(3)
+      if (precision > 0) add('minute', [['numeric', 'm']])
+      if (precision > 1) add('second', [['numeric', 's']])
+      if (chance(0.3)) add('timeZoneName', [['short', 'z'], ['long', 'zzzz']])
+    }
+    const value = new Date(Math.floor(-2208988800 + random() * (4102444800 + 2208988800)) * 1000).toISOString().replace('.000', '')
+    return { value, options: { skeleton, timeZone: options.timeZone }, text: new Intl.DateTimeFormat(locale, options).format(new Date(value)) }
+  }
+}
+
+function number(locale, options, intl) {
+  const value = decimal()
+  return { value, options, text: new Intl.NumberFormat(locale, intl).format(value) }
+}
+
+function plural(locale, type) {
+  const options = digitOptions()
+  // select() takes a double: longer numbers would be other numbers.
+  let value = decimal()
+  while (value.replace(/\D/g, '').length > 15) value = decimal()
+  value = String(Number(value))
+  const text = new Intl.PluralRules(locale, { type, ...options }).select(Number(value))
+  return { value, options: type === 'ordinal' ? { select: 'ordinal', ...options } : options, text }
+}
+
+const kinds = ['cardinal', 'ordinal', 'number', 'number', 'number', 'percent', 'currency', 'currency', 'unit', 'date', 'date', 'date']
+const total = Number(count)
+let done = 0
+let broken = 0
+while (done < total) {
+  const kind = kinds[done % kinds.length]
+  const locale = locales[(Math.floor(done / kinds.length)) % locales.length]
+  let result
+  try { result = makers[kind](locale) } catch (error) {
+    if (error instanceof RangeError) continue
+    throw error
+  }
+  // ICU 78 mixes the halves of the characters in exponents of the Adlam script.
+  if (!result.text.isWellFormed()) { broken++; done++; continue }
+  process.stdout.write(JSON.stringify({ kind, locale, ...result }) + '\n')
+  done++
+}
+console.error(`${done - broken} cases, ${broken} left out because Intl answered no valid text`)

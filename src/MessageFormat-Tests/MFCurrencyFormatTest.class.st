@@ -28,6 +28,16 @@ MFCurrencyFormatTest >> testAccounting [
 ]
 
 { #category : 'tests' }
+MFCurrencyFormatTest >> testChangeOptionsAfterUse [
+
+	self
+		assert: (self format: 'USD' in: 'en' do: [ :format |
+				 format format: 1.
+				 format display: #code ])
+		equals: '-USD_1,234.50'
+]
+
+{ #category : 'tests' }
 MFCurrencyFormatTest >> testCompact [
 
 	self assert: (self format: 'USD' in: 'en' do: [ :format | format compact: 'short' ]) equals: '-$1.2K'.
@@ -55,6 +65,13 @@ MFCurrencyFormatTest >> testDisplays [
 		         self format: 'CAD' in: 'en' do: [ :format | format display: each ] ].
 	self assert: texts equals: #( '-CA$1,234.50' '-$1,234.50' '-CAD_1,234.50' '-1,234.50 Canadian dollars'
 	   '-1,234.50' )
+]
+
+{ #category : 'tests' }
+MFCurrencyFormatTest >> testSignsOfTheCurrency [
+	"In the French of Switzerland an amount of money has a dot for the decimals and other numbers have a comma. The dot also counts beside the name of the currency."
+
+	self assert: (self format: 'USD' in: 'fr-CH' do: [ :format | format display: #name ]) equals: '-1''234.50 dollars des États-Unis'
 ]
 
 { #category : 'tests' }

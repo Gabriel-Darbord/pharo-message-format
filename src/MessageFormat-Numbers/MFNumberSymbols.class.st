@@ -63,6 +63,13 @@ MFNumberSymbols >> digitsFor: aString [
 ]
 
 { #category : 'accessing' }
+MFNumberSymbols >> digitsFor: anInteger width: aSize [
+	"The digits of an integer, with zeros in front up to the size, as clocks and dates need it."
+
+	^ self digitsFor: (anInteger printPaddedWith: $0 to: aSize)
+]
+
+{ #category : 'accessing' }
 MFNumberSymbols >> minimumGroupingDigits [
 	"With 2, as in Spanish and Polish, 1234 has no group sign and 12 345 has one."
 

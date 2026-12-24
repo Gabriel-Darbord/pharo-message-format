@@ -21,6 +21,15 @@ MFStringValue class >> string: aString [
 ]
 
 { #category : 'converting' }
+MFStringValue >> asDateValueIn: aContext [
+	"A text in the form of ISO 8601."
+
+	^ (MFMoment readFrom: string)
+		  ifNil: [ MFBadOperand signal: ('`{1}` is not a date such as 2026-01-02 or 2026-01-02T15:04:05Z' format: { string }) ]
+		  ifNotNil: [ :moment | (MFFunctionRegistry standard at: 'datetime') valueOf: moment in: aContext ]
+]
+
+{ #category : 'converting' }
 MFStringValue >> asNumberValue [
 
 	^ (MFDecimal readFrom: string)

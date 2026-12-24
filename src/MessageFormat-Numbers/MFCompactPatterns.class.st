@@ -33,14 +33,15 @@ MFCompactPatterns >> exponentFor: anOrder [
 
 { #category : 'accessing' }
 MFCompactPatterns >> patternFor: aRoundedNumber category: aCategory [
-	"The pattern, or nil when the language has none for this size."
+	"The pattern, or nil when the language has none for this size. The form for the very number 1 is not for -1."
 
 	| order forms value |
 	order := aRoundedNumber order + aRoundedNumber exponent.
 	order < 0 ifTrue: [ ^ nil ].
 	forms := patterns at: (order + 1 min: patterns size).
 	value := aRoundedNumber value.
-	(value = 0 or: [ value = 1 ]) ifTrue: [ forms at: value printString ifPresent: [ :pattern | ^ pattern ] ].
+	(aRoundedNumber isNegative not and: [ value = 0 or: [ value = 1 ] ]) ifTrue: [
+		forms at: value printString ifPresent: [ :pattern | ^ pattern ] ].
 	^ forms at: aCategory ifAbsent: [ forms at: 'other' ifAbsent: [ nil ] ]
 ]
 

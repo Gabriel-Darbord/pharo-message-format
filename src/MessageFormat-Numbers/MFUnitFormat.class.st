@@ -24,7 +24,15 @@ Class {
 { #category : 'settings' }
 MFUnitFormat >> display: aString [
 
-	display := aString
+	display := aString.
+	self forgetPattern
+]
+
+{ #category : 'private' }
+MFUnitFormat >> forgetPattern [
+
+	super forgetPattern.
+	wrappers := Dictionary new
 ]
 
 { #category : 'private' }
@@ -103,7 +111,8 @@ MFUnitFormat >> textAt: aName [
 MFUnitFormat >> unit: aString [
 	"The name of CLDR without its category: `meter`, not `length-meter`."
 
-	unit := aString
+	unit := aString.
+	self forgetPattern
 ]
 
 { #category : 'private' }

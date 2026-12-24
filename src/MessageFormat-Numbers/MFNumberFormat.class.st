@@ -176,6 +176,13 @@ MFNumberFormat >> digitsOf: aRoundedNumber [
 	^ parts
 ]
 
+{ #category : 'private' }
+MFNumberFormat >> forgetPattern [
+	"What was found for the options before counts no more. A pattern that the program gave stays."
+
+	pattern := patternPrecision
+]
+
 { #category : 'formatting' }
 MFNumberFormat >> format: aNumber [
 	"The text of a number."
@@ -191,13 +198,15 @@ MFNumberFormat >> formatDecimal: aDecimal [
 	scaled := scale = 1
 		          ifTrue: [ aDecimal ]
 		          ifFalse: [ aDecimal * scale ].
-	scaled isFinite ifTrue: [ number := notation round: scaled for: self ].
+	scaled isFinite ifTrue: [
+			number := notation round: scaled for: self.
+			number isNegative: scaled isNegative ].
 	sign := self signOf: scaled isZero: (scaled special = #nan or: [ number isNotNil and: [ number isZero ] ]).
 	numberPattern := number ifNil: [ self pattern ] ifNotNil: [ notation patternFor: number in: self ].
 	digits := number ifNil: [ OrderedCollection with: (self partForSpecial: scaled special) ] ifNotNil: [
-			numberPattern hasDigits
-				ifTrue: [ self digitsOf: number ]
-				ifFalse: [ #(  ) ] ].
+			          numberPattern hasDigits
+				          ifTrue: [ self digitsOf: number ]
+				          ifFalse: [ #(  ) ] ].
 	^ MFFormattedNumber
 		  parts: (self
 				   wrap:
@@ -240,7 +249,7 @@ MFNumberFormat >> groupSign [
 
 { #category : 'settings' }
 MFNumberFormat >> grouping: aSymbol [
-	"#auto as the language does, #always, #min2 for two digits at least before the first group sign, or #never."
+	"#auto as the language and the notation do, #always, #min2 for two digits at least before the first group sign, or #never."
 
 	grouping := aSymbol
 ]
@@ -251,6 +260,7 @@ MFNumberFormat >> initialize [
 	super initialize.
 	notation := MFNotation new.
 	scale := 1.
+	grouping := #auto.
 	roundingPriority := #auto.
 	roundingMode := #halfExpand.
 	stripsZeros := false.
@@ -348,7 +358,9 @@ MFNumberFormat >> minimumGroupingDigits [
 	"How many digits stand at least before the first group sign."
 
 	| kind |
-	kind := grouping ifNil: [ notation defaultGrouping ].
+	kind := grouping = #auto
+		        ifTrue: [ notation defaultGrouping ]
+		        ifFalse: [ grouping ].
 	kind = #always ifTrue: [ ^ 1 ].
 	kind = #never ifTrue: [ ^ SmallInteger maxVal ].
 	kind = #min2 ifTrue: [ ^ self symbols minimumGroupingDigits max: 2 ].
@@ -390,7 +402,9 @@ MFNumberFormat >> notation: aNotation [
 MFNumberFormat >> numberingSystem: aString [
 	"A name of CLDR such as `arab`. Without it the language decides."
 
-	numberingSystem := aString
+	numberingSystem := aString.
+	symbols := nil.
+	self forgetPattern
 ]
 
 { #category : 'accessing' }

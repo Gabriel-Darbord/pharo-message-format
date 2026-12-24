@@ -20,6 +20,13 @@ Class {
 }
 
 { #category : 'converting' }
+MFValue >> asDateValueIn: aContext [
+	"The date that a function for dates works with."
+
+	^ MFBadOperand signal: 'This value is no date'
+]
+
+{ #category : 'converting' }
 MFValue >> asMessageValueIn: aContext [
 	"A program can also give a value that a function made before."
 

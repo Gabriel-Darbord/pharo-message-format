@@ -41,7 +41,10 @@ MFFunctionRegistry class >> newStandard [
 		MFPercentFunction.
 		MFCurrencyFunction.
 		MFUnitFunction.
-		MFOffsetFunction } do: [ :each | registry basicAt: each standardName put: each new ].
+		MFOffsetFunction.
+		MFDateTimeFunction.
+		MFDateFunction.
+		MFTimeFunction } do: [ :each | registry basicAt: each standardName put: each new ].
 	^ registry
 ]
 

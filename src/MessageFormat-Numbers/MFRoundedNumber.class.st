@@ -9,7 +9,8 @@ Class {
 	#instVars : [
 		'coefficient',
 		'scale',
-		'exponent'
+		'exponent',
+		'isNegative'
 	],
 	#category : 'MessageFormat-Numbers-Values',
 	#package : 'MessageFormat-Numbers',
@@ -49,12 +50,32 @@ MFRoundedNumber >> fractionDigits [
 	^ coefficient \\ (10 raisedTo: scale) printPaddedWith: $0 to: scale
 ]
 
+{ #category : 'initialization' }
+MFRoundedNumber >> initialize [
+
+	super initialize.
+	isNegative := false
+]
+
 { #category : 'accessing' }
 MFRoundedNumber >> integerPart [
 
 	^ scale = 0
 		  ifTrue: [ coefficient ]
 		  ifFalse: [ coefficient // (10 raisedTo: scale) ]
+]
+
+{ #category : 'testing' }
+MFRoundedNumber >> isNegative [
+	"Whether the digits stand for a number below zero. My values never have a sign."
+
+	^ isNegative
+]
+
+{ #category : 'accessing' }
+MFRoundedNumber >> isNegative: aBoolean [
+
+	isNegative := aBoolean
 ]
 
 { #category : 'testing' }

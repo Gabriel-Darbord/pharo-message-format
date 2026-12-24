@@ -28,6 +28,15 @@ MFNumberFunctionTest >> testCategoryOfTheDigits [
 ]
 
 { #category : 'tests' }
+MFNumberFunctionTest >> testCompactFormOfTheNumberOne [
+	"French has a word alone for the very number 1000, not for -1000."
+
+	locale := 'fr'.
+	self assert: '{1000 :number pharo:notation=compact pharo:compactDisplay=long}' writes: 'mille'.
+	self assert: '{|-1000| :number pharo:notation=compact pharo:compactDisplay=long}' writes: '-1 millier'
+]
+
+{ #category : 'tests' }
 MFNumberFunctionTest >> testCurrency [
 
 	self assert: '{1234.5 :currency currency=EUR} {-3 :currency currency=JPY currencySign=accounting}' writes: '€1,234.50 (¥3)'.
@@ -53,6 +62,16 @@ MFNumberFunctionTest >> testExactNumbers [
 				('n' -> (2 ** 70)).
 				('s' -> 1.00000000000000000001s20) }
 		writes: '1,180,591,620,717,411,303,424 1.00000000000000000001'
+]
+
+{ #category : 'tests' }
+MFNumberFunctionTest >> testGroupingOfCompactForms [
+	"To ask for `auto` is the same as to ask for nothing."
+
+	locale := 'en'.
+	self assert: '{|1234567890123456| :number pharo:notation=compact}' writes: '1235T'.
+	self assert: '{|1234567890123456| :number pharo:notation=compact useGrouping=auto}' writes: '1235T'.
+	self assert: '{|1234567890123456| :number pharo:notation=compact useGrouping=always}' writes: '1,235T'
 ]
 
 { #category : 'tests' }

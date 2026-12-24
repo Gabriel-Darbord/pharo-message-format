@@ -35,7 +35,8 @@ MFCurrencyFormat >> compactPatterns [
 { #category : 'settings' }
 MFCurrencyFormat >> currency: aString [
 
-	currency := aString asUppercase
+	currency := aString asUppercase.
+	self forgetPattern
 ]
 
 { #category : 'private' }
@@ -48,7 +49,6 @@ MFCurrencyFormat >> data [
 { #category : 'private' }
 MFCurrencyFormat >> decimalSign [
 
-	self writesSign ifFalse: [ ^ super decimalSign ].
 	^ self data at: 'decimal' ifAbsent: [ self symbols symbolAt: 'currencyDecimal' ifAbsent: [ super decimalSign ] ]
 ]
 
@@ -67,7 +67,8 @@ MFCurrencyFormat >> defaultMinimumFraction [
 { #category : 'settings' }
 MFCurrencyFormat >> display: aSymbol [
 
-	display := aSymbol
+	display := aSymbol.
+	self forgetPattern
 ]
 
 { #category : 'private' }
@@ -98,6 +99,13 @@ MFCurrencyFormat >> findPattern [
 		  ifAbsent: [ self symbols patternAt: #( 'currency' 'standard' ) ]
 ]
 
+{ #category : 'private' }
+MFCurrencyFormat >> forgetPattern [
+
+	super forgetPattern.
+	currencyText := nil
+]
+
 { #category : 'accessing' }
 MFCurrencyFormat >> fractionDigits [
 	"2 for the euro, 0 for the yen."
@@ -110,7 +118,6 @@ MFCurrencyFormat >> fractionDigits [
 { #category : 'private' }
 MFCurrencyFormat >> groupSign [
 
-	self writesSign ifFalse: [ ^ super groupSign ].
 	^ self data at: 'group' ifAbsent: [ self symbols symbolAt: 'currencyGroup' ifAbsent: [ super groupSign ] ]
 ]
 
@@ -126,7 +133,8 @@ MFCurrencyFormat >> initialize [
 MFCurrencyFormat >> isAccounting: aBoolean [
 	"Whether negative amounts are written as accountants do, in many languages between parentheses."
 
-	isAccounting := aBoolean
+	isAccounting := aBoolean.
+	self forgetPattern
 ]
 
 { #category : 'private' }

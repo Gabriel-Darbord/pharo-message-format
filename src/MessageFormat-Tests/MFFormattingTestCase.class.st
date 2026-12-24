@@ -34,7 +34,7 @@ MFFormattingTestCase >> assert: aSource with: values writes: expected errors: ty
 
 	| result |
 	result := self resultOf: aSource with: values.
-	self assert: result text equals: expected.
+	self assert: (self textOf: result) equals: expected.
 	self assert: (result errors collect: [ :each | each type asString ] as: Array) equals: types
 ]
 
@@ -65,4 +65,11 @@ MFFormattingTestCase >> setUp [
 	super setUp.
 	locale := 'en'.
 	functions := MFFunctionRegistry standard copy
+]
+
+{ #category : 'private' }
+MFFormattingTestCase >> textOf: aResult [
+	"Subclasses can leave out what their tests are not about."
+
+	^ aResult text
 ]

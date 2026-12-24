@@ -235,10 +235,10 @@ MessageFormat >> source [
 ]
 
 { #category : 'accessing' }
-MessageFormat >> timeZone: aTimeZone [
-	"The time zone that dates are written in: a name such as `Europe/Paris`, or a MFTimeZone."
+MessageFormat >> timeZone: aNameOrTimeZone [
+	"The time zone that dates are written in: a name such as `Europe/Paris`, a Duration as the offset from UTC, or a MFTimeZone. Without one a date is written in its own zone. Signal MFMissingData when there is no such zone."
 
-	context timeZone: aTimeZone
+	context timeZone: aNameOrTimeZone asMessageTimeZone
 ]
 
 { #category : 'initialization' }

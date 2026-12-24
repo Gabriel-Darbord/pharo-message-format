@@ -1,7 +1,7 @@
 #!/bin/sh
 # Fetch what the data of the library is made from, at pinned versions, and check it.
 #
-#   scripts/fetch-cldr.sh DIRECTORY [49.1.0 | 48.0.0]
+#   scripts/fetch-cldr.sh DIRECTORY [49.1.0 | 48.2.0]
 #
 # DIRECTORY then holds `cldr` (cldr-json) and `ucd` (the Unicode character database).
 # docs/data.md says how to make `data/` from them.
@@ -13,7 +13,7 @@ unicode=17.0.0
 
 case $version in
   49.1.0) sum=a93c09360f999c13439ae0fe6a10bf6c6e41cd95180180d99fd02abcc339f014 ;;
-  48.0.0) sum=25ab2651a1a874dd62a727d3c213d7c6bf0fc269b09d2937f0499b82d99fa58e ;;
+  48.2.0) sum=084d98b3f01454e7a2af9dbf5fb4adc7205f42a0808a9fd3ecf74ecfb116339a ;;
   *) echo "The version $version has no checksum here" >&2; exit 1 ;;
 esac
 

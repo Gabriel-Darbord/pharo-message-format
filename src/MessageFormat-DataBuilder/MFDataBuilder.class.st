@@ -1,7 +1,7 @@
 "
 I make the files of `data/` from a release of cldr-json and the Unicode character database. Only somebody who changes the version of the data needs me: `scripts/fetch-cldr.sh` fetches the release, and `docs/data.md` says how to call me.
 
-`source` is the directory of the unzipped cldr-json, `unicode` the one that has UnicodeData.txt and CompositionExclusions.txt, and `target` is the directory to write.
+`source` is the directory of the unzipped cldr-json, with `root.xml` of the same version of CLDR in it: see MFRootSystemsReader. `unicode` is the one that has UnicodeData.txt and CompositionExclusions.txt, and `target` is the directory to write.
 
 For each locale I write one file with a line for each section: numbers, currencies, dates, zones and units. A line holds only what is different from the parent of the locale. `null` says that the parent has a value and the locale has none.
 "
@@ -13,7 +13,8 @@ Class {
 		'unicode',
 		'target',
 		'supplemental',
-		'sections'
+		'sections',
+		'rootSystems'
 	],
 	#category : 'MessageFormat-DataBuilder-Builder',
 	#package : 'MessageFormat-DataBuilder',
@@ -98,6 +99,15 @@ MFDataBuilder >> parentOf: aName [
 ]
 
 { #category : 'building' }
+MFDataBuilder >> rootSystems [
+
+	^ rootSystems ifNil: [
+			  rootSystems := MFRootSystemsReader new
+				                 source: (source / 'root.xml' readStreamEncoded: 'utf8' do: [ :stream | stream contents ]);
+				                 systems ]
+]
+
+{ #category : 'building' }
 MFDataBuilder >> sectionsOf: aName [
 	"The last ones stay in memory: a locale and its parents are asked for one after the other."
 
@@ -107,6 +117,7 @@ MFDataBuilder >> sectionsOf: aName [
 			  new := MFLocaleDataReader new
 				         source: source;
 				         name: (self directoryNameOf: aName);
+				         rootSystems: self rootSystems;
 				         sections.
 			  sections at: aName put: new.
 			  new ]

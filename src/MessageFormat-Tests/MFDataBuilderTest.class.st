@@ -73,3 +73,29 @@ MFDataBuilderTest >> testFilesHaveOneSortedLineForEachSection [
 		to: 'xx'.
 	self assert: (directory / 'xx.jsonl') contents lines equals: #( '{"dates":[1,null]}' '{"units":{"a":2,"b":1}}' )
 ]
+
+{ #category : 'tests' }
+MFDataBuilderTest >> testNumberingSystemsOfTheRoot [
+	"Only `arab` is read: `latn` is in the JSON of each language, and `deva` is written as `latn`."
+
+	| systems |
+	systems := (MFRootSystemsReader new
+		            source: '<numbers>
+	<symbols numberSystem="latn"><decimal>.</decimal></symbols>
+	<symbols numberSystem="arab">
+		<decimal>٫</decimal>
+		<percentSign>٪</percentSign>
+		<timeSeparator>:</timeSeparator>
+	</symbols>
+	<symbols numberSystem="deva">
+		<alias source="locale" path="../symbols[@numberSystem=''latn'']"/>
+	</symbols>
+	<percentFormats numberSystem="arab">
+		<percentFormatLength><percentFormat><pattern>#,##0%</pattern></percentFormat></percentFormatLength>
+	</percentFormats>
+</numbers>';
+		            systems).
+	self assert: systems keys asArray equals: #( 'arab' ).
+	self assert: ((systems at: 'arab') at: 'percent') equals: '#,##0%'.
+	self assert: ((systems at: 'arab') at: 'symbols') equals: (Dictionary newFromPairs: #( 'decimal' '٫' 'percentSign' '٪' ))
+]

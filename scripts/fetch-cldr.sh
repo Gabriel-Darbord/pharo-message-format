@@ -3,7 +3,8 @@
 #
 #   scripts/fetch-cldr.sh DIRECTORY [49.1.0 | 48.2.0]
 #
-# DIRECTORY then holds `cldr` (cldr-json) and `ucd` (the Unicode character database).
+# DIRECTORY then holds `cldr` (cldr-json, and `root.xml` of CLDR itself) and `ucd`
+# (the Unicode character database).
 # docs/data.md says how to make `data/` from them.
 set -eu
 
@@ -12,8 +13,14 @@ version=${2:-49.1.0}
 unicode=17.0.0
 
 case $version in
-  49.1.0) sum=a93c09360f999c13439ae0fe6a10bf6c6e41cd95180180d99fd02abcc339f014 ;;
-  48.2.0) sum=084d98b3f01454e7a2af9dbf5fb4adc7205f42a0808a9fd3ecf74ecfb116339a ;;
+  49.1.0)
+    tag=release-49-1
+    sum=a93c09360f999c13439ae0fe6a10bf6c6e41cd95180180d99fd02abcc339f014
+    root=7447cc014ec93a1425a2ab51e3d2b5cc48e6865c95350caa0fca36cbebcc93e6 ;;
+  48.2.0)
+    tag=release-48-2
+    sum=084d98b3f01454e7a2af9dbf5fb4adc7205f42a0808a9fd3ecf74ecfb116339a
+    root=f69ab139130793ab721b6d1be8c1385b9a051e0b7c5893615533bcfa7bab0448 ;;
   *) echo "The version $version has no checksum here" >&2; exit 1 ;;
 esac
 
@@ -28,6 +35,8 @@ curl -sSfL -o cldr.zip "https://github.com/unicode-org/cldr-json/releases/downlo
 check "$sum" cldr.zip
 unzip -q -o cldr.zip -d cldr
 rm cldr.zip
+curl -sSfL -o cldr/root.xml "https://raw.githubusercontent.com/unicode-org/cldr/$tag/common/main/root.xml"
+check "$root" cldr/root.xml
 
 for file in UnicodeData CompositionExclusions; do
   curl -sSf -o "ucd/$file.txt" "https://www.unicode.org/Public/$unicode/ucd/$file.txt"

@@ -6,7 +6,8 @@ Class {
 	#superclass : 'Object',
 	#instVars : [
 		'source',
-		'name'
+		'name',
+		'rootSystems'
 	],
 	#category : 'MessageFormat-DataBuilder-Builder',
 	#package : 'MessageFormat-DataBuilder',
@@ -188,6 +189,7 @@ MFLocaleDataReader >> numbers [
 		at: 'system' put: (numbers at: 'defaultNumberingSystem');
 		at: 'minimumGroupingDigits' put: (numbers at: 'minimumGroupingDigits') asInteger;
 		at: 'otherSystems' put: (numbers at: 'otherNumberingSystems').
+	result addAll: rootSystems.
 	numbers keys select: [ :key | key beginsWith: 'symbols-numberSystem-' ] thenDo: [ :key |
 			| system |
 			system := key allButFirst: 'symbols-numberSystem-' size.
@@ -218,6 +220,13 @@ MFLocaleDataReader >> pluralForms: aPrefix of: aDictionary [
 MFLocaleDataReader >> read: aFileName in: aPackageName [
 
 	^ (source / aPackageName / 'main' / name / aFileName readStreamDo: [ :stream | STONJSON fromStream: stream ]) at: 'main' at: name
+]
+
+{ #category : 'accessing' }
+MFLocaleDataReader >> rootSystems: aDictionary [
+	"The numbering systems of the root, for a locale whose files do not have them."
+
+	rootSystems := aDictionary
 ]
 
 { #category : 'reading' }

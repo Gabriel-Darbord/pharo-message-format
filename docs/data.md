@@ -63,7 +63,10 @@ MFLocaleData defaultDirectory: '/path/to/data' asFileReference
 
 `MFDataBuilder` makes the files from
 [cldr-json](https://github.com/unicode-org/cldr-json) and the Unicode character
-database. Fetch both, at a version whose checksum the script knows:
+database. One file comes from [CLDR](https://github.com/unicode-org/cldr) itself:
+`root.xml` has the signs of Arabic and Persian digits for the languages that do not
+use them, and cldr-json leaves these out. Fetch all, at a version whose checksum the
+script knows:
 
 ```bash
 scripts/fetch-cldr.sh /path/to/release 49.1.0

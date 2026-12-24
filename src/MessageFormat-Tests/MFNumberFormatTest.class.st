@@ -143,6 +143,26 @@ MFNumberFormatTest >> testSigns [
 ]
 
 { #category : 'tests' }
+MFNumberFormatTest >> testSignsOfOtherDigits [
+	"Arabic and Persian digits have their own signs in every language. The percent sign and the minus have a mark of the direction beside them."
+
+	| mark both |
+	mark := (Character codePoint: 16r061C) asString.
+	both := (Character codePoint: 16r200E) asString.
+	self assert: ((MFNumberFormat locale: 'en-u-nu-arab') format: 1234.5) equals: '١٬٢٣٤٫٥'.
+	self assert: ((MFNumberFormat locale: 'en-u-nu-arab') format: -5) equals: mark , '-٥'.
+	self assert: ((MFPercentFormat locale: 'en-u-nu-arab') format: 0.5) equals: '٥٠٪' , mark.
+	self assert: (((MFCurrencyFormat locale: 'en-u-nu-arab') currency: 'EUR') format: -5) equals: mark , '-٥٫٠٠' , Character nbsp asString , '€'.
+	self assert: ((MFNumberFormat locale: 'ja-u-nu-arabext') format: -1234.5) equals: both , '-' , both , '۱٬۲۳۴٫۵'.
+	self assert: ((MFPercentFormat locale: 'ja-u-nu-arabext') format: 0.5) equals: '۵۰٪'.
+	self
+		assert: ((MFNumberFormat locale: 'en-u-nu-arabext')
+				 notation: MFScientificNotation new;
+				 format: 1234.5)
+		equals: '۱٫۲۳۵×۱۰^۳'
+]
+
+{ #category : 'tests' }
 MFNumberFormatTest >> testSpecialNumbers [
 
 	self assert: ((MFNumberFormat locale: 'en') format: Float nan) equals: 'NaN'.

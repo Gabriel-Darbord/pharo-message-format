@@ -1,0 +1,11 @@
+# Licences of what comes from somewhere else
+
+The code of this repository is under the MIT licence, in [LICENSE](../LICENSE). These parts keep their own licence, the Unicode License V3:
+
+| Here | From | Version | Licence |
+| --- | --- | --- | --- |
+| `data/` | [cldr-json](https://github.com/unicode-org/cldr-json) and the [Unicode character database](https://www.unicode.org/Public/17.0.0/ucd/), made smaller by `MFDataBuilder` | CLDR 49.1.0, Unicode 17.0.0 | [unicode-cldr-json.txt](unicode-cldr-json.txt) |
+| `test-data/message-format-wg/` | [message-format-wg](https://github.com/unicode-org/message-format-wg/tree/LDML48.2/test) | tag `LDML48.2` | [unicode-message-format-wg.txt](unicode-message-format-wg.txt) |
+| `test-data/conformance/` | [conformance](https://github.com/unicode-org/conformance), directory `testgen` | commit `5e4ef35` | [unicode-conformance.txt](unicode-conformance.txt) |
+
+The library needs only `data/` when it runs.

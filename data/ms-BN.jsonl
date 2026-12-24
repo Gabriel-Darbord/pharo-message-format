@@ -1,0 +1,3 @@
+{"currencies":{"BND":{"symbol":"$"}}}
+{"dates":{"date":{"full":"dd MMMM y"},"dateSkeletons":{"full":"yMMMMdd"}}}
+{"numbers":{"latn":{"currency":{"standard":"¤ #,##0.00"},"symbols":{"decimal":",","group":"."}}}}

@@ -1,0 +1,4 @@
+{"currencies":{"ZAR":{"symbol":"R"}}}
+{"dates":{"available":{"MEd":"E, MM/dd","MMMEd":"E, dd MMM","MMMd":"dd MMM","Md":"MM/dd","yMEd":"E, y/MM/dd","yMMMEd":"E, dd MMM y","yMMMd":"dd MMM y","yMd":"y/MM/dd"},"date":{"full":"EEEE, dd MMMM y","long":"dd MMMM y","medium":"dd MMM y","short":"y/MM/dd"},"dateSkeletons":{"full":"yMMMMEEEEdd","long":"yMMMMdd","medium":"yMMMdd"},"time":{"full":"HH:mm:ss zzzz","long":"HH:mm:ss z","medium":"HH:mm:ss","short":"HH:mm"}}}
+{"numbers":{"latn":{"currency":{"standard-alpha":"¤#,##0.00"},"symbols":{"decimal":",","group":" "}}}}
+{"zones":{"groups":{"Africa_Central":{"short":{"standard":"CAT"}},"Africa_Eastern":{"short":{"standard":"EAT"}},"Africa_Southern":{"short":{"standard":"SAST"}},"Africa_Western":{"short":{"daylight":"WAST","standard":"WAT"}}}}}

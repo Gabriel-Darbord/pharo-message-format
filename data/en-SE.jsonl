@@ -1,0 +1,3 @@
+{"currencies":{"SEK":{"symbol":"kr"}}}
+{"dates":{"available":{"yM":"y-MM","yMEd":"E, y-MM-dd","yMd":"y-MM-dd"},"date":{"short":"y-MM-dd"}}}
+{"numbers":{"latn":{"percent":"#,##0 %","symbols":{"decimal":",","exponential":"×10^","group":" "}}}}

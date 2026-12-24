@@ -1,0 +1,3 @@
+{"currencies":{"MUR":{"symbol":"Rs"}}}
+{"dates":{"time":{"full":"HH:mm:ss zzzz","long":"HH:mm:ss z","medium":"HH:mm:ss","short":"HH:mm"}}}
+{"zones":{"groups":{"Africa_Central":{"short":{"standard":"CAT"}},"Africa_Eastern":{"short":{"standard":"EAT"}},"Africa_Southern":{"short":{"standard":"SAST"}},"Africa_Western":{"short":{"daylight":"WAST","standard":"WAT"}}}}}

@@ -1,0 +1,3 @@
+{"currencies":{"BZD":{"symbol":"$"}}}
+{"dates":{"available":{"MMMEd":"E, dd MMM","MMMd":"dd MMM","yMMMEd":"E, dd MMM y","yMMMd":"dd MMM y"},"date":{"full":"EEEE, dd MMMM y","long":"dd MMMM y","medium":"dd-MMM-y","short":"dd/MM/yy"},"dateSkeletons":{"full":"yMMMMEEEEdd","long":"yMMMMdd","medium":"yMMMdd","short":"yyMMdd"},"time":{"full":"HH:mm:ss zzzz","long":"HH:mm:ss z","medium":"HH:mm:ss","short":"HH:mm"}}}
+{"units":{"narrow":{"fahrenheit":{"one":"{0}°","other":"{0}°"}}}}

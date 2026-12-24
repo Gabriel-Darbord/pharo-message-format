@@ -1,0 +1,3 @@
+{"currencies":{"NZD":{"symbol":"$"}}}
+{"dates":{"available":{"Md":"d/M","yMd":"d/MM/y"},"dateSkeletons":{"medium":"yMMd","short":"yyMMd"}}}
+{"zones":{"groups":{"Australia_Central":{"short":{"daylight":"ACDT","standard":"ACST"}},"Australia_CentralWestern":{"short":{"daylight":"ACWDT","standard":"ACWST"}},"Australia_Eastern":{"short":{"daylight":"AEDT","standard":"AEST"}},"Australia_Western":{"short":{"daylight":"AWDT","standard":"AWST"}},"Chatham":{"short":{"daylight":"CHADT","standard":"CHAST"}},"Lord_Howe":{"short":{"daylight":"LHDT","standard":"LHST"}},"New_Zealand":{"short":{"daylight":"NZDT","standard":"NZST"}}}}}

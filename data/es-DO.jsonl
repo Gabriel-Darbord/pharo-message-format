@@ -1,0 +1,4 @@
+{"currencies":{"DOP":{"symbol":"RD$"},"USD":{"symbol":"US$"}}}
+{"dates":{"available":{"yMMMd":"d MMM 'de' y"},"periods":{"format":{"abbreviated":{"am":"a. m.","pm":"p. m."},"narrow":{"am":"a. m.","evening1":"tarde","morning1":"día","morning2":"mañana","night1":"noche","noon":"mediodía","pm":"p. m."},"wide":{"am":"a. m.","pm":"p. m."}},"stand-alone":{"abbreviated":{"am":"a. m.","pm":"p. m."},"narrow":{"am":"a. m.","noon":"m.","pm":"p. m."},"wide":{"am":"a. m.","pm":"p. m."}}}}}
+{"numbers":{"latn":{"currency":{"accounting":"¤#,##0.00;(¤#,##0.00)","accounting-alpha":"¤ #,##0.00;(¤ #,##0.00)","accounting-none":"#,##0.00;(#,##0.00)"}}}}
+{"units":{"long":{"ampere":{"one":"{0} amperio","other":"{0} amperios"},"milliampere":{"one":"{0} miliamperio","other":"{0} miliamperios"},"ohm":{"one":"{0} ohmio","other":"{0} ohmios"}},"narrow":{"day":{"other":"{0}d."},"month":{"other":"{0}m."}},"short":{"second":{"one":"{0} seg.","other":"{0} seg."}}}}

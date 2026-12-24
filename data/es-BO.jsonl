@@ -1,0 +1,4 @@
+{"currencies":{"BOB":{"symbol":"Bs"}}}
+{"dates":{"date":{"medium":"d MMM 'de' y"},"periods":{"format":{"abbreviated":{"am":"a. m.","pm":"p. m."},"narrow":{"am":"a. m.","pm":"p. m."},"wide":{"am":"a. m.","pm":"p. m."}},"stand-alone":{"abbreviated":{"am":"a. m.","pm":"p. m."},"narrow":{"am":"a. m.","pm":"p. m."},"wide":{"am":"a. m.","pm":"p. m."}}}}}
+{"numbers":{"latn":{"symbols":{"decimal":",","group":"."}}}}
+{"zones":{"groups":{"Bolivia":{"short":{"standard":"BOT"}}}}}

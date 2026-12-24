@@ -1,0 +1,2 @@
+{"currencies":{"KES":{"symbol":"Ksh"}}}
+{"dates":{"days":{"format":{"narrow":["D","W","Q","R","K","J","S"]},"stand-alone":{"narrow":["D","W","Q","R","K","J","S"]}},"eras":{"abbreviated":["KD","BA"]},"time":{"full":"HH:mm:ss zzzz","long":"HH:mm:ss z","medium":"HH:mm:ss","short":"HH:mm"}}}

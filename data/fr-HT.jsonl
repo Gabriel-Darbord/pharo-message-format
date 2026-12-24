@@ -1,0 +1,3 @@
+{"currencies":{"HTG":{"symbol":"G"}}}
+{"dates":{"periods":{"format":{"wide":{"night1":"de la nuit"}}}}}
+{"units":{"long":{"cubic-centimeter":{"per":"{0} pour chaque centimetre cube"},"cubic-meter":{"per":"{0} pour chaque metre cube"},"hectare":{"one":"{0}carreau","other":"{0}carreaux"}},"short":{"carat":{"one":"{0}kr","other":"{0}kr"},"gram":{"one":"{0}gr","other":"{0}gr"}}}}

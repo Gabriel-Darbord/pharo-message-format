@@ -5,21 +5,10 @@
 // LOCALES-FILE has the name of one locale on each line. The class MFIntlComparison
 // of the package MessageFormat-Conformance reads the cases and compares.
 import { readFileSync } from 'node:fs'
+import { randomFrom } from './random.mjs'
 
 const [, , localesFile, count = '120000', seed = '1'] = process.argv
-let state = Number(seed) >>> 0
-
-// mulberry32: the same seed gives the same cases on every computer.
-function random() {
-  state = (state + 0x6d2b79f5) >>> 0
-  let t = state
-  t = Math.imul(t ^ (t >>> 15), t | 1)
-  t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
-  return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-}
-const below = n => Math.floor(random() * n)
-const pick = list => list[below(list.length)]
-const chance = p => random() < p
+const { random, below, pick, chance } = randomFrom(seed)
 
 // Intl.PluralRules knows only languages, and has the same rules for all regions but pt-PT.
 const language = name => name.split('-')[0]

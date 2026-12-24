@@ -6,7 +6,7 @@ These kinds mean that a text is wrong or lost:
 - `missing-message`: the source language has the key, this one does not;
 - `broken-message`: the source has an error, and `cause` knows its place;
 - `unknown-variable`: the message reads a value that the source language does not read, so the program may not give it;
-- `missing-variable`: the source language reads a value, this message does not;
+- `missing-variable`: the source language writes a value in its text, and this message does not read it. A value that only chooses a variant, such as the gender of a person, may be of no use in another language;
 - `unknown-function`: the program has no such function;
 - `unknown-markup` and `missing-markup`: the same for markup such as `{#link}`.
 

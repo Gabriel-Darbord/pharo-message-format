@@ -24,6 +24,15 @@ MFReferenceCollector class >> on: aNode [
 	^ collector
 ]
 
+{ #category : 'instance creation' }
+MFReferenceCollector class >> onAll: nodes [
+
+	| collector |
+	collector := self new.
+	collector visitAll: nodes.
+	^ collector
+]
+
 { #category : 'accessing' }
 MFReferenceCollector >> functions [
 

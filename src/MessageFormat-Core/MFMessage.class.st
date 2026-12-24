@@ -68,6 +68,13 @@ MFMessage >> initialize [
 ]
 
 { #category : 'accessing' }
+MFMessage >> keysOf: aName [
+	"Only a message with `.match` has keys."
+
+	^ #(  )
+]
+
+{ #category : 'accessing' }
 MFMessage >> markupNames [
 	"The names of my markup: `link` for `{#link}` and `{/link}`."
 
@@ -79,6 +86,24 @@ MFMessage >> patterns [
 	"All the patterns that I can write."
 
 	^ self subclassResponsibility
+]
+
+{ #category : 'accessing' }
+MFMessage >> selectors [
+
+	^ #(  )
+]
+
+{ #category : 'accessing' }
+MFMessage >> shownVariables [
+	"The names of the values of a program that can be in the text. A value that only chooses a variant is not one of them."
+
+	| shown |
+	shown := (MFReferenceCollector onAll: self patterns) variables.
+	declarations reverseDo: [ :each |
+		(shown includes: each variable name) ifTrue: [
+			(MFReferenceCollector on: each expression) variables do: [ :name | shown addIfNotPresent: name ] ] ].
+	^ self externalVariables select: [ :each | shown includes: each ]
 ]
 
 { #category : 'validating' }

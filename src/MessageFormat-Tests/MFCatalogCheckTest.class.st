@@ -85,6 +85,26 @@ MFCatalogCheckTest >> testExactKeyForForm [
 ]
 
 { #category : 'tests' }
+MFCatalogCheckTest >> testFormsOfEachSelector [
+	"Only the second selector uses plural forms, so the first one needs none."
+
+	| source |
+	source := '.input {$n :integer} .local $m = {$n :offset subtract=1} .match $n $m 1 * {{x}} * one {{x}} * * {{x}}'.
+	self
+		assert: source
+		in: 'en'
+		from: source
+		has: #(  ).
+	self
+		assert: source
+		in: 'pl'
+		from: source
+		has: {
+				(#'missing-plural' -> 'many for $m').
+				(#'missing-plural' -> 'few for $m') }
+]
+
+{ #category : 'tests' }
 MFCatalogCheckTest >> testFunctions [
 
 	self
@@ -209,6 +229,22 @@ MFCatalogCheckTest >> testSeveralSelectors [
 		has: {
 				(#'missing-plural' -> 'many for $d').
 				(#'missing-plural' -> 'few for $d') }
+]
+
+{ #category : 'tests' }
+MFCatalogCheckTest >> testValueThatOnlyChooses [
+	"Not every language needs the gender of a person. A value that is in the text is needed, also under a new name."
+
+	self
+		assert: '{$name}'
+		in: 'fr'
+		from: '.input {$gender :string} .match $gender female {{{$name}}} * {{{$name}}}'
+		has: #(  ).
+	self
+		assert: 'x'
+		in: 'fr'
+		from: '.input {$n :number} .local $m = {$n} .match $n 1 {{x}} * {{{$m}}}'
+		has: { (#'missing-variable' -> 'variable n') }
 ]
 
 { #category : 'tests' }

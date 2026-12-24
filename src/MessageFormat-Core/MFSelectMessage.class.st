@@ -34,6 +34,20 @@ MFSelectMessage >> initialize [
 ]
 
 { #category : 'accessing' }
+MFSelectMessage >> keysOf: aName [
+	"The keys that the variants have for a selector, without `*`. Empty when there is no such selector."
+
+	| index |
+	index := selectors findFirst: [ :each | each name = aName ].
+	index = 0 ifTrue: [ ^ #(  ) ].
+	^ (variants
+		   collect: [ :each | each keys at: index ]
+		   as: OrderedCollection)
+		  reject: [ :each | each isCatchall ]
+		  thenCollect: [ :each | each value ]
+]
+
+{ #category : 'accessing' }
 MFSelectMessage >> patterns [
 
 	^ variants collect: [ :each | each pattern ]

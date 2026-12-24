@@ -72,7 +72,7 @@ MFCatalogCheck >> checkMessage: aMessage at: aKey [
 	(sourceMessages at: aKey) ifNotNil: [ :source |
 		self
 			reportUnknown: 'variable' names: (aMessage externalVariables copyWithoutAll: source externalVariables) at: aKey;
-			reportMissing: 'variable' names: (source externalVariables copyWithoutAll: aMessage externalVariables) at: aKey;
+			reportMissing: 'variable' names: (source shownVariables copyWithoutAll: aMessage externalVariables) at: aKey;
 			reportUnknown: 'markup' names: (aMessage markupNames copyWithoutAll: source markupNames) at: aKey;
 			reportMissing: 'markup' names: (source markupNames copyWithoutAll: aMessage markupNames) at: aKey ]
 ]
@@ -87,17 +87,17 @@ MFCatalogCheck >> checkMissing: aKey [
 
 { #category : 'checking' }
 MFCatalogCheck >> checkPluralsOf: aMessage at: aKey [
-	"A message that has only numbers and `*` as keys needs no plural forms, unless the source language uses some there."
+	"A selector that has only numbers and `*` as keys needs no plural forms, unless it has some in the source language."
 
-	| usesForms |
-	aMessage hasSelectors ifFalse: [ ^ self ].
-	usesForms := (self usesPluralForms: aMessage) or: [ self usesPluralForms: (sourceMessages at: aKey ifAbsent: [ nil ]) ].
-	aMessage selectors withIndexDo: [ :selector :index |
-			(MFPluralKeys function: (aMessage functionOf: selector) locale: locale) ifNotNil: [ :pluralKeys |
-					| keys |
-					keys := self keysOf: aMessage at: index.
-					usesForms ifTrue: [ self reportMissing: (pluralKeys missingIn: keys) of: selector at: aKey ].
-					self reportUnused: (pluralKeys unusedIn: keys) of: selector at: aKey ] ]
+	| source |
+	source := sourceMessages at: aKey ifAbsent: [ nil ].
+	aMessage selectors do: [ :selector |
+		(MFPluralKeys function: (aMessage functionOf: selector) locale: locale) ifNotNil: [ :pluralKeys |
+			| keys sourceKeys |
+			keys := aMessage keysOf: selector name.
+			sourceKeys := source ifNil: [ #(  ) ] ifNotNil: [ source keysOf: selector name ].
+			(pluralKeys hasFormsIn: keys , sourceKeys) ifTrue: [ self reportMissing: (pluralKeys missingIn: keys) of: selector at: aKey ].
+			self reportUnused: (pluralKeys unusedIn: keys) of: selector at: aKey ] ]
 ]
 
 { #category : 'initialization' }
@@ -106,15 +106,6 @@ MFCatalogCheck >> initialize [
 	super initialize.
 	problems := OrderedCollection new.
 	sourceMessages := Dictionary new
-]
-
-{ #category : 'private' }
-MFCatalogCheck >> keysOf: aMessage at: anIndex [
-	"The keys for one selector, without `*`."
-
-	| keys |
-	keys := aMessage variants collect: [ :each | each keys at: anIndex ].
-	^ (keys reject: [ :each | each isCatchall ]) collect: [ :each | each value ] as: Set
 ]
 
 { #category : 'reporting' }
@@ -208,13 +199,4 @@ MFCatalogCheck >> reportUnused: keys of: aVariable at: aKey [
 MFCatalogCheck >> translations: aTranslations [
 
 	translations := aTranslations
-]
-
-{ #category : 'private' }
-MFCatalogCheck >> usesPluralForms: aMessageOrNil [
-
-	^ aMessageOrNil isNotNil and: [
-			  aMessageOrNil hasSelectors and: [
-					  aMessageOrNil variants anySatisfy: [ :variant |
-						  variant keys anySatisfy: [ :key | key isCatchall not and: [ #( 'zero' 'one' 'two' 'few' 'many' ) includes: key value ] ] ] ] ]
 ]

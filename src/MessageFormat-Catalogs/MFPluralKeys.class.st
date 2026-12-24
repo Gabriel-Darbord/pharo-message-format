@@ -25,6 +25,19 @@ MFPluralKeys class >> function: aFunctionReference locale: aLocale [
 	^ nil
 ]
 
+{ #category : 'private' }
+MFPluralKeys >> forms [
+	"`other` is not here, because every message has `*` for it."
+
+	^ #( 'zero' 'one' 'two' 'few' 'many' )
+]
+
+{ #category : 'testing' }
+MFPluralKeys >> hasFormsIn: keys [
+
+	^ self forms anySatisfy: [ :each | keys includes: each ]
+]
+
 { #category : 'accessing' }
 MFPluralKeys >> missingIn: keys [
 	"Associations from each form that has no key to a number that needs it. `other` is not one: every message has `*`."
@@ -61,5 +74,5 @@ MFPluralKeys >> setRules: aPluralRules functionName: aString [
 MFPluralKeys >> unusedIn: keys [
 	"The keys that name a plural form which the language does not have."
 
-	^ keys select: [ :each | (#( 'zero' 'one' 'two' 'few' 'many' ) includes: each) and: [ (rules categories includes: each) not ] ]
+	^ self forms select: [ :each | (keys includes: each) and: [ (rules categories includes: each) not ] ]
 ]

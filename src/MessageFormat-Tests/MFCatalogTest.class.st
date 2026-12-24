@@ -42,6 +42,16 @@ MFCatalogTest >> testGroupsAndNotes [
 ]
 
 { #category : 'tests' }
+MFCatalogTest >> testKeyThatIsThereTwice [
+	"One of the two texts would be lost."
+
+	self assertFile: '{"a": "1", "b": "2", "a": "3"}' named: 'en.json' fails: 'en.json: The key a is there twice'.
+	self assertFile: '{"a": {"b": "1", "b": "1"}}' named: 'en.json' fails: 'en.json: The key b is there twice'.
+	self assertFile: '{"a": {"b": "1"}, "a": {"c": "2"}}' named: 'en.json' fails: 'en.json: The key a is there twice'.
+	self assertFile: '{"a": {"b": "1"}, "a.b": "2"}' named: 'en.json' fails: 'The key a.b is there twice'
+]
+
+{ #category : 'tests' }
 MFCatalogTest >> testLanguageOfFile [
 
 	self assert: (self read: '{}' named: 'pt_br.json') language equals: 'pt-BR'
@@ -60,9 +70,9 @@ two' withUnixLineEndings
 { #category : 'tests' }
 MFCatalogTest >> testWrongFiles [
 
-	self assertFile: '{"a" 1}' named: 'en.json' fails: 'en.json is not a JSON file'.
-	self assertFile: '[1]' named: 'en.json' fails: 'en.json has no JSON object'.
+	#( '{"a" 1}' '{"a": "b"} "c"' '{"a": "b"} }' '{"a": "b"' '' '{"a": Object {}}' '{"a": @1}' '{1: "b"}' ) do: [ :each |
+		self assertFile: each named: 'en.json' fails: 'en.json: This is not a JSON file' ].
+	self assertFile: '[1]' named: 'en.json' fails: 'en.json: There is no JSON object'.
 	self assertFile: '{"a": {"b": 1}}' named: 'en.json' fails: 'The value of a.b is neither'.
-	self assertFile: '{"a": ["b", 1]}' named: 'en.json' fails: 'The value of a is neither'.
-	self assertFile: '{"a": {"b": "1"}, "a.b": "2"}' named: 'en.json' fails: 'The key a.b is there twice'
+	self assertFile: '{"a": ["b", 1]}' named: 'en.json' fails: 'The value of a is neither'
 ]

@@ -92,12 +92,12 @@ MFCatalogCheck >> checkPluralsOf: aMessage at: aKey [
 	| source |
 	source := sourceMessages at: aKey ifAbsent: [ nil ].
 	aMessage selectors do: [ :selector |
-		(MFPluralKeys function: (aMessage functionOf: selector) locale: locale) ifNotNil: [ :pluralKeys |
-			| keys sourceKeys |
-			keys := aMessage keysOf: selector name.
-			sourceKeys := source ifNil: [ #(  ) ] ifNotNil: [ source keysOf: selector name ].
-			(pluralKeys hasFormsIn: keys , sourceKeys) ifTrue: [ self reportMissing: (pluralKeys missingIn: keys) of: selector at: aKey ].
-			self reportUnused: (pluralKeys unusedIn: keys) of: selector at: aKey ] ]
+			(MFPluralKeys selector: selector of: aMessage locale: locale) ifNotNil: [ :pluralKeys |
+					| keys sourceKeys |
+					keys := aMessage keysOf: selector name.
+					sourceKeys := source ifNil: [ #(  ) ] ifNotNil: [ source keysOf: selector name ].
+					(pluralKeys hasFormsIn: keys , sourceKeys) ifTrue: [ self reportMissing: (pluralKeys missingIn: keys) of: selector at: aKey ].
+					self reportUnused: (pluralKeys unusedIn: keys) of: selector at: aKey ] ]
 ]
 
 { #category : 'initialization' }

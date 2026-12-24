@@ -105,6 +105,33 @@ MFCatalogCheckTest >> testFormsOfEachSelector [
 ]
 
 { #category : 'tests' }
+MFCatalogCheckTest >> testFormsOfOptions [
+	"With two fraction digits Polish writes 1.00 and 2.00, which are only `other`. A percent is a hundred times its number, and an option from a variable is not known here."
+
+	| simple check |
+	simple := self plural: #( 'one' '*' ).
+	check := [ :function :problems |
+	         | source |
+	         source := simple copyReplaceAll: ':number' with: function.
+	         self
+		         assert: source
+		         in: 'pl'
+		         from: source
+		         has: problems ].
+	check value: ':number minimumFractionDigits=2' value: {  }.
+	check value: ':percent minimumFractionDigits=2' value: {  }.
+	check value: ':percent' value: {
+			(#'missing-plural' -> 'many for $n, which pl needs for 0').
+			(#'missing-plural' -> 'few for $n, which pl needs for 2') }.
+	check value: ':number minimumFractionDigits=$digits' value: {
+			(#'missing-plural' -> 'many for $n, which pl needs for 0').
+			(#'missing-plural' -> 'few for $n, which pl needs for 2') }.
+	check value: ':offset add=1' value: {
+			(#'missing-plural' -> 'few for $n, which pl needs for 2').
+			(#'missing-plural' -> 'many for $n, which pl needs for 5') }
+]
+
+{ #category : 'tests' }
 MFCatalogCheckTest >> testFunctions [
 
 	self

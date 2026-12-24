@@ -70,6 +70,13 @@ MFNumberValue >> direction [
 		  ifFalse: [ direction ifNil: [ context localeDirection ] ]
 ]
 
+{ #category : 'selecting' }
+MFNumberValue >> exactKey [
+	"The key of a variant that fits only my value, such as `1` or `0.5`, or nil when the digits never end."
+
+	^ (function comparableNumberFor: number) plainText
+]
+
 { #category : 'accessing' }
 MFNumberValue >> formatted [
 	"The parts of my text, with the digits that were kept."
@@ -92,7 +99,7 @@ MFNumberValue >> isNumberKey: aKey [
 { #category : 'selecting' }
 MFNumberValue >> matches: aKey [
 
-	(self isNumberKey: aKey) ifTrue: [ ^ aKey = (function comparableNumberFor: number) plainText ].
+	(self isNumberKey: aKey) ifTrue: [ ^ aKey = self exactKey ].
 	(#( 'zero' 'one' 'two' 'few' 'many' 'other' ) includes: aKey) ifFalse: [
 		MFBadVariantKey signal: ('`{1}` is neither a number nor a plural category' format: { aKey }) ].
 	^ (settings at: 'select' ifAbsent: [ #plural ]) ~= #exact and: [ self category = aKey ]

@@ -51,20 +51,23 @@ MFCatalog class >> language: aName messages: aDictionary [
 MFCatalog class >> readFrom: aFileReference [
 	"The name of the file says the language: `pt-BR.json`."
 
-	| tree |
-	tree := [ STONJSON fromString: (aFileReference readStreamEncoded: 'utf8' do: [ :stream | stream contents ]) ]
-		        on: STONReaderError
-		        do: [ :error |
-				        MFCatalogError signal: ('{1} is not a JSON file: {2}' format: {
-							         aFileReference basename.
-							         error messageText }) ].
-	tree isDictionary ifFalse: [ MFCatalogError signal: aFileReference basename , ' has no JSON object' ].
-	^ [ self language: aFileReference basenameWithoutExtension messages: tree ]
+	^ [ self language: aFileReference basenameWithoutExtension messages: (self treeIn: aFileReference) ]
 		  on: MFCatalogError
 		  do: [ :error |
 				  MFCatalogError signal: ('{1}: {2}' format: {
 							   aFileReference basename.
 							   error messageText }) ]
+]
+
+{ #category : 'private' }
+MFCatalog class >> treeIn: aFileReference [
+
+	| tree |
+	tree := [ aFileReference readStreamEncoded: 'utf8' do: [ :stream | (MFCatalogReader on: stream) readAll ] ]
+		        on: STONReaderError
+		        do: [ :error | MFCatalogError signal: 'This is not a JSON file: ' , error messageText ].
+	tree isDictionary ifFalse: [ MFCatalogError signal: 'There is no JSON object' ].
+	^ tree
 ]
 
 { #category : 'initialization' }

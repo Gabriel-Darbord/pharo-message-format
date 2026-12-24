@@ -27,6 +27,8 @@ A file has the name of its language, such as `en.json`, `fr.json` or
 - A long message can be an array of lines.
 - A key that starts with `@` is a note for the translator, and the library skips
   it.
+- A file with an error signals `MFCatalogError`, which names the file. A key that
+  stands twice in one group is an error too, and so is text after the last brace.
 
 ## Use them
 
@@ -94,7 +96,7 @@ translations check collect: [ :each | each printString ] as: Array.
 | `unknown-function` | There is no such function |
 | `unknown-markup`, `missing-markup` | The markup, such as `{#link}`, is not the same |
 | `extra-message` | A hint: the source language does not have the key |
-| `missing-plural` | A hint: the language has another plural form for some numbers, and the message has no variant for it |
+| `missing-plural` | A hint: the language has another plural form for some numbers, as the options of the message write them, and the message has no variant for it |
 | `unused-plural` | A hint: the language does not have this plural form |
 
 A value that only chooses a variant, such as the gender of a person, may be

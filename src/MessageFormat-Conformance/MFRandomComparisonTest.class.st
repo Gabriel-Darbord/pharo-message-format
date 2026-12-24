@@ -29,6 +29,31 @@ MFRandomComparisonTest >> testIntlDifferences [
 ]
 
 { #category : 'tests' }
+MFRandomComparisonTest >> testIntlReasons [
+	"Three answers of Node with a known reason, and three wrong ones that look like them."
+
+	| comparison caseOf |
+	comparison := MFIntlComparison new
+		              data: MFAllLanguages current data;
+		              yourself.
+	caseOf := [ :kind :locale :value :options :text |
+	          Dictionary newFromPairs: { 'kind'. kind. 'locale'. locale. 'value'. value. 'options'. (Dictionary newFromPairs: options). 'text'. text } ].
+	{
+		{ 'cardinal'. 'fr'. '0.5'. #( 'pharo:notation' 'scientific' ). 'many' }.
+		{ 'unit'. 'sr-Latn'. '762194'. #( 'unit' 'second' 'unitDisplay' 'long' 'pharo:notation' 'compact' ). '762 hilj. sekunde' }.
+		{ 'percent'. 'bs'. '0.5'. #( 'pharo:numberingSystem' 'thai' ). '๕๐' , Character nbsp asString , '%' } } do: [ :each |
+		comparison compare: (caseOf valueWithArguments: each) ].
+	self assertEmpty: comparison differences.
+	self assert: comparison explained size equals: 3.
+	{
+		{ 'cardinal'. 'en'. '1000000'. #( 'pharo:notation' 'scientific' ). 'one' }.
+		{ 'unit'. 'sr-Latn'. '762194'. #( 'unit' 'second' 'unitDisplay' 'long' 'pharo:notation' 'compact' ). '762 hilj. sekunda' }.
+		{ 'number'. 'en'. '1234.5'. #( 'pharo:numberingSystem' 'arab' ). '١,٢٣٤.٥' } } do: [ :each |
+		comparison compare: (caseOf valueWithArguments: each) ].
+	self assert: comparison differences size equals: 3
+]
+
+{ #category : 'tests' }
 MFRandomComparisonTest >> testSameTree [
 
 	| comparison |

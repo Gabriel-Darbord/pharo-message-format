@@ -70,8 +70,12 @@ function forIntl(options) {
   if (result.useGrouping === 'never') result.useGrouping = false
   if (result['pharo:notation']) { result.notation = result['pharo:notation']; delete result['pharo:notation'] }
   if (result['pharo:compactDisplay']) { result.compactDisplay = result['pharo:compactDisplay']; delete result['pharo:compactDisplay'] }
+  if (result['pharo:numberingSystem']) { result.numberingSystem = result['pharo:numberingSystem']; delete result['pharo:numberingSystem'] }
   return result
 }
+
+// The digits of another numbering system. Its signs can come from the root.
+const systems = ['arab', 'arab', 'arabext', 'arabext', 'latn', 'deva', 'beng', 'thai', 'fullwide']
 
 const currencies = ['EUR', 'USD', 'JPY', 'INR', 'BRL', 'CHF', 'KWD', 'PLN', 'GBP', 'CNY', 'XOF', 'HUF', 'MXN', 'TRY', 'ILS', 'CLP', 'KRW', 'RUB', 'THB', 'EGP']
 const units = Intl.supportedValuesOf('unit')
@@ -87,11 +91,13 @@ const makers = {
       options['pharo:notation'] = pick(['compact', 'compact', 'scientific', 'engineering'])
       if (options['pharo:notation'] === 'compact') options['pharo:compactDisplay'] = pick(['short', 'long'])
     }
+    if (chance(0.1)) options['pharo:numberingSystem'] = pick(systems)
     return number(locale, options, forIntl(options))
   },
   percent(locale) {
     const options = numberOptions()
     delete options.minimumIntegerDigits
+    if (chance(0.1)) options['pharo:numberingSystem'] = pick(systems)
     return number(locale, options, { ...forIntl(options), style: 'percent' })
   },
   currency(locale) {
@@ -104,11 +110,19 @@ const makers = {
       options.useGrouping = pick(['auto', 'always', 'never', 'min2'])
       intl.useGrouping = options.useGrouping === 'never' ? false : options.useGrouping
     }
+    if (chance(0.1)) options['pharo:numberingSystem'] = intl.numberingSystem = pick(systems)
+    if (chance(0.2)) {
+      options['pharo:notation'] = intl.notation = pick(['compact', 'scientific', 'engineering'])
+      // Without a wish, ICU writes 1.50E0 dollars and JavaScript 1.5E0.
+      if (intl.notation !== 'compact') options.fractionDigits = intl.minimumFractionDigits = intl.maximumFractionDigits = below(5)
+    }
     return number(locale, options, intl)
   },
   unit(locale) {
     const options = { unit: pick(units), unitDisplay: pick(['short', 'narrow', 'long']) }
-    return number(locale, options, { style: 'unit', ...options })
+    if (chance(0.2)) options['pharo:notation'] = pick(['compact', 'scientific', 'engineering'])
+    if (chance(0.1)) options['pharo:numberingSystem'] = pick(systems)
+    return number(locale, options, { style: 'unit', ...forIntl(options) })
   },
   date(locale) {
     const options = { calendar: 'gregory', timeZone: pick(zones) }
@@ -151,7 +165,8 @@ function plural(locale, type) {
   let value = decimal()
   while (value.replace(/\D/g, '').length > 15) value = decimal()
   value = String(Number(value))
-  const text = new Intl.PluralRules(locale, { type, ...options }).select(Number(value))
+  if (chance(0.25)) options['pharo:notation'] = pick(['compact', 'scientific', 'engineering'])
+  const text = new Intl.PluralRules(locale, { type, ...forIntl(options) }).select(Number(value))
   return { value, options: type === 'ordinal' ? { select: 'ordinal', ...options } : options, text }
 }
 

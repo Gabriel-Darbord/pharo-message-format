@@ -87,38 +87,50 @@ from the place of the sign. The test compares these texts without them.
 
 `checks/intl-cases.mjs` makes random cases with what `Intl` answers in Node: plural form, ordinal,
 number, percent, currency, unit and date, with random values and options, over all languages that
-both have. `MFIntlComparison` reads them. Node 26 has ICU 78.3, whose data is the one of CLDR 48.2, so our
-side runs with that data too.
+both have. Plurals, numbers, currencies and units also come in the compact, scientific and engineering
+forms, and all numbers in the digits of other numbering systems. `MFIntlComparison` reads the cases. Node 26
+has ICU 78.3, whose data is the one of CLDR 48.2, so our side runs with that data too.
 
 The last runs:
 
 | Seed | Cases | Differences without a reason |
 | --- | --- | --- |
-| 51 | 129,993 | 0 |
-| 2026 | 129,995 | 0 |
-| 7 | 299,983 | 0 |
+| 51 | 129,981 | 0 |
+| 2026 | 129,982 | 0 |
+| 7 | 299,960 | 0 |
 
 They cover 563 locales. These are the reasons for the other differences, and how often they come in the
 first run:
 
 | Reason | Cases |
 | --- | --- |
-| V8 writes a plain space in the place of U+202F, before PM | 6,667 |
-| ICU has no zone names before 1970 | 1,183 |
-| ICU keeps the signs of `en-150` with the pattern of the euro | 531 |
-| ICU searches plural rules by cutting the name, not by the parents of CLDR | 81 |
-| ICU writes the unit `percent` as a percent, not with the pattern of the unit | 54 |
-| ICU takes the names of `sr-Cyrl-ME` from `sr-Latn-ME` | 23 |
-| The files of ICU for `fr-ML` lack the pattern that joins a date and a time | 13 |
-| ICU chooses the plural of a number over 2^53 from a float | 5 |
+| V8 writes a plain space in the place of U+202F, before PM | 6,596 |
+| ICU has no zone names before 1970 | 1,124 |
+| ICU keeps signs with the pattern that a currency has of its own: the euro in English, the lira in Turkish | 531 |
+| The JSON of CLDR lacks the signs and patterns of a language for digits that it does not use | 125 |
+| ICU searches plural rules by cutting the name, not by the parents of CLDR | 68 |
+| ICU writes the unit `percent` as a percent, not with the pattern of the unit | 49 |
+| ICU tries the plural rule of `many` before the one of `one`. With a negative exponent, French and Portuguese fit both | 49 |
+| ICU writes all currencies in `pt-CV` with the signs of the escudo: 1$50 € | 30 |
+| ICU takes the names of `sr-Cyrl-ME` from `sr-Latn-ME` | 27 |
+| The files of ICU for `fr-ML` lack the pattern that joins a date and a time | 21 |
+| JavaScript drops the rounding of compact forms when `roundingPriority` stands alone | 9 |
+| ICU chooses the word after a compact number from the whole number, not from its rounded digits: 762,194 and not 762,000 for "762K" | 4 |
 | The files of ICU lack the long compact forms that `ast`, `ps` and `wo` get from the root | 4 |
-| ICU always writes the name of a currency after the amount in Burmese | 3 |
-| JavaScript drops the rounding of compact forms when `roundingPriority` stands alone | 3 |
-| ICU writes the symbol beside the name when the currency has a pattern of its own | 1 |
+| ICU always writes the name of a currency after the amount in Burmese | 4 |
+| ICU chooses the plural of a number over 2^53 from a float | 2 |
+| When twelve hours are asked for, JavaScript counts from 12 to 11, and CLDR from 0 to 11 in Japanese | 1 |
 
-The other two runs have one more reason: when twelve hours are asked for, JavaScript counts from 12 to 11,
-and CLDR from 0 to 11 in Japanese. Each reason is a method of `MFIntlComparison` with the pragma
-`reason:kinds:`.
+The other two runs have two more reasons: JavaScript chooses a compact plural in `bs-Cyrl` with the short forms
+of `bs`, and ICU writes the symbol beside the name when the currency has a pattern of its own. Each reason is
+a method of `MFIntlComparison` with the pragma `reason:kinds:`.
+
+One thing is not compared: how many digits a scientific amount has when nobody asks for a number of them. ICU
+and this library keep the digits of the currency, 1.50E0, and JavaScript writes 1.5E0.
+
+Both sides must have the same time zones. `intl-cases.mjs` prints the version that Node has, 2026a in these runs.
+Another version of the computer can give a few differences for old dates; `MFTimeZoneFiles default:` takes the
+files of the same version, for example from the package [tzdata](https://pypi.org/project/tzdata/).
 
 To run it again:
 

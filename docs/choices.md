@@ -45,6 +45,16 @@ then ICU. This page names what was open, and what the library does.
   uses the rule for the space between a letter and a digit instead, as ICU does.
 - In compact forms, a group sign needs two digits before it: 1000T, 10,000T.
 - CLDR has compact forms for exactly 1. They are not used for -1.
+- With `pharo:notation`, the plural form is the one of the whole number, as in ICU:
+  "1E6 files" and "1K files", although English writes 1 before the letter. For a
+  number below 1, such as 5E-1, French and Portuguese take `one` as for 0.5. ICU
+  takes `many`, because it tries that rule first.
+- An amount in the scientific form keeps the digits of its currency, "1.50E0 euros",
+  as in ICU. JavaScript writes "1.5E0 euros".
+- Digits of another numbering system bring its signs: Arabic digits have `٫` and `٬`
+  in English too, as the root of CLDR says. Some languages have signs or patterns of
+  their own for digits that they do not use, such as French for Arabic digits. The
+  JSON files of CLDR leave these out, so the library writes the signs of the root.
 - The unit `percent` of `:unit` uses the pattern of the unit, which can be
   different from `:percent`.
 - `usage` of `:unit` is reported as `unsupported-operation`, and the unit stays.
@@ -60,6 +70,10 @@ then ICU. This page names what was open, and what the library does.
   `bad-operand`.
 - A `timeZone` that is unknown is an error `bad-option`, and the message writes the
   placeholder: a time in a wrong zone would be worse than none.
+- An offset such as `+05:30` is at most 14 hours, the limit that XML Schema has for
+  the values, and has less than 60 minutes. A larger one is an unknown `timeZone`,
+  or a wrong operand when it is part of a value. A program that gives a `Duration`
+  or a text beyond the limit gets `MFMissingData`.
 - `timeZone=input` for a value that has no zone is an error `bad-operand`.
 - Another calendar than `gregory` is an error `unsupported-operation`, and the date
   is written in the Gregorian calendar. This is also what languages get whose own
@@ -88,3 +102,9 @@ then ICU. This page names what was open, and what the library does.
 - The check finds missing plural forms by trying numbers: all from 0 to 120, a
   million, and some with a fraction. It gives a hint and no error, because a text can
   be right without a form.
+- The numbers get the options of the message. With `minimumFractionDigits=2` Polish
+  writes 2.00, so the check asks for no `few`. An option whose value is a variable is
+  not known to the check, which goes on without it.
+- A catalog with the same key twice in one group, or with text after its end, is an
+  error. JSON leaves it open what a repeated key means, and one of the two texts would
+  be lost.

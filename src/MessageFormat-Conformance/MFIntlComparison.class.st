@@ -135,6 +135,18 @@ MFIntlComparison >> hasDefaultDigits: aCase [
 ]
 
 { #category : 'explaining' }
+MFIntlComparison >> hasElevenThousand: aCase [
+	"LDML has the example `10 u 11.000`, and the value 11.23 million too."
+
+	<reason: 'LDML writes `u` before 11 thousand and before 11 with a fraction in Spanish, and ICU only before 11 itself' kinds:
+	#( 'list' )>
+	| last |
+	(self localeOf: aCase) id language = 'es' ifFalse: [ ^ false ].
+	last := (aCase at: 'value') last.
+	^ (last beginsWith: '11') and: [ (aCase at: 'ours') = ((aCase at: 'text') copyReplaceAll: ' o ' , last with: ' u ' , last) ]
+]
+
+{ #category : 'explaining' }
 MFIntlComparison >> hasEuropeanEnglish: aCase [
 	"CLDR gives the euro a pattern of its own in the English of Europe, and the lira one in Turkish. ICU keeps signs with it: those of en-150, and those of the usual digits when other digits are asked for. In English it takes both for other currencies too when the euro is the currency of the region."
 
@@ -367,6 +379,17 @@ MFIntlComparison >> languagesWithSignsFor: aNumberingSystem [
 	^ #( 'ba' 'bs' 'cv' 'eu' 'ff' 'hi' 'ig' 'kok' 'ku' 'kxv' 'mn' 'nb' 'nl' 'nn' 'no' 'oc' 'sd' 'so' 'sv' 'to' 'zh' )
 ]
 
+{ #category : 'comparing' }
+MFIntlComparison >> listTextFor: aCase [
+
+	| options |
+	options := aCase at: 'options'.
+	^ (MFListFormat locale: (self localeOf: aCase))
+		  type: (options at: 'type');
+		  width: (options at: 'style');
+		  format: (aCase at: 'value')
+]
+
 { #category : 'private' }
 MFIntlComparison >> localeOf: aCase [
 
@@ -465,5 +488,6 @@ MFIntlComparison >> writers [
 		  ('cardinal' -> #categoryFor:).
 		  ('ordinal' -> #categoryFor:).
 		  ('date' -> #dateTextFor:).
-		  ('relativeTime' -> #relativeTimeTextFor:) } asDictionary
+		  ('relativeTime' -> #relativeTimeTextFor:).
+		  ('list' -> #listTextFor:) } asDictionary
 ]

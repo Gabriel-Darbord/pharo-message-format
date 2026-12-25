@@ -162,8 +162,19 @@ const makers = {
     const value = chance(0.5) ? pick(['-3', '-2', '-1', '-0', '0', '1', '2', '3']) : shortDecimal()
     const { unit, ...intl } = forIntl(options)
     return { value, options, text: new Intl.RelativeTimeFormat(locale, intl).format(Number(value), unit) }
+  },
+  list(locale) {
+    const options = { type: pick(Object.keys(listTypes)), style: pick(widths) }
+    const value = Array.from({ length: below(6) }, () => pick(words))
+    return { value, options, text: new Intl.ListFormat(locale, { ...options, type: listTypes[options.type] }).format(value) }
   }
 }
+
+const listTypes = { and: 'conjunction', or: 'disjunction', unit: 'unit' }
+// Spanish and Hebrew look at the start of the last word.
+const words = ['iglesia', 'Irene', 'hijo', 'HIPO', 'hielo', 'hiato', 'Hiena', 'y', 'yate', 'orca', 'hoy', 'Oslo', 'uva', 'h', 'hi',
+  '8', '80', '8 km', '11', '11.000', '11,5', '11 km', '110', '1100', '11000', '011', '1', '-8', '3 kg', '', ' ', 'Anna', 'Ben', 'Éric',
+  'שעה', 'דקות', 'שלום', 'أحمد', 'مريم', 'Анна', 'Ελένη', '東京', '서울', 'กรุงเทพ', 'दिल्ली', '😀', '(a)', '{0}', '{1}']
 
 const widths = ['long', 'short', 'narrow']
 const relativeUnits = ['year', 'quarter', 'month', 'week', 'day', 'hour', 'minute', 'second']
@@ -189,13 +200,17 @@ function plural(locale, type) {
   return { value, options: type === 'ordinal' ? { select: 'ordinal', ...options } : options, text }
 }
 
+// Node writes a list in English for a language that only has the patterns of the root.
+const localesFor = { list: locales.filter(name => new Intl.ListFormat(name).resolvedOptions().locale === name) }
+
 const kinds = kindNames.split(',')
 const total = Number(count)
 let done = 0
 let broken = 0
 while (done < total) {
   const kind = kinds[done % kinds.length]
-  const locale = locales[(Math.floor(done / kinds.length)) % locales.length]
+  const names = localesFor[kind] ?? locales
+  const locale = names[(Math.floor(done / kinds.length)) % names.length]
   let result
   try { result = makers[kind](locale) } catch (error) {
     if (error instanceof RangeError) continue

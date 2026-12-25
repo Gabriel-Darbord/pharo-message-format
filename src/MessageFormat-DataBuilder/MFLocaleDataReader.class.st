@@ -154,6 +154,23 @@ MFLocaleDataReader >> lengths: aDictionary [
 	^ result
 ]
 
+{ #category : 'reading' }
+MFLocaleDataReader >> lists [
+	"By type and width. In CLDR the list with `and` is called standard."
+
+	| patterns result |
+	patterns := (self read: 'listPatterns.json' in: 'cldr-misc-full') at: 'listPatterns'.
+	result := Dictionary new.
+	#( #( 'and' 'standard' ) #( 'or' 'or' ) #( 'unit' 'unit' ) ) do: [ :type |
+			result
+				at: type first
+				put: (Dictionary newFromPairs: (#( #( 'long' '' ) #( 'short' '-short' ) #( 'narrow' '-narrow' ) ) flatCollect: [ :width |
+								  {
+									  width first.
+									  (patterns at: 'listPattern-type-' , type second , width second) } ])) ].
+	^ result
+]
+
 { #category : 'accessing' }
 MFLocaleDataReader >> name: aString [
 
@@ -268,6 +285,7 @@ MFLocaleDataReader >> sections [
 		  at: 'zones' put: self zones;
 		  at: 'units' put: self units;
 		  at: 'relativeTimes' put: self relativeTimes;
+		  at: 'lists' put: self lists;
 		  yourself
 ]
 

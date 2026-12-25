@@ -52,6 +52,46 @@ MFRandomComparisonTest >> testIntlDifferences [
 ]
 
 { #category : 'tests' }
+MFRandomComparisonTest >> testIntlLists [
+	"The third text is wrong in Spanish, and the fourth is the one that ICU writes."
+
+	| comparison |
+	comparison := self comparisonOf: {
+			              {
+				              'list'.
+				              'en'.
+				              #( 'a' 'b' ).
+				              #( 'type' 'or' 'style' 'long' ).
+				              'a or b' }.
+			              {
+				              'list'.
+				              'es'.
+				              #( 'a' 'hijo' ).
+				              #( 'type' 'and' 'style' 'long' ).
+				              'a e hijo' }.
+			              {
+				              'list'.
+				              'es'.
+				              #( 'a' 'hijo' ).
+				              #( 'type' 'and' 'style' 'long' ).
+				              'a y hijo' }.
+			              {
+				              'list'.
+				              'es'.
+				              #( 'a' '11.000' ).
+				              #( 'type' 'or' 'style' 'long' ).
+				              'a o 11.000' }.
+			              {
+				              'list'.
+				              'es'.
+				              #( 'a' '11.000' ).
+				              #( 'type' 'and' 'style' 'long' ).
+				              'a o 11.000' } }.
+	self assert: (comparison differences collect: [ :each | each at: 'text' ] as: Array) equals: #( 'a y hijo' 'a o 11.000' ).
+	self assert: comparison explained size equals: 1
+]
+
+{ #category : 'tests' }
 MFRandomComparisonTest >> testIntlReasons [
 	"Three answers of Node with a known reason, and three wrong ones that look like them."
 

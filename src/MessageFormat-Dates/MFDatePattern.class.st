@@ -54,6 +54,18 @@ MFDatePattern class >> items: aCollection [
 		  yourself
 ]
 
+{ #category : 'instance creation' }
+MFDatePattern class >> joining: aString [
+	"The pattern for a text with the places `{0}` and `{1}`, in which letters are only letters: `{0} a el {1}`."
+
+	| number |
+	number := -1.
+	^ self items: ((MFTemplate from: aString) pieces collect: [ :each |
+				   each isString
+					   ifTrue: [ MFDateLiteral text: each ]
+					   ifFalse: [ MFDatePlaceholder number: each ] ])
+]
+
 { #category : 'private' }
 MFDatePattern class >> nextFieldFrom: aStream [
 
@@ -98,6 +110,12 @@ MFDatePattern class >> nextTextFrom: aStream [
 				  text nextPut: aStream next ] ]
 ]
 
+{ #category : 'converting' }
+MFDatePattern >> , aDatePattern [
+
+	^ self class items: items , aDatePattern items
+]
+
 { #category : 'adapting' }
 MFDatePattern >> adaptedTo: aSkeleton specified: aSkeletonOrNil hourSymbol: aCharacter [
 	"A pattern whose fields have the lengths that aSkeleton asks for."
@@ -115,6 +133,18 @@ MFDatePattern >> fields [
 MFDatePattern >> hasFieldOfKind: aSymbol [
 
 	^ items anySatisfy: [ :each | each kind = aSymbol ]
+]
+
+{ #category : 'testing' }
+MFDatePattern >> hasFieldWithSymbol: aCharacter [
+
+	^ self fields anySatisfy: [ :each | each symbol = aCharacter ]
+]
+
+{ #category : 'accessing' }
+MFDatePattern >> indexOfPlaceholder: aNumber [
+
+	^ items findFirst: [ :each | each isPlaceholder: aNumber ]
 ]
 
 { #category : 'accessing' }
@@ -158,6 +188,24 @@ MFDatePattern >> setItems: aCollection [
 MFDatePattern >> skeleton [
 
 	^ MFDateSkeleton fields: self fields
+]
+
+{ #category : 'converting' }
+MFDatePattern >> splitAt: aNumber [
+	"The two patterns that stand before and after the place of a number, such as `{0}`."
+
+	| index |
+	index := self indexOfPlaceholder: aNumber.
+	^ {
+		  (self class items: (items first: index - 1)).
+		  (self class items: (items allButFirst: index)) }
+]
+
+{ #category : 'ranges' }
+MFDatePattern >> stretchedFrom: someLengths to: aSkeleton [
+	"I am the pattern of a range whose fields have someLengths by their letters. aSkeleton asks perhaps for longer names."
+
+	^ self class items: (items collect: [ :each | each stretchedFrom: someLengths to: aSkeleton ])
 ]
 
 { #category : 'accessing' }

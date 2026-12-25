@@ -92,6 +92,49 @@ MFRandomComparisonTest >> testIntlLists [
 ]
 
 { #category : 'tests' }
+MFRandomComparisonTest >> testIntlRanges [
+	"The plural form of the last number is planted in the range of days, and a month too many in the one of dates."
+
+	| comparison |
+	comparison := self comparisonOf: {
+			              {
+				              'unitRange'.
+				              'sl'.
+				              #( '1' '101' ).
+				              #( 'unit' 'day' 'unitDisplay' 'long' ).
+				              (self unescaped: '1\u2013101 dni') }.
+			              {
+				              'unitRange'.
+				              'sl'.
+				              #( '1' '101' ).
+				              #( 'unit' 'day' 'unitDisplay' 'long' ).
+				              (self unescaped: '1\u2013101 dan') }.
+			              {
+				              'cardinalRange'.
+				              'sl'.
+				              #( '1' '101' ).
+				              #(  ).
+				              'one' }.
+			              {
+				              'dateRange'.
+				              'de'.
+				              #( '2026-01-10T10:00:00Z' '2026-01-12T10:00:00Z' ).
+				              #( 'skeleton' 'MMMMd' 'timeZone' 'UTC' ).
+				              (self unescaped: '10.\u201312. Januar') }.
+			              {
+				              'dateRange'.
+				              'de'.
+				              #( '2026-01-10T10:00:00Z' '2026-01-12T10:00:00Z' ).
+				              #( 'skeleton' 'MMMMd' 'timeZone' 'UTC' ).
+				              (self unescaped: '10. Januar \u2013 12. Januar') } }.
+	self assert: (comparison differences collect: [ :each | each at: 'text' ] as: Array) equals: {
+			(self unescaped: '1\u2013101 dan').
+			'one'.
+			(self unescaped: '10. Januar \u2013 12. Januar') }.
+	self assertEmpty: comparison explained
+]
+
+{ #category : 'tests' }
 MFRandomComparisonTest >> testIntlReasons [
 	"Three answers of Node with a known reason, and three wrong ones that look like them."
 

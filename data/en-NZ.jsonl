@@ -1,3 +1,4 @@
 {"currencies":{"NZD":{"symbol":"$"}}}
+{"dateRanges":{"patterns":{"MEd":{"M":"E, d/MM – E, d/MM","d":"E, d/MM – E, d/MM"},"MMMEd":{"M":"E, d MMM – E, d MMM","d":"E, d – E, d MMM"},"Md":{"M":"d/MM – d/MM","d":"d/MM – d/MM"},"yMEd":{"M":"E, d/MM/y – E, d/MM/y","d":"E, d/MM/y – E, d/MM/y","y":"E, d/MM/y – E, d/MM/y"},"yMd":{"M":"d/MM/y – d/MM/y","d":"d/MM/y – d/MM/y","y":"d/MM/y – d/MM/y"}}}}
 {"dates":{"available":{"Md":"d/M","yMd":"d/MM/y"},"dateSkeletons":{"medium":"yMMd","short":"yyMMd"}}}
 {"zones":{"groups":{"Australia_Central":{"short":{"daylight":"ACDT","standard":"ACST"}},"Australia_CentralWestern":{"short":{"daylight":"ACWDT","standard":"ACWST"}},"Australia_Eastern":{"short":{"daylight":"AEDT","standard":"AEST"}},"Australia_Western":{"short":{"daylight":"AWDT","standard":"AWST"}},"Chatham":{"short":{"daylight":"CHADT","standard":"CHAST"}},"Lord_Howe":{"short":{"daylight":"LHDT","standard":"LHST"}},"New_Zealand":{"short":{"daylight":"NZDT","standard":"NZST"}}}}}

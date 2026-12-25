@@ -1,4 +1,5 @@
 {"currencies":{"SGD":{"symbol":"$"}}}
+{"dateRanges":{"patterns":{"MEd":{"M":"E, d/M – E, d/M","d":"E, d/M – E, d/M"},"MMMEd":{"M":"E, d MMM – E, d MMM","d":"E, d MMM – E, d MMM"},"yMEd":{"M":"E, d/M/y – E, d/M/y","d":"E, d/M/y – E, d/M/y","y":"E, d/M/y – E, d/M/y"},"yMMMEd":{"d":"E, d MMM – E, d MMM y"},"yMd":{"M":"d/M/y – d/M/y","d":"d/M/y – d/M/y","y":"d/M/y – d/M/y"}}}}
 {"dates":{"date":{"short":"d/M/yy"},"dateSkeletons":{"short":"yyMd"}}}
 {"relativeTimes":{"narrow":{"quarter":{"-1":"last qtr","0":"this qtr","1":"next qtr"}},"short":{"month":{"-1":"last mth","0":"this mth","1":"next mth","future":{"one":"in {0} mth","other":"in {0} mth"},"past":{"one":"{0} mth ago","other":"{0} mth ago"}},"quarter":{"-1":"last qtr","0":"this qtr","1":"next qtr","future":{"other":"in {0} qtrs"},"past":{"other":"{0} qtrs ago"}}}}}
 {"zones":{"groups":{"Malaysia":{"short":{"standard":"MYT"}},"Singapore":{"short":{"standard":"SGT"}}}}}

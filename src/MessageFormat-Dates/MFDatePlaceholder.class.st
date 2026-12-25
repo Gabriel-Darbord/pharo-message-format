@@ -20,6 +20,12 @@ MFDatePlaceholder class >> number: anInteger [
 		  yourself
 ]
 
+{ #category : 'testing' }
+MFDatePlaceholder >> isPlaceholder: anInteger [
+
+	^ number = anInteger
+]
+
 { #category : 'accessing' }
 MFDatePlaceholder >> patternText [
 
@@ -37,9 +43,8 @@ MFDatePlaceholder >> printOn: aStream [
 
 { #category : 'adapting' }
 MFDatePlaceholder >> replacedIn: patterns [
-	"`{2}` is the name of a field, which no combination of the standard needs."
 
-	^ (patterns at: number + 1 ifAbsent: [ ^ #(  ) ]) items
+	^ (patterns at: number + 1) items
 ]
 
 { #category : 'initialization' }

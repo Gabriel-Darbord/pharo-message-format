@@ -84,6 +84,44 @@ const units = Intl.supportedValuesOf('unit')
 const zones = ['UTC', 'Europe/Paris', 'Europe/London', 'America/New_York', 'America/Los_Angeles', 'Asia/Tokyo', 'Asia/Kolkata',
   'Australia/Sydney', 'America/Sao_Paulo', 'Africa/Cairo', 'Asia/Kathmandu', 'Europe/Dublin', 'America/St_Johns', 'Pacific/Auckland', 'Asia/Dubai']
 
+// The options of Intl for some fields of a date, and the skeleton that asks CLDR for the same.
+function dateOptions() {
+  const options = { calendar: 'gregory', timeZone: pick(zones) }
+  let skeleton = ''
+  const add = (name, values) => { const [value, letters] = pick(values); options[name] = value; skeleton += letters }
+  const kind = below(3)
+  if (kind !== 1) {
+    const fields = pick(['y', 'yM', 'yMd', 'yMd', 'yMd', 'yMEd', 'yMEd', 'Md', 'MEd', 'E', 'M', 'd', 'GyMd', 'Ed'])
+    const month = [['numeric', 'M'], ['2-digit', 'MM'], ['short', 'MMM'], ['long', 'MMMM']]
+    if (fields.includes('G')) add('era', [['short', 'GGG'], ['long', 'GGGG']])
+    if (fields.includes('y')) add('year', [['numeric', 'y'], ['2-digit', 'yy']])
+    if (fields.includes('M')) add('month', month)
+    if (fields.includes('E')) add('weekday', [['short', 'EEE'], ['long', 'EEEE'], ['narrow', 'EEEEE']])
+    if (fields.includes('d')) add('day', [['numeric', 'd'], ['2-digit', 'dd']])
+  }
+  if (kind !== 0) {
+    const cycle = below(4)
+    const letter = cycle === 0 ? 'h' : cycle === 1 ? 'H' : 'j'
+    if (cycle === 0) options.hourCycle = 'h12'
+    if (cycle === 1) options.hourCycle = 'h23'
+    add('hour', [['numeric', letter]])
+    const precision = below(3)
+    if (precision > 0) add('minute', [['numeric', 'm']])
+    if (precision > 1) add('second', [['numeric', 's']])
+    if (chance(0.3)) add('timeZoneName', [['short', 'z'], ['long', 'zzzz']])
+  }
+  return { skeleton, options }
+}
+
+// From 1900 to 2099.
+function randomSecond() {
+  return Math.floor(-2208988800 + random() * (4102444800 + 2208988800))
+}
+
+function isoText(second) {
+  return new Date(second * 1000).toISOString().replace('.000', '')
+}
+
 const makers = {
   cardinal: locale => plural(locale, 'cardinal'),
   ordinal: locale => plural(locale, 'ordinal'),
@@ -127,32 +165,18 @@ const makers = {
     return number(locale, options, { style: 'unit', ...forIntl(options) })
   },
   date(locale) {
-    const options = { calendar: 'gregory', timeZone: pick(zones) }
-    let skeleton = ''
-    const add = (name, values) => { const [value, letters] = pick(values); options[name] = value; skeleton += letters }
-    const kind = below(3)
-    if (kind !== 1) {
-      const fields = pick(['y', 'yM', 'yMd', 'yMd', 'yMd', 'yMEd', 'yMEd', 'Md', 'MEd', 'E', 'M', 'd', 'GyMd', 'Ed'])
-      const month = [['numeric', 'M'], ['2-digit', 'MM'], ['short', 'MMM'], ['long', 'MMMM']]
-      if (fields.includes('G')) add('era', [['short', 'GGG'], ['long', 'GGGG']])
-      if (fields.includes('y')) add('year', [['numeric', 'y'], ['2-digit', 'yy']])
-      if (fields.includes('M')) add('month', month)
-      if (fields.includes('E')) add('weekday', [['short', 'EEE'], ['long', 'EEEE'], ['narrow', 'EEEEE']])
-      if (fields.includes('d')) add('day', [['numeric', 'd'], ['2-digit', 'dd']])
-    }
-    if (kind !== 0) {
-      const cycle = below(4)
-      const letter = cycle === 0 ? 'h' : cycle === 1 ? 'H' : 'j'
-      if (cycle === 0) options.hourCycle = 'h12'
-      if (cycle === 1) options.hourCycle = 'h23'
-      add('hour', [['numeric', letter]])
-      const precision = below(3)
-      if (precision > 0) add('minute', [['numeric', 'm']])
-      if (precision > 1) add('second', [['numeric', 's']])
-      if (chance(0.3)) add('timeZoneName', [['short', 'z'], ['long', 'zzzz']])
-    }
-    const value = new Date(Math.floor(-2208988800 + random() * (4102444800 + 2208988800)) * 1000).toISOString().replace('.000', '')
+    const { skeleton, options } = dateOptions()
+    const value = isoText(randomSecond())
     return { value, options: { skeleton, timeZone: options.timeZone }, text: new Intl.DateTimeFormat(locale, options).format(new Date(value)) }
+  },
+  dateRange(locale) {
+    const { skeleton, options } = dateOptions()
+    const start = randomSecond()
+    // As many ranges inside a minute as over years.
+    const end = start + below(pick([60, 3600, 12 * 3600, 5 * 86400, 60 * 86400, 1000 * 86400, 30000 * 86400]))
+    const value = [isoText(start), isoText(end)]
+    const text = new Intl.DateTimeFormat(locale, options).formatRange(...value.map(each => new Date(each)))
+    return { value, options: { skeleton, timeZone: options.timeZone }, text }
   },
   relativeTime(locale) {
     const options = { unit: pick(relativeUnits), style: pick(widths) }
@@ -167,8 +191,40 @@ const makers = {
     const options = { type: pick(Object.keys(listTypes)), style: pick(widths) }
     const value = Array.from({ length: below(6) }, () => pick(words))
     return { value, options, text: new Intl.ListFormat(locale, { ...options, type: listTypes[options.type] }).format(value) }
+  },
+  // The options are the ones of a single number of the same kind.
+  numberRange: locale => range(makers.number, locale),
+  percentRange: locale => range(makers.percent, locale),
+  currencyRange: locale => range(makers.currency, locale),
+  unitRange: locale => range(makers.unit, locale),
+  cardinalRange(locale) {
+    const options = digitOptions()
+    const value = twoDecimals()
+    const text = new Intl.PluralRules(locale, forIntl(options)).selectRange(...value.map(Number))
+    return { value, options, text }
   }
 }
+
+// `number` makes the format of the case; here it takes two numbers.
+let formatOne = (format, value) => format.format(value)
+function range(maker, locale) {
+  const formatNumber = formatOne
+  let value
+  formatOne = format => format.formatRange(...(value = twoDecimals()))
+  try { return { ...maker(locale), value } } finally { formatOne = formatNumber }
+}
+
+function twoDecimals() {
+  if (chance(0.3)) return pick(smallRanges)
+  const start = shortDecimal()
+  // Two numbers that are nearly the same are often one number after rounding.
+  const end = chance(0.15) ? start : chance(0.2) ? String(Number(start) + 0.001) : shortDecimal()
+  return Number(start) > Number(end) ? [end, start] : [start, end]
+}
+// These have many plural categories.
+const smallRanges = [['0', '1'], ['1', '2'], ['0', '2'], ['1', '3'], ['2', '3'], ['3', '4'], ['2', '5'], ['1', '5'], ['5', '11'],
+  ['11', '21'], ['5', '21'], ['3', '100'], ['10', '102'], ['0', '1.5'], ['1.5', '2'], ['1', '1000000'], ['2', '2000000'],
+  ['-3', '-1'], ['-1', '1'], ['-5', '5'], ['0', '0'], ['-0', '0']]
 
 const listTypes = { and: 'conjunction', or: 'disjunction', unit: 'unit' }
 // Spanish and Hebrew look at the start of the last word.
@@ -188,7 +244,7 @@ function shortDecimal() {
 
 function number(locale, options, intl) {
   const value = decimal()
-  return { value, options, text: new Intl.NumberFormat(locale, intl).format(value) }
+  return { value, options, text: formatOne(new Intl.NumberFormat(locale, intl), value) }
 }
 
 function plural(locale, type) {

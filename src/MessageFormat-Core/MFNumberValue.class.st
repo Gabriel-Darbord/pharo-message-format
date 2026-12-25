@@ -56,7 +56,7 @@ MFNumberValue >> category [
 
 	| digits |
 	digits := self formatted number ifNil: [ ^ 'other' ].
-	^ (settings at: 'select' ifAbsent: [ #plural ]) = #ordinal
+	^ self isOrdinal
 		  ifTrue: [ self numberFormat ordinalCategoryOf: digits ]
 		  ifFalse: [ self numberFormat categoryOf: digits ]
 ]
@@ -68,6 +68,13 @@ MFNumberValue >> direction [
 	^ isIsolated
 		  ifTrue: [ direction ]
 		  ifFalse: [ direction ifNil: [ context localeDirection ] ]
+]
+
+{ #category : 'accessing' }
+MFNumberValue >> end [
+	"The last number when I am a range, as a MFNumberValue, or nil."
+
+	^ nil
 ]
 
 { #category : 'selecting' }
@@ -94,6 +101,13 @@ MFNumberValue >> is: aKey betterThan: anotherKey [
 MFNumberValue >> isNumberKey: aKey [
 
 	^ (MFDecimal readFrom: aKey) isNotNil
+]
+
+{ #category : 'testing' }
+MFNumberValue >> isOrdinal [
+	"Whether I choose a variant by a place in an order, such as 1st."
+
+	^ (settings at: 'select' ifAbsent: [ #plural ]) = #ordinal
 ]
 
 { #category : 'selecting' }
@@ -129,6 +143,25 @@ MFNumberValue >> original: aNumber [
 	"The object of the program that I was made from. A function of the program gets it back as it was."
 
 	original := aNumber
+]
+
+{ #category : 'converting' }
+MFNumberValue >> rangeTo: aValue [
+
+	| last |
+	last := aValue asNumberValue.
+	#( 'currency' 'unit' ) do: [ :each |
+			| own |
+			own := last settings at: each ifAbsent: [ nil ].
+			(own isNil or: [ own = (settings at: each ifAbsent: [ nil ]) ]) ifFalse: [
+				^ MFBadOperand signal: ('Both ends of a range need the same {1}' format: { each }) ] ].
+	^ (MFNumberRangeValue
+		   number: number
+		   settings: settings
+		   function: function
+		   context: context)
+		  end: last;
+		  yourself
 ]
 
 { #category : 'initialization' }

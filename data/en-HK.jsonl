@@ -1,2 +1,3 @@
+{"dateRanges":{"patterns":{"MEd":{"M":"E, d/M – E, d/M","d":"E, d/M – E, d/M"},"MMMEd":{"M":"E, d MMM – E, d MMM","d":"E, d MMM – E, d MMM"},"Md":{"M":"d/M – d/M","d":"d/M – d/M"},"yMEd":{"M":"E, d/M/y – E, d/M/y","d":"E, d/M/y – E, d/M/y","y":"E, d/M/y – E, d/M/y"},"yMd":{"M":"d/M/y – d/M/y","d":"d/M/y – d/M/y","y":"d/M/y – d/M/y"}}}}
 {"dates":{"available":{"MMMMEd":"E, d MMMM","yMd":"d/M/y"},"date":{"short":"d/M/y"},"dateSkeletons":{"short":"yMd"}}}
 {"zones":{"groups":{"Hong_Kong":{"short":{"daylight":"HKST","standard":"HKT"}}}}}

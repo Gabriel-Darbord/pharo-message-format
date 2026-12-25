@@ -85,6 +85,28 @@ MFDateOptions >> precision: aSymbolOrNil [
 ]
 
 { #category : 'accessing' }
+MFDateOptions >> rangeFormatFrom: aMoment to: anotherMoment in: aLocale [
+	"One way to write the year serves both dates. The year that is further from our time decides."
+
+	| moments skeleton |
+	moments := {
+		           aMoment.
+		           (aMoment isFloating
+			            ifTrue: [ anotherMoment ]
+			            ifFalse: [ anotherMoment inZone: aMoment zone ]) } sorted: #year ascending.
+	skeleton := self
+		            skeletonFor: (moments first year < 1950
+				             ifTrue: [ moments first ]
+				             ifFalse: [ moments last ])
+		            in: aLocale.
+	^ aLocale
+		  at: {
+				  #dateRangeFormat.
+				  skeleton }
+		  ifAbsentPut: [ MFDateRangeFormat locale: aLocale skeleton: skeleton ]
+]
+
+{ #category : 'accessing' }
 MFDateOptions >> skeletonFor: aMoment in: aLocale [
 	"My wishes in the letters of CLDR."
 

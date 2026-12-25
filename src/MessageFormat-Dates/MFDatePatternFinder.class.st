@@ -15,7 +15,8 @@ Class {
 		'appendPatterns',
 		'joinPatterns',
 		'preferredHour',
-		'allowedHour'
+		'allowedHour',
+		'appendNames'
 	],
 	#category : 'MessageFormat-Dates-Patterns',
 	#package : 'MessageFormat-Dates',
@@ -35,11 +36,13 @@ MFDatePatternFinder class >> for: aLocale [
 { #category : 'private' }
 MFDatePatternFinder >> add: aPattern for: ranks to: anotherPattern [
 
-	| field |
+	| field name |
 	field := MFDateField subclasses detect: [ :each | each rank = ranks max ].
+	name := appendNames at: field appendName ifAbsent: [ '' ].
 	^ (MFDatePattern from: (appendPatterns at: field appendName ifAbsent: [ '{0} {1}' ])) with: {
 			  anotherPattern.
-			  aPattern }
+			  aPattern.
+			  (MFDatePattern items: { (MFDateLiteral text: name) }) }
 ]
 
 { #category : 'initialization' }
@@ -216,6 +219,7 @@ MFDatePatternFinder >> setLocale: aLocale [
 	locale := aLocale.
 	dates := locale sectionAt: 'dates'.
 	appendPatterns := dates at: 'append'.
+	appendNames := dates at: 'appendNames'.
 	joinPatterns := dates at: 'atTime' ifAbsent: [ dates at: 'both' ].
 	self readHours.
 	entries := OrderedCollection new.

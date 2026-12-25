@@ -14,6 +14,17 @@ Class {
 	#tag : 'Builder'
 }
 
+{ #category : 'reading' }
+MFLocaleDataReader >> appendNames [
+	"The words for the place `{2}` of the append patterns: `2026 (day: 3)`. No format can lack the other fields that have such a pattern."
+
+	| fields |
+	fields := (self read: 'dateFields.json' in: 'cldr-dates-full') at: 'dates' at: 'fields'.
+	^ {
+		  ('Day' -> (fields at: 'day' at: 'displayName')).
+		  ('Month' -> (fields at: 'month' at: 'displayName')) } asDictionary
+]
+
 { #category : 'private' }
 MFLocaleDataReader >> at: keys in: aDictionary [
 	"Follow keys down into nested dictionaries."
@@ -111,7 +122,25 @@ MFLocaleDataReader >> currency: aDictionary [
 	^ result
 ]
 
-{ #category : 'reading - dates' }
+{ #category : 'reading' }
+MFLocaleDataReader >> dateRanges [
+	"How two dates are joined, and the patterns of a range under a skeleton and the letter of the greatest difference. The patterns called intervalFormatRanges are left out: LDML says that they serve to make examples only."
+
+	| formats patterns |
+	formats := self
+		           at: #( 'dates' 'calendars' 'gregorian' 'dateTimeFormats' 'intervalFormats' )
+		           in: (self read: 'ca-gregorian.json' in: 'cldr-dates-full').
+	patterns := Dictionary new.
+	formats keysAndValuesDo: [ :key :value |
+			(key beginsWith: 'intervalFormat') ifFalse: [
+				patterns at: key put: ((value associations reject: [ :each | each key includes: $- ]) as: Dictionary) ] ].
+	^ Dictionary new
+		  at: 'fallback' put: (formats at: 'intervalFormatFallback');
+		  at: 'patterns' put: patterns;
+		  yourself
+]
+
+{ #category : 'reading' }
 MFLocaleDataReader >> dates [
 
 	| calendar formats |
@@ -129,6 +158,7 @@ MFLocaleDataReader >> dates [
 		  at: 'atTime' put: (self lengths: (calendar at: 'dateTimeFormats-atTime' at: 'standard'));
 		  at: 'available' put: (self availableFormats: (formats at: 'availableFormats'));
 		  at: 'append' put: (formats at: 'appendItems');
+		  at: 'appendNames' put: self appendNames;
 		  yourself
 ]
 
@@ -282,6 +312,7 @@ MFLocaleDataReader >> sections [
 		  at: 'numbers' put: self numbers;
 		  at: 'currencies' put: self currencies;
 		  at: 'dates' put: self dates;
+		  at: 'dateRanges' put: self dateRanges;
 		  at: 'zones' put: self zones;
 		  at: 'units' put: self units;
 		  at: 'relativeTimes' put: self relativeTimes;
@@ -317,6 +348,7 @@ MFLocaleDataReader >> system: aString of: numbers [
 		  at: 'percent' put: (numbers at: 'percentFormats-numberSystem-' , aString at: 'standard');
 		  at: 'scientific' put: (numbers at: 'scientificFormats-numberSystem-' , aString at: 'standard');
 		  at: 'currency' put: (self currency: currency);
+		  at: 'range' put: (numbers at: 'miscPatterns-numberSystem-' , aString at: 'range');
 		  yourself
 ]
 

@@ -1,1 +1,2 @@
+{"dateRanges":{"patterns":{"MEd":{"M":"E d/MM – E d/MM","d":"E d/MM – E d/MM"},"Md":{"M":"d/MM – d/MM","d":"d/MM – d/MM"},"yM":{"M":"MM/y – MM/y","y":"MM/y – MM/y"},"yMEd":{"M":"E d/MM/y – E d/MM/y","d":"E d/MM/y – E d/MM/y","y":"E d/MM/y – E d/MM/y"},"yMd":{"M":"d/MM/y – d/MM/y","d":"d/MM/y – d/MM/y","y":"d/MM/y – d/MM/y"}}}}
 {"dates":{"available":{"MEd":"E d/M","Md":"d/M","yM":"M/y","yMEd":"E d/M/y","yMd":"d/M/y"},"date":{"short":"d/MM/y"},"dateSkeletons":{"short":"yMMd"}}}

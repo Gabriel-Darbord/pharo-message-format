@@ -95,6 +95,13 @@ MFNumberSymbols >> patternAt: aPath ifAbsent: aBlock [
 		  ifAbsentPut: [ MFNumberPattern from: text ]
 ]
 
+{ #category : 'accessing' }
+MFNumberSymbols >> rangePattern [
+	"The text with {0} and {1} in the places of the two numbers."
+
+	^ self at: #( 'range' ) ifAbsent: [ '{0}-{1}' ]
+]
+
 { #category : 'initialization' }
 MFNumberSymbols >> setLocale: aLocale system: aNameOrNil [
 

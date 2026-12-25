@@ -68,9 +68,20 @@ MFIntlComparison >> data: aLocaleData [
 ]
 
 { #category : 'comparing' }
+MFIntlComparison >> dateRangeTextFor: aCase [
+
+	| moments |
+	moments := self momentsOf: aCase.
+	^ (MFDateRangeFormat locale: (self localeOf: aCase) skeleton: ((aCase at: 'options') at: 'skeleton'))
+		  textFrom: moments first
+		  to: moments last
+]
+
+{ #category : 'comparing' }
 MFIntlComparison >> dateTextFor: aCase [
 
-	^ (MFDateFormat locale: (self localeOf: aCase) skeleton: ((aCase at: 'options') at: 'skeleton')) textFor: (self momentOf: aCase)
+	^ (MFDateFormat locale: (self localeOf: aCase) skeleton: ((aCase at: 'options') at: 'skeleton')) textFor:
+		  (self momentsOf: aCase) first
 ]
 
 { #category : 'accessing' }
@@ -95,21 +106,31 @@ MFIntlComparison >> explained [
 
 { #category : 'explaining' }
 MFIntlComparison >> explanationOf: aCase [
-	"The reason why Intl answers something else, or nil. Each method with the pragma `reason:kinds:` knows one."
+	"The reason why Intl answers something else, or nil. Each method with the pragma `reason:kinds:` knows one. What holds for units holds for ranges of units too."
 
+	| kinds |
+	kinds := {
+		         (aCase at: 'kind').
+		         (self singleKindOf: aCase) }.
 	reasons do: [ :pragma |
-		((pragma argumentAt: 2) includes: (aCase at: 'kind')) ifTrue: [
-			(self perform: pragma methodSelector with: aCase) ifTrue: [ ^ pragma argumentAt: 1 ] ] ].
+			((pragma argumentAt: 2) includesAny: kinds) ifTrue: [
+				(self perform: pragma methodSelector with: aCase) ifTrue: [ ^ pragma argumentAt: 1 ] ] ].
 	^ nil
 ]
 
 { #category : 'private' }
 MFIntlComparison >> format: aString for: aCase [
 
-	| message result |
+	| message result values |
 	message := MessageFormat locale: (self localeOf: aCase) source: aString.
 	message isolatesDirections: false.
-	result := message resultFor: (Dictionary with: 'v' -> (aCase at: 'value')).
+	values := (self isRange: aCase)
+		          ifTrue: [
+				          {
+					          ('v' -> (aCase at: 'value') first).
+					          ('w' -> (aCase at: 'value') last) } asDictionary ]
+		          ifFalse: [ Dictionary with: 'v' -> (aCase at: 'value') ].
+	result := message resultFor: values.
 	result errors ifNotEmpty: [ :errors | ^ errors first description ].
 	^ result text
 ]
@@ -119,6 +140,7 @@ MFIntlComparison >> functionOf: aCase named: aName [
 
 	^ String streamContents: [ :stream |
 			  stream << ':' << aName.
+			  (self isRange: aCase) ifTrue: [ stream << ' pharo:to=$w' ].
 			  (aCase at: 'options') keysAndValuesDo: [ :name :value | stream << ' ' << name << '=' << value asString ] ]
 ]
 
@@ -164,10 +186,89 @@ MFIntlComparison >> hasEuropeanEnglish: aCase [
 ]
 
 { #category : 'explaining' }
+MFIntlComparison >> hasForgottenLatinDigits: aCase [
+
+	<reason: 'V8 writes a range in the default digits of the language when the digits latn are asked for' kinds:
+	#( 'numberRange' 'percentRange' 'currencyRange' 'unitRange' )>
+	| plain |
+	((aCase at: 'options') at: 'pharo:numberingSystem' ifAbsent: [ nil ]) = 'latn' ifFalse: [ ^ false ].
+	plain := aCase copy.
+	plain at: 'options' put: ((aCase at: 'options') copy
+			 removeKey: 'pharo:numberingSystem';
+			 yourself).
+	^ (self textFor: plain) = (aCase at: 'text')
+]
+
+{ #category : 'explaining' }
+MFIntlComparison >> hasHabitOfAgain: aCase [
+
+	<reason:
+	'V8 makes a second skeleton from the pattern of one date. ICU then finds a style of timeFormats or dateFormats in the place of the pattern in availableFormats'
+	kinds: #( 'dateRange' )>
+	^ self isDateRange: aCase withHabits: #( again )
+]
+
+{ #category : 'explaining' }
+MFIntlComparison >> hasHabitOfDayPeriod: aCase [
+
+	<reason: 'ICU names the finer parts of the day in all ranges when the pattern h in availableFormats has B' kinds:
+	#( 'dateRange' )>
+	^ self isDateRange: aCase withHabits: #( dayPeriod )
+]
+
+{ #category : 'explaining' }
+MFIntlComparison >> hasHabitOfDigits: aCase [
+
+	<reason:
+	'ICU forgets the two digits asked for in a date with two times when no skeleton in intervalFormats fits the times, such as with seconds'
+	kinds: #( 'dateRange' )>
+	^ self isDateRange: aCase withHabits: #( digits )
+]
+
+{ #category : 'explaining' }
+MFIntlComparison >> hasHabitOfLetters: aCase [
+
+	<reason:
+	'ICU searches intervalFormats with the letters L and c of a month or weekday that stands alone, and CLDR has M and E there'
+	kinds: #( 'dateRange' )>
+	^ self isDateRange: aCase withHabits: #( letters )
+]
+
+{ #category : 'explaining' }
+MFIntlComparison >> hasHabitOfMidnight: aCase [
+
+	<reason: 'JavaScript counts from 12 to 11 when twelve hours are asked for, CLDR from 0 to 11 in Japanese' kinds: #( 'dateRange' )>
+	^ self isDateRange: aCase withHabits: #( midnight )
+]
+
+{ #category : 'explaining' }
+MFIntlComparison >> hasHabitOfWeekday: aCase [
+
+	<reason: 'ICU keeps the short weekday of a pattern in intervalFormats when a long one is asked for' kinds: #( 'dateRange' )>
+	^ self isDateRange: aCase withHabits: #( weekday )
+]
+
+{ #category : 'explaining' }
+MFIntlComparison >> hasHabitOfZone: aCase [
+
+	<reason: 'ICU shortens a zone name, because the skeletons in intervalFormats have one v' kinds: #( 'dateRange' )>
+	^ self isDateRange: aCase withHabits: #( zone )
+]
+
+{ #category : 'explaining' }
+MFIntlComparison >> hasHabitsTogether: aCase [
+	"The methods whose names start with `hasHabitOf` have one of them."
+
+	<reason: 'Several habits of ICU and V8 in ranges of dates together, see MFIntlDateRangeFormat' kinds: #( 'dateRange' )>
+	^ self isDateRange: aCase withHabits: MFIntlDateRangeFormat habits
+]
+
+{ #category : 'explaining' }
 MFIntlComparison >> hasLargeNumber: aCase [
 
 	<reason: 'ICU chooses the plural of a number over 2^53 from a Float' kinds: #( 'unit' 'currency' )>
-	^ (aCase at: 'value') asNumber abs > (2 raisedTo: 53) and: [ (self untilLastDigit: (aCase at: 'ours')) = (self untilLastDigit: (aCase at: 'text')) ]
+	^ ((self numbersOf: aCase) anySatisfy: [ :each | each abs > (2 raisedTo: 53) ]) and: [
+		  (self untilLastDigit: (aCase at: 'ours')) = (self untilLastDigit: (aCase at: 'text')) ]
 ]
 
 { #category : 'explaining' }
@@ -183,6 +284,15 @@ MFIntlComparison >> hasNoLongForm: aCase [
 	<reason: 'The files of ICU lack the long compact forms that a language gets from the root' kinds: #( 'number' )>
 	^ (#( 'ast' 'ps' 'wo' ) includes: (self localeOf: aCase) id language) and: [
 		  ((aCase at: 'options') at: 'pharo:compactDisplay' ifAbsent: [ nil ]) = 'long' ]
+]
+
+{ #category : 'explaining' }
+MFIntlComparison >> hasNoPairOfPlurals: aCase [
+
+	<reason:
+	'CLDR names no plural category for this pair in pluralRanges. LDML then takes the one of the second number, and ICU takes other'
+	kinds: #( 'cardinalRange' 'unitRange' 'currencyRange' )>
+	^ (self textWithIntlRangesFor: aCase) = (aCase at: 'text')
 ]
 
 { #category : 'explaining' }
@@ -331,6 +441,12 @@ MFIntlComparison >> initialize [
 	reasons := (Pragma allNamed: #reason:kinds: in: self class) sorted: [ :a :b | a methodSelector <= b methodSelector ]
 ]
 
+{ #category : 'private' }
+MFIntlComparison >> intlRangeLocaleOf: aCase [
+
+	^ locales at: (self nameOfIntlRangeLocaleOf: aCase) ifAbsentPut: [ MFIntlRangeLocale of: (self localeOf: aCase) ]
+]
+
 { #category : 'explaining' }
 MFIntlComparison >> isCompactFormOfLanguage: aCase [
 	"1781 has a short form in bs, and none in bs-Cyrl. `Intl.PluralRules` knows only bs."
@@ -350,14 +466,53 @@ MFIntlComparison >> isCurrencyName: aCase [
 	^ ((aCase at: 'options') at: 'currencyDisplay' ifAbsent: [ nil ]) = 'name'
 ]
 
+{ #category : 'private' }
+MFIntlComparison >> isDateRange: aCase withHabits: symbols [
+
+	| other |
+	other := aCase copy.
+	other at: 'ours' put: (self rangeTextFor: aCase habits: symbols).
+	^ (other at: 'ours') ~= (aCase at: 'ours') and: [
+			  #( true false ) anySatisfy: [ :isLong |
+				  (self simplified: (self textWithOldZoneFor: other isLong: isLong)) = (self simplified: (aCase at: 'text')) ] ]
+]
+
 { #category : 'explaining' }
 MFIntlComparison >> isManyBeforeOne: aCase [
 	"In French and Portuguese 7E-1 is `one` because its whole part is 0, and `many` because its exponent is not from 0 to 5. CLDR has no example with a negative exponent."
 
-	<reason: 'ICU tries the plural rule of many before the one of one, and a negative exponent fits both' kinds: #( 'cardinal' 'unit' 'currency' )>
+	<reason: 'ICU tries the plural rule of many before the one of one, and a negative exponent fits both' kinds:
+	#( 'cardinal' 'unit' 'currency' )>
 	^ (#( 'fr' 'pt' ) includes: (self localeOf: aCase) id language) and: [
-		  (#( 'scientific' 'engineering' ) includes: ((aCase at: 'options') at: 'pharo:notation' ifAbsent: [ nil ])) and: [
-			  (aCase at: 'value') asNumber abs < 1 and: [ (self digitsIn: (aCase at: 'ours')) = (self digitsIn: (aCase at: 'text')) ] ] ]
+			  (#( 'scientific' 'engineering' ) includes: ((aCase at: 'options') at: 'pharo:notation' ifAbsent: [ nil ])) and: [
+					  ((self numbersOf: aCase) anySatisfy: [ :each | each abs < 1 ]) and: [
+						  (self digitsIn: (aCase at: 'ours')) = (self digitsIn: (aCase at: 'text')) ] ] ]
+]
+
+{ #category : 'explaining' }
+MFIntlComparison >> isPairOfEquals: aCase [
+	"`Intl.NumberFormat` writes `~1 dan` in Slovenian for a range from 1 to 1, and `Intl.PluralRules` answers `few`, the category of 1-1 days."
+
+	<reason:
+	'Two numbers with the same digits are written once, with the plural of one number. Intl.PluralRules answers the one of the pair in pluralRanges'
+	kinds: #( 'cardinalRange' )>
+	| texts category |
+	texts := (aCase at: 'value') collect: [ :each |
+			         | single |
+			         single := aCase copy.
+			         single
+				         at: 'kind' put: 'number';
+				         at: 'value' put: each.
+			         self textFor: single ].
+	texts first = texts last ifFalse: [ ^ false ].
+	category := aCase at: 'ours'.
+	^ ((self intlRangeLocaleOf: aCase) rangeCategoryFrom: category to: category) = (aCase at: 'text')
+]
+
+{ #category : 'testing' }
+MFIntlComparison >> isRange: aCase [
+
+	^ (aCase at: 'kind') endsWith: 'Range'
 ]
 
 { #category : 'explaining' }
@@ -397,15 +552,47 @@ MFIntlComparison >> localeOf: aCase [
 ]
 
 { #category : 'private' }
-MFIntlComparison >> momentOf: aCase [
+MFIntlComparison >> momentsOf: aCase [
+	"The one date of the case, or the two of a range."
 
-	^ (MFMoment readFrom: (aCase at: 'value')) inZone: (MFTimeZone named: ((aCase at: 'options') at: 'timeZone'))
+	| zone |
+	zone := MFTimeZone named: ((aCase at: 'options') at: 'timeZone').
+	^ (self valuesOf: aCase) collect: [ :each | (MFMoment readFrom: each) inZone: zone ]
+]
+
+{ #category : 'private' }
+MFIntlComparison >> nameOfIntlRangeLocaleOf: aCase [
+
+	^ (aCase at: 'locale') , ' with the ranges of Intl'
+]
+
+{ #category : 'private' }
+MFIntlComparison >> numbersOf: aCase [
+
+	^ (self valuesOf: aCase) collect: [ :each | (MFDecimal readFrom: each) asNumber ]
 ]
 
 { #category : 'explaining' }
 MFIntlComparison >> plainSpacesIn: aString [
 
 	^ aString copyReplaceAll: (Character codePoint: 16r202F) asString with: ' '
+]
+
+{ #category : 'comparing' }
+MFIntlComparison >> rangeTextFor: aCase [
+
+	^ self format: ('\{$v {1}\}' format: { (self functionOf: aCase named: (self singleKindOf: aCase)) }) for: aCase
+]
+
+{ #category : 'private' }
+MFIntlComparison >> rangeTextFor: aCase habits: symbols [
+	"What the case would be with some habits of ICU and V8."
+
+	| moments |
+	moments := self momentsOf: aCase.
+	^ (MFIntlDateRangeFormat locale: (self localeOf: aCase) skeleton: ((aCase at: 'options') at: 'skeleton') habits: symbols)
+		  textFrom: moments first
+		  to: moments last
 ]
 
 { #category : 'comparing' }
@@ -438,6 +625,13 @@ MFIntlComparison >> simplified: aString [
 ]
 
 { #category : 'private' }
+MFIntlComparison >> singleKindOf: aCase [
+	"The kind of a single number for a range: `unit` for `unitRange`."
+
+	^ (aCase at: 'kind') withoutSuffix: 'Range'
+]
+
+{ #category : 'private' }
 MFIntlComparison >> textFor: aCase [
 
 	| kind |
@@ -449,22 +643,51 @@ MFIntlComparison >> textFor: aCase [
 ]
 
 { #category : 'private' }
-MFIntlComparison >> textWithOldZoneFor: aCase isLong: aBoolean [
-	"My text, before 1970 with the distance from UTC in the place of the name of the zone."
+MFIntlComparison >> textWithIntlRangesFor: aCase [
 
-	| moment names |
-	((aCase at: 'value') < '1970' and: [ ((aCase at: 'options') at: 'skeleton') includes: $z ]) ifFalse: [ ^ aCase at: 'ours' ].
-	moment := self momentOf: aCase.
+	| other |
+	self intlRangeLocaleOf: aCase.
+	other := aCase copy.
+	other at: 'locale' put: (self nameOfIntlRangeLocaleOf: aCase).
+	^ self textFor: other
+]
+
+{ #category : 'private' }
+MFIntlComparison >> textWithOldZoneFor: aCase isLong: aBoolean [
+	"My text, with the distance from UTC in the place of the name of the zone for the dates before 1970."
+
+	| moments names text |
+	text := aCase at: 'ours'.
+	(((aCase at: 'options') at: 'skeleton') includes: $z) ifFalse: [ ^ text ].
 	names := MFZoneNames for: (self localeOf: aCase).
-	^ (aCase at: 'ours')
-		  copyReplaceAll: (names nameFor: moment isLong: aBoolean)
-		  with: (names offsetTextFor: moment offset isLong: aBoolean)
+	moments := self momentsOf: aCase.
+	moments withIndexDo: [ :moment :index |
+			moment year < 1970 ifTrue: [
+					| name start |
+					name := names nameFor: moment isLong: aBoolean.
+					start := index = 1
+						         ifTrue: [ text indexOfSubCollection: name ]
+						         ifFalse: [ text findLastOccurrenceOfString: name startingAt: 1 ].
+					start > 0 ifTrue: [
+						text := text copyReplaceFrom: start to: start + name size - 1 with: (names offsetTextFor: moment offset isLong: aBoolean) ] ] ].
+	^ text
 ]
 
 { #category : 'private' }
 MFIntlComparison >> untilLastDigit: aString [
 
 	^ aString first: (aString findLast: [ :each | each isDigit ])
+]
+
+{ #category : 'private' }
+MFIntlComparison >> valuesOf: aCase [
+	"The one value of the case, or the two of a range."
+
+	| value |
+	value := aCase at: 'value'.
+	^ (self isRange: aCase)
+		  ifTrue: [ value ]
+		  ifFalse: [ { value } ]
 ]
 
 { #category : 'private' }
@@ -487,6 +710,12 @@ MFIntlComparison >> writers [
 	^ {
 		  ('cardinal' -> #categoryFor:).
 		  ('ordinal' -> #categoryFor:).
+		  ('cardinalRange' -> #categoryFor:).
+		  ('numberRange' -> #rangeTextFor:).
+		  ('percentRange' -> #rangeTextFor:).
+		  ('currencyRange' -> #rangeTextFor:).
+		  ('unitRange' -> #rangeTextFor:).
+		  ('dateRange' -> #dateRangeTextFor:).
 		  ('date' -> #dateTextFor:).
 		  ('relativeTime' -> #relativeTimeTextFor:).
 		  ('list' -> #listTextFor:) } asDictionary

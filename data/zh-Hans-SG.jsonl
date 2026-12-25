@@ -1,4 +1,5 @@
 {"currencies":{"ANG":{"other":"荷兰安的列斯盾"},"CNY":{"symbol":"CN¥"},"NIO":{"other":"尼加拉瓜科多巴"},"SGD":{"symbol":"$"},"XAG":{"name":"白银","other":"白银"}}}
+{"dateRanges":{"fallback":"{0}至{1}","patterns":{"Hmv":{"H":"vHH:mm–HH:mm","m":"vHH:mm–HH:mm"},"Hv":{"H":"vHH–HH"},"MEd":{"M":"M-dE至M-dE","d":"M-dE至M-dE"},"MMMEd":{"d":"M月d日E至M月d日E"},"Md":{"M":"M-d至M-d","d":"M-d至M-d"},"d":{"d":"d日至d日"},"yM":{"M":"y年M月至y年M月"},"yMEd":{"M":"d/M/yE至d/M/yE","d":"d/M/yE至d/M/yE","y":"d/M/yE至d/M/yE"},"yMd":{"M":"d/M/y至d/M/y","d":"d/M/y至d/M/y","y":"d/M/y至d/M/y"}}}}
 {"dates":{"available":{"MEd":"M-dE","MMM":"M月","MMMMdd":"M月d日","MMdd":"MM-dd","Md":"M-d","yMEd":"y年M月d日，E","yMd":"y年M月d日"},"date":{"short":"dd/MM/yy"},"dateSkeletons":{"short":"yyMMdd"},"time":{"full":"zzzz ah:mm:ss","long":"z ah:mm:ss","medium":"ah:mm:ss","short":"ah:mm"}}}
 {"numbers":{"latn":{"currency":{"names":{"other":"{0} {1}"}}}}}
 {"relativeTimes":{"long":{"second":{"future":{"other":"{0}秒后"},"past":{"other":"{0}秒前"}}}}}

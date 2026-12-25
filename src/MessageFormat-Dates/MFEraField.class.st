@@ -39,6 +39,12 @@ MFEraField >> isNumeric [
 	^ false
 ]
 
+{ #category : 'ranges' }
+MFEraField >> rangeLength [
+
+	^ length
+]
+
 { #category : 'writing' }
 MFEraField >> textFor: aMoment in: aFormat [
 

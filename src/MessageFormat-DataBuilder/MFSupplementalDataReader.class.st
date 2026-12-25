@@ -186,6 +186,18 @@ MFSupplementalDataReader >> periods [
 	^ result
 ]
 
+{ #category : 'reading' }
+MFSupplementalDataReader >> pluralRanges [
+	"For each language the plural categories of ranges, by a key such as `one-two`."
+
+	| result |
+	result := Dictionary new.
+	((self supplemental: 'pluralRanges') at: 'plurals') keysAndValuesDo: [ :locale :ranges |
+			result at: locale put: ((ranges associations collect: [ :each |
+					  ((each key allButFirst: 'pluralRange-start-' size) copyReplaceAll: '-end-' with: '-') -> each value ]) as: Dictionary) ].
+	^ result
+]
+
 { #category : 'reading - locales' }
 MFSupplementalDataReader >> rightToLeft [
 
@@ -226,6 +238,7 @@ MFSupplementalDataReader >> sections [
 		  at: 'aliases' put: self aliases;
 		  at: 'rightToLeft' put: self rightToLeft;
 		  at: 'plurals' put: (self rulesOf: 'plurals' type: 'cardinal');
+		  at: 'pluralRanges' put: self pluralRanges;
 		  at: 'ordinals' put: (self rulesOf: 'ordinals' type: 'ordinal');
 		  at: 'digits' put: self digits;
 		  at: 'currencies' put: self currencies;

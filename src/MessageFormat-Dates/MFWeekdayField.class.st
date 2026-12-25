@@ -40,6 +40,21 @@ MFWeekdayField >> isNumeric [
 	^ symbol = $c and: [ length < 3 ]
 ]
 
+{ #category : 'ranges' }
+MFWeekdayField >> rangeLength [
+	"E, EE and EEE are the same."
+
+	^ length > 3
+		  ifTrue: [ length ]
+		  ifFalse: [ 1 ]
+]
+
+{ #category : 'ranges' }
+MFWeekdayField >> rangeSymbol [
+
+	^ $E
+]
+
 { #category : 'adapting' }
 MFWeekdayField >> requestedLength [
 	"E, EE and EEE are the same."

@@ -36,9 +36,7 @@ MFDateValue >> asDateValueIn: aContext [
 { #category : 'converting' }
 MFDateValue >> asPart [
 
-	| shown |
-	shown := self shownMoment.
-	^ self part: ((MFPart type: #datetime pieces: ((options formatFor: shown in: context locale) partsFor: shown))
+	^ self part: ((MFPart type: #datetime pieces: self shownParts)
 			   locale: context locale name;
 			   yourself)
 ]
@@ -52,6 +50,13 @@ MFDateValue >> direction [
 ]
 
 { #category : 'accessing' }
+MFDateValue >> end [
+	"The date value at the end of a range, or nil."
+
+	^ nil
+]
+
+{ #category : 'accessing' }
 MFDateValue >> moment [
 	"The date as it was given, or in the zone that a function asked for."
 
@@ -62,6 +67,21 @@ MFDateValue >> moment [
 MFDateValue >> original: anObject [
 
 	original := anObject
+]
+
+{ #category : 'converting' }
+MFDateValue >> rangeTo: aValue [
+
+	| last |
+	last := aValue asDateValueIn: context.
+	last moment hasDate = moment hasDate ifFalse: [ ^ MFBadOperand signal: 'Only one end of the range has a date' ].
+	^ (MFDateRangeValue
+		   moment: moment
+		   options: options
+		   settings: settings
+		   context: context)
+		  end: last;
+		  yourself
 ]
 
 { #category : 'initialization' }
@@ -85,6 +105,15 @@ MFDateValue >> shownMoment [
 
 	((settings includesKey: 'timeZone') or: [ context timeZone isNil ]) ifTrue: [ ^ moment ].
 	^ moment inZone: context timeZone
+]
+
+{ #category : 'converting' }
+MFDateValue >> shownParts [
+	"Associations of a kind, such as #month, and a text."
+
+	| shown |
+	shown := self shownMoment.
+	^ (options formatFor: shown in: context locale) partsFor: shown
 ]
 
 { #category : 'accessing' }

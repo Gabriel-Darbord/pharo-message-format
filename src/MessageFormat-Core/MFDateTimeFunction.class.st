@@ -95,6 +95,21 @@ MFDateTimeFunction >> newOptions [
 		  yourself
 ]
 
+{ #category : 'resolving' }
+MFDateTimeFunction >> rangeFrom: aDateValue of: operand for: aCall [
+	"The end of a range comes from the option `pharo:to`, or from an operand that is a range. Without an end the date stands alone."
+
+	| end |
+	end := aCall options
+		       at: 'pharo:to'
+		       ifAbsent: [ ^ operand end ifNil: [ aDateValue ] ifNotNil: [ :last | aDateValue rangeTo: last ] ].
+	^ [ aDateValue rangeTo: end ]
+		  on: MFBadOperand
+		  do: [ :error |
+				  aCall badOption: 'pharo:to' reason: error reason.
+				  aDateValue ]
+]
+
 { #category : 'private' }
 MFDateTimeFunction >> readHoursInto: settings from: aCall [
 
@@ -118,7 +133,7 @@ MFDateTimeFunction >> readOptions: options from: aCall [
 { #category : 'resolving' }
 MFDateTimeFunction >> resolve: aCall [
 
-	| operand options settings moment |
+	| operand options settings moment value |
 	operand := aCall operand ifNil: [ ^ MFBadOperand signal: 'The function needs a date or a time' ].
 	operand := operand asDateValueIn: aCall context.
 	(self acceptsMoment: operand moment) ifFalse: [ ^ MFBadOperand signal: 'A time alone has no date' ].
@@ -128,13 +143,14 @@ MFDateTimeFunction >> resolve: aCall [
 	self readHoursInto: settings from: aCall.
 	self checkCalendar: aCall.
 	moment := self momentOf: operand settings: settings for: aCall.
-	^ (self
-		   valueOf: moment
-		   options: options
-		   settings: settings
-		   in: aCall context)
-		  original: operand unwrap;
-		  yourself
+	value := (self
+		          valueOf: moment
+		          options: options
+		          settings: settings
+		          in: aCall context)
+		         original: operand unwrap;
+		         yourself.
+	^ self rangeFrom: value of: operand for: aCall
 ]
 
 { #category : 'accessing' }

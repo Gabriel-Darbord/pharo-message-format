@@ -135,6 +135,13 @@ MFValue >> part: aPart [
 		  yourself
 ]
 
+{ #category : 'converting' }
+MFValue >> rangeTo: aValue [
+	"The range that starts with me."
+
+	^ MFBadOperand signal: 'Only numbers, dates and times can be a range'
+]
+
 { #category : 'initialization' }
 MFValue >> setDirection: aSymbol isIsolated: aBoolean [
 

@@ -39,6 +39,20 @@ MFMonthField >> isNumeric [
 	^ length < 3
 ]
 
+{ #category : 'ranges' }
+MFMonthField >> rangeLength [
+
+	^ self isNumeric
+		  ifTrue: [ 1 ]
+		  ifFalse: [ length ]
+]
+
+{ #category : 'ranges' }
+MFMonthField >> rangeSymbol [
+
+	^ $M
+]
+
 { #category : 'comparing' }
 MFMonthField >> shortNameLength [
 

@@ -34,6 +34,18 @@ MFYearField class >> symbols [
 	^ 'yY'
 ]
 
+{ #category : 'ranges' }
+MFYearField >> rangeLength [
+
+	^ length
+]
+
+{ #category : 'ranges' }
+MFYearField >> rangeSymbol [
+
+	^ $y
+]
+
 { #category : 'adapting' }
 MFYearField >> symbolFor: aField hourSymbol: aCharacter [
 

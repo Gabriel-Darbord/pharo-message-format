@@ -1,13 +1,15 @@
 // Write random cases with what Intl answers, one JSON object on each line.
 //
-//   node checks/intl-cases.mjs LOCALES-FILE [COUNT] [SEED] > cases.jsonl
+//   node checks/intl-cases.mjs LOCALES-FILE [COUNT] [SEED] [KINDS] > cases.jsonl
 //
-// LOCALES-FILE has the name of one locale on each line. The class MFIntlComparison
-// of the package MessageFormat-Conformance reads the cases and compares.
+// LOCALES-FILE has the name of one locale on each line. KINDS are names of `makers`
+// below, with commas between them. The class MFIntlComparison of the package
+// MessageFormat-Conformance reads the cases and compares.
 import { readFileSync } from 'node:fs'
 import { randomFrom } from './random.mjs'
 
-const [, , localesFile, count = '120000', seed = '1'] = process.argv
+const defaultKinds = 'cardinal,ordinal,number,number,number,percent,currency,currency,unit,date,date,date'
+const [, , localesFile, count = '120000', seed = '1', kindNames = defaultKinds] = process.argv
 const { random, below, pick, chance } = randomFrom(seed)
 
 // Intl.PluralRules knows only languages, and has the same rules for all regions but pt-PT.
@@ -151,7 +153,26 @@ const makers = {
     }
     const value = new Date(Math.floor(-2208988800 + random() * (4102444800 + 2208988800)) * 1000).toISOString().replace('.000', '')
     return { value, options: { skeleton, timeZone: options.timeZone }, text: new Intl.DateTimeFormat(locale, options).format(new Date(value)) }
+  },
+  relativeTime(locale) {
+    const options = { unit: pick(relativeUnits), style: pick(widths) }
+    if (chance(0.6)) options.numeric = pick(['auto', 'auto', 'always'])
+    if (chance(0.1)) options['pharo:numberingSystem'] = pick(systems)
+    // Words such as "yesterday" are for small whole numbers only.
+    const value = chance(0.5) ? pick(['-3', '-2', '-1', '-0', '0', '1', '2', '3']) : shortDecimal()
+    const { unit, ...intl } = forIntl(options)
+    return { value, options, text: new Intl.RelativeTimeFormat(locale, intl).format(Number(value), unit) }
   }
+}
+
+const widths = ['long', 'short', 'narrow']
+const relativeUnits = ['year', 'quarter', 'month', 'week', 'day', 'hour', 'minute', 'second']
+
+// A number that a double holds with all its digits.
+function shortDecimal() {
+  let value = decimal()
+  while (value.replace(/\D/g, '').length > 15) value = decimal()
+  return value
 }
 
 function number(locale, options, intl) {
@@ -162,15 +183,13 @@ function number(locale, options, intl) {
 function plural(locale, type) {
   const options = digitOptions()
   // select() takes a double: longer numbers would be other numbers.
-  let value = decimal()
-  while (value.replace(/\D/g, '').length > 15) value = decimal()
-  value = String(Number(value))
+  const value = String(Number(shortDecimal()))
   if (chance(0.25)) options['pharo:notation'] = pick(['compact', 'scientific', 'engineering'])
   const text = new Intl.PluralRules(locale, { type, ...forIntl(options) }).select(Number(value))
   return { value, options: type === 'ordinal' ? { select: 'ordinal', ...options } : options, text }
 }
 
-const kinds = ['cardinal', 'ordinal', 'number', 'number', 'number', 'percent', 'currency', 'currency', 'unit', 'date', 'date', 'date']
+const kinds = kindNames.split(',')
 const total = Number(count)
 let done = 0
 let broken = 0

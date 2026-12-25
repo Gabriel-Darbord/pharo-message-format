@@ -217,13 +217,16 @@ MFIntlComparison >> hasOtherNameOrder: aCase [
 
 { #category : 'explaining' }
 MFIntlComparison >> hasOwnSigns: aCase [
-	"The XML of CLDR has them, for digits that the language does not use. The JSON of CLDR leaves them out. In Persian digits the root writes 4×10^2, and a language can write 4E2."
+	"The XML of CLDR has them, for digits that the language does not use. The JSON of CLDR leaves them out. The root writes the power of ten in Persian digits, and a language can write E."
 
-	<reason: 'The JSON of CLDR lacks the signs and patterns of a language for digits it does not use' kinds: #( 'number' 'percent' 'currency' 'unit' )>
-	| system |
+	<reason: 'The JSON of CLDR lacks the signs and patterns of a language for digits it does not use' kinds:
+	#( 'number' 'percent' 'currency' 'unit' 'relativeTime' )>
+	| system power |
 	system := (aCase at: 'options') at: 'pharo:numberingSystem' ifAbsent: [ ^ false ].
+	power := String with: (Character codePoint: 16r6F1) with: (Character codePoint: 16r6F0) with: $^.
 	^ ((self languagesWithSignsFor: system) includes: (self localeOf: aCase) id language) and: [
-		  (self digitsIn: ((aCase at: 'ours') copyReplaceAll: '۱۰^' with: '')) = (self digitsIn: ((aCase at: 'text') copyReplaceAll: '۱۰^' with: '')) ]
+			  (self digitsIn: ((aCase at: 'ours') copyReplaceAll: power with: ''))
+			  = (self digitsIn: ((aCase at: 'text') copyReplaceAll: power with: '')) ]
 ]
 
 { #category : 'explaining' }
@@ -262,7 +265,8 @@ MFIntlComparison >> hasPluralBeforeRounding: aCase [
 MFIntlComparison >> hasRulesOfLanguage: aCase [
 	"The parent of pt-AO is pt-PT and the one of hi-Latn is en-IN. Only the words can be different then."
 
-	<reason: 'ICU searches plural rules by cutting the name, not by the parents of CLDR' kinds: #( 'cardinal' 'ordinal' 'unit' 'currency' 'number' )>
+	<reason: 'ICU searches plural rules by cutting the name, not by the parents of CLDR' kinds:
+	#( 'cardinal' 'ordinal' 'unit' 'currency' 'number' 'relativeTime' )>
 	| locale |
 	locale := self localeOf: aCase.
 	(locale parentNames anySatisfy: [ :each |
@@ -287,6 +291,21 @@ MFIntlComparison >> hasSymbolBesideName: aCase [
 	^ (self isCurrencyName: aCase) and: [
 		  (currency includesKey: 'pattern') and: [
 			  ((aCase at: 'text') copyReplaceAll: (currency at: 'symbol' ifAbsent: [ '' ]) with: '') = (aCase at: 'ours') ] ]
+]
+
+{ #category : 'explaining' }
+MFIntlComparison >> hasWordForFraction: aCase [
+	"0.001 seconds are `now` in ICU, and `in 0.001 seconds` here and in the rules of ECMAScript."
+
+	<reason: 'ICU rounds a relative time to two digits before it looks for a word' kinds: #( 'relativeTime' )>
+	| number whole |
+	number := (MFDecimal readFrom: (aCase at: 'value')) asNumber.
+	(((aCase at: 'options') at: 'numeric' ifAbsent: [ nil ]) = 'auto' and: [ (number - number rounded) abs <= (1 / 200) ]) ifFalse: [
+		^ false ].
+	whole := aCase copy
+		         at: 'value' put: number rounded printString;
+		         yourself.
+	^ (self textFor: whole) = (aCase at: 'text')
 ]
 
 { #category : 'initialization' }
@@ -366,6 +385,21 @@ MFIntlComparison >> plainSpacesIn: aString [
 	^ aString copyReplaceAll: (Character codePoint: 16r202F) asString with: ' '
 ]
 
+{ #category : 'comparing' }
+MFIntlComparison >> relativeTimeTextFor: aCase [
+
+	| format options |
+	options := aCase at: 'options'.
+	format := (MFRelativeTimeFormat locale: (self localeOf: aCase))
+		          width: (options at: 'style');
+		          numeric: (options at: 'numeric' ifAbsent: [ #always ]) asSymbol;
+		          yourself.
+	options at: 'pharo:numberingSystem' ifPresent: [ :system | format numberingSystem: system ].
+	^ String streamContents: [ :stream |
+			  (format partsFor: (MFDecimal readFrom: (aCase at: 'value')) unit: (options at: 'unit')) do: [ :each |
+				  stream nextPutAll: each value ] ]
+]
+
 { #category : 'private' }
 MFIntlComparison >> simplified: aString [
 	"Plain spaces, and no zero before another digit at the start of a number."
@@ -385,10 +419,10 @@ MFIntlComparison >> textFor: aCase [
 
 	| kind |
 	kind := aCase at: 'kind'.
-	kind = 'date' ifTrue: [ ^ self dateTextFor: aCase ].
-	^ (#( 'cardinal' 'ordinal' ) includes: kind)
-		  ifTrue: [ self categoryFor: aCase ]
-		  ifFalse: [ self format: '{$v ' , (self functionOf: aCase named: kind) , '}' for: aCase ]
+	^ self writers
+		  at: kind
+		  ifPresent: [ :selector | self perform: selector with: aCase ]
+		  ifAbsent: [ self format: ('\{$v {1}\}' format: { (self functionOf: aCase named: kind) }) for: aCase ]
 ]
 
 { #category : 'private' }
@@ -421,4 +455,15 @@ MFIntlComparison >> withoutWords: aString [
 	"The digits and signs, without the letters and the spaces beside them."
 
 	^ aString reject: [ :each | each isLetter or: [ each isSeparator or: [ each = Character nbsp ] ] ]
+]
+
+{ #category : 'private' }
+MFIntlComparison >> writers [
+	"What writes the kinds of cases that are more than a function with options. All others have the name of their function."
+
+	^ {
+		  ('cardinal' -> #categoryFor:).
+		  ('ordinal' -> #categoryFor:).
+		  ('date' -> #dateTextFor:).
+		  ('relativeTime' -> #relativeTimeTextFor:) } asDictionary
 ]

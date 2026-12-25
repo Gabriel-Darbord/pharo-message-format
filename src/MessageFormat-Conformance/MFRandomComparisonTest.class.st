@@ -8,6 +8,29 @@ Class {
 	#package : 'MessageFormat-Conformance'
 }
 
+{ #category : 'private' }
+MFRandomComparisonTest >> comparisonOf: cases [
+	"Each case has a kind, a language, a value, options and the text that Node is said to write."
+
+	| comparison |
+	comparison := MFIntlComparison new
+		              data: MFAllLanguages current data;
+		              yourself.
+	cases do: [ :each |
+			comparison compare: (Dictionary newFromPairs: {
+						 'kind'.
+						 each first.
+						 'locale'.
+						 each second.
+						 'value'.
+						 each third.
+						 'options'.
+						 (Dictionary newFromPairs: each fourth).
+						 'text'.
+						 each fifth }) ].
+	^ comparison
+]
+
 { #category : 'tests' }
 MFRandomComparisonTest >> testIntlDifferences [
 	"The second case has a wrong text, and the third one the plain space that Node writes."
@@ -51,6 +74,40 @@ MFRandomComparisonTest >> testIntlReasons [
 		{ 'number'. 'en'. '1234.5'. #( 'pharo:numberingSystem' 'arab' ). '١,٢٣٤.٥' } } do: [ :each |
 		comparison compare: (caseOf valueWithArguments: each) ].
 	self assert: comparison differences size equals: 3
+]
+
+{ #category : 'tests' }
+MFRandomComparisonTest >> testIntlRelativeTimes [
+	"A right text, a wrong plural form, and a word for a number that is nearly whole."
+
+	| comparison |
+	comparison := self comparisonOf: {
+			              {
+				              'relativeTime'.
+				              'en'.
+				              '-3'.
+				              #( 'unit' 'day' 'style' 'long' ).
+				              '3 days ago' }.
+			              {
+				              'relativeTime'.
+				              'en'.
+				              '-3'.
+				              #( 'unit' 'day' 'style' 'long' ).
+				              '3 day ago' }.
+			              {
+				              'relativeTime'.
+				              'en'.
+				              '0.998'.
+				              #( 'unit' 'day' 'style' 'long' 'numeric' 'auto' ).
+				              'tomorrow' }.
+			              {
+				              'relativeTime'.
+				              'en'.
+				              '0.9'.
+				              #( 'unit' 'day' 'style' 'long' 'numeric' 'auto' ).
+				              'tomorrow' } }.
+	self assert: (comparison differences collect: [ :each | each at: 'text' ] as: Array) equals: #( '3 day ago' 'tomorrow' ).
+	self assert: comparison explained size equals: 1
 ]
 
 { #category : 'tests' }

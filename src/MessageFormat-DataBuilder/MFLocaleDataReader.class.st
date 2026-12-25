@@ -222,6 +222,35 @@ MFLocaleDataReader >> read: aFileName in: aPackageName [
 	^ (source / aPackageName / 'main' / name / aFileName readStreamDo: [ :stream | STONJSON fromStream: stream ]) at: 'main' at: name
 ]
 
+{ #category : 'reading - relative times' }
+MFLocaleDataReader >> relativeForms: aDictionary [
+	"`-1`, `0` and `1` are the words, such as yesterday. `past` and `future` have the patterns by plural category."
+
+	| result |
+	result := Dictionary new.
+	aDictionary keysAndValuesDo: [ :key :value |
+			(key beginsWith: 'relative-type-') ifTrue: [ result at: (key allButFirst: 'relative-type-' size) put: value ].
+			(key beginsWith: 'relativeTime-type-') ifTrue: [
+				result at: (key allButFirst: 'relativeTime-type-' size) put: (self pluralForms: 'relativeTimePattern-count-' of: value) ] ].
+	^ result
+]
+
+{ #category : 'reading - relative times' }
+MFLocaleDataReader >> relativeTimes [
+	"By width and unit. The files also have days of the week, such as last Monday, which no function asks for."
+
+	| fields result |
+	fields := (self read: 'dateFields.json' in: 'cldr-dates-full') at: 'dates' at: 'fields'.
+	result := Dictionary new.
+	#( #( 'long' '' ) #( 'short' '-short' ) #( 'narrow' '-narrow' ) ) do: [ :width |
+			| own |
+			own := Dictionary new.
+			#( 'year' 'quarter' 'month' 'week' 'day' 'hour' 'minute' 'second' ) do: [ :unit |
+				own at: unit put: (self relativeForms: (fields at: unit , width second)) ].
+			result at: width first put: own ].
+	^ result
+]
+
 { #category : 'accessing' }
 MFLocaleDataReader >> rootSystems: aDictionary [
 	"The numbering systems of the root, for a locale whose files do not have them."
@@ -238,6 +267,7 @@ MFLocaleDataReader >> sections [
 		  at: 'dates' put: self dates;
 		  at: 'zones' put: self zones;
 		  at: 'units' put: self units;
+		  at: 'relativeTimes' put: self relativeTimes;
 		  yourself
 ]
 

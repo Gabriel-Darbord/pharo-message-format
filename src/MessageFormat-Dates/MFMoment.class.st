@@ -163,6 +163,12 @@ MFMoment >> asDateOrTime [
 	^ clock - (offset ifNil: [ 0 ]) seconds offset: (offset ifNil: [ 0 ]) seconds
 ]
 
+{ #category : 'converting' }
+MFMoment >> asMessageMoment [
+
+	^ self
+]
+
 { #category : 'accessing' }
 MFMoment >> day [
 
@@ -234,6 +240,13 @@ MFMoment >> isDaylight [
 MFMoment >> isFloating [
 
 	^ zone isNil
+]
+
+{ #category : 'accessing' }
+MFMoment >> julianDay [
+	"The number of the day that my clock shows, counted without years and months. Two dates are as many days apart as their numbers."
+
+	^ clock asDate julianDayNumber
 ]
 
 { #category : 'accessing' }

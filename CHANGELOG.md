@@ -10,3 +10,4 @@
 - Marks of the writing direction around values.
 - Catalogs of messages in files, with a check of the translations.
 - Panes of the inspector for a message, for catalogs and for the place of an error.
+- Relative times such as `yesterday` and `in 3 hours`, in three widths, and the choice of their unit from two dates.

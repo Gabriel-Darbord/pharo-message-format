@@ -6,6 +6,13 @@ I am a number with a unit of CLDR, such as `kilometer` or `liter-per-hour`. Give
 	format: { 'way' -> (MFMeasure number: 3 unit: 'kilometer') } asDictionary
 "">>> '3 kilometers to go'""
 ```
+
+I can also be converted:
+
+```
+((MFMeasure number: 1 unit: 'mile') asUnit: 'meter') number
+"""">>> (201168/125)""""
+```
 "
 Class {
 	#name : 'MFMeasure',
@@ -35,6 +42,17 @@ MFMeasure >> asMessageValueIn: aContext [
 		  settings: (Dictionary with: 'unit' -> unit)
 		  function: (MFFunctionRegistry standard at: 'unit')
 		  context: aContext
+]
+
+{ #category : 'converting' }
+MFMeasure >> asUnit: aString [
+	"The same amount in another unit. The number is exact: an integer or a fraction."
+
+	| table |
+	table := MFUnitTable current.
+	^ self class
+		  number: ((table unitNamed: unit) convert: (MFDecimal from: number) asNumber to: (table unitNamed: aString))
+		  unit: aString
 ]
 
 { #category : 'accessing' }

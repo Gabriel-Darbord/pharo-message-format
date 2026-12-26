@@ -202,7 +202,7 @@ MFSupplementalDataReader >> monthsOfUmmAlQura [
 	"The lengths of the months of the Umm al-Qura calendar, which CLDR does not have. They come from the source of ICU, which the script fetches at a pinned version. There is a number for each year, and the first day is a Julian day number. The highest of 12 bits is the first month, and says that this month has 30 days."
 
 	| text textAfter |
-	text := source / 'islamcal.cpp' readStreamEncoded: 'utf8' do: [ :stream | stream upToEnd ].
+	text := self textOf: 'islamcal.cpp'.
 	textAfter := [ :prefix | text copyFrom: (text findString: prefix) + prefix size to: text size ].
 	^ Dictionary new
 		  at: 'firstYear' put: (textAfter value: 'UMALQURA_YEAR_START = ') asInteger;
@@ -298,6 +298,8 @@ MFSupplementalDataReader >> rulesOf: aFileName type: aType [
 { #category : 'reading' }
 MFSupplementalDataReader >> sections [
 
+	| units |
+	units := self unitsReader.
 	^ Dictionary new
 		  at: 'version' put: self version;
 		  at: 'locales' put: names asArray;
@@ -320,6 +322,9 @@ MFSupplementalDataReader >> sections [
 		  at: 'calendars' put: self calendars;
 		  at: 'japaneseEras' put: self eras;
 		  at: 'ummAlQura' put: self monthsOfUmmAlQura;
+		  at: 'unitConversions' put: units conversions;
+		  at: 'unitPreferences' put: units preferences;
+		  at: 'unitUsageAliases' put: units usageAliases;
 		  yourself
 ]
 
@@ -333,6 +338,12 @@ MFSupplementalDataReader >> source: aFileReference [
 MFSupplementalDataReader >> supplemental: aString [
 
 	^ (self json: source / 'cldr-core' / 'supplemental' / (aString , '.json')) at: 'supplemental'
+]
+
+{ #category : 'private' }
+MFSupplementalDataReader >> textOf: aFileName [
+
+	^ source / aFileName readStreamEncoded: 'utf8' do: [ :stream | stream upToEnd ]
 ]
 
 { #category : 'accessing' }
@@ -355,6 +366,16 @@ MFSupplementalDataReader >> unicodeVersion [
 	| line |
 	line := (unicode / 'CompositionExclusions.txt') contents lines first.
 	^ (line copyAfter: $-) copyUpToLast: $.
+]
+
+{ #category : 'reading' }
+MFSupplementalDataReader >> unitsReader [
+
+	^ MFUnitsReader new
+		  source: (self textOf: 'units.xml');
+		  rootSource: (self textOf: 'root.xml');
+		  scaleSource: (self textOf: 'units_converter.cpp');
+		  yourself
 ]
 
 { #category : 'reading' }

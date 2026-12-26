@@ -6,7 +6,12 @@ I write a number with a unit of CLDR, such as `kilometer`, `degree`, or `liter-p
 """">>> '3 kilometers'""""
 ```
 
-I do not convert between units.
+With a usage I convert the number to the unit that people in the region of the reader have for it:
+
+```
+(MFUnitFormat locale: 'en-GB') unit: 'kilogram'; usage: 'person'; format: 80
+"""">>> '12 st, 8.4 lb'""""
+```
 "
 Class {
 	#name : 'MFUnitFormat',
@@ -14,18 +19,66 @@ Class {
 	#instVars : [
 		'unit',
 		'display',
-		'wrappers'
+		'wrappers',
+		'usage',
+		'step',
+		'isFitted',
+		'table'
 	],
 	#category : 'MessageFormat-Numbers-Formatting',
 	#package : 'MessageFormat-Numbers',
 	#tag : 'Formatting'
 }
 
+{ #category : 'private' }
+MFUnitFormat >> basicPrecision [
+
+	(isFitted and: [ self hasLimits not ]) ifFalse: [ ^ super basicPrecision ].
+	^ step ifNil: [ MFPrecision compact ] ifNotNil: [ :size |
+			  (MFPrecision fraction: 0 to: 0)
+				  increment: size;
+				  yourself ]
+]
+
+{ #category : 'accessing' }
+MFUnitFormat >> display [
+
+	^ display
+]
+
 { #category : 'settings' }
 MFUnitFormat >> display: aString [
 
 	display := aString.
 	self forgetPattern
+]
+
+{ #category : 'private' }
+MFUnitFormat >> fittedFormat [
+
+	^ MFUnitUsageFormat new
+		  format: self usage: usage;
+		  yourself
+]
+
+{ #category : 'private' }
+MFUnitFormat >> forUnit: aString step: anIntegerOrNil [
+	"Me for an amount that was converted, with all other settings."
+
+	^ self copy
+		  usage: nil;
+		  unit: aString;
+		  step: anIntegerOrNil;
+		  yourself
+]
+
+{ #category : 'private' }
+MFUnitFormat >> forWholeUnit: aString [
+	"Me for an amount that is an integer, with a smaller unit after it."
+
+	^ (self forUnit: aString step: 1)
+		  withoutLimits;
+		  yourself
 ]
 
 { #category : 'private' }
@@ -41,6 +94,12 @@ MFUnitFormat >> form: aCategory of: aDictionary [
 	^ aDictionary at: aCategory ifAbsent: [ aDictionary at: 'other' ]
 ]
 
+{ #category : 'formatting' }
+MFUnitFormat >> formatDecimal: aDecimal [
+
+	^ usage ifNil: [ super formatDecimal: aDecimal ] ifNotNil: [ self fittedFormat formatDecimal: aDecimal ]
+]
+
 { #category : 'private' }
 MFUnitFormat >> formsOf: aUnit [
 	"The names by plural category, or nil when the unit has none."
@@ -51,18 +110,32 @@ MFUnitFormat >> formsOf: aUnit [
 	^ forms
 ]
 
+{ #category : 'private' }
+MFUnitFormat >> hasLimits [
+	"Whether the program said how many digits it wants."
+
+	^ {
+		  minimumFraction.
+		  maximumFraction.
+		  minimumSignificant.
+		  maximumSignificant.
+		  roundingIncrement } anySatisfy: [ :each | each isNotNil ]
+]
+
 { #category : 'initialization' }
 MFUnitFormat >> initialize [
 
 	super initialize.
 	display := 'short'.
+	isFitted := false.
 	wrappers := Dictionary new
 ]
 
 { #category : 'testing' }
 MFUnitFormat >> isKnown [
-	"Whether the language or its parents have a name for the unit."
+	"Whether the language or its parents have a name for the unit, or for the ones that fit the usage."
 
+	usage ifNotNil: [ ^ self fittedFormat isKnown ].
 	^ (self formsOf: unit) isNotNil or: [ self perParts isNotNil ]
 ]
 
@@ -82,6 +155,14 @@ MFUnitFormat >> makeWrapperFor: aCategory [
 		  with: top
 ]
 
+{ #category : 'formatting' }
+MFUnitFormat >> partsFrom: aDecimal to: anotherDecimal [
+
+	^ usage
+		  ifNil: [ super partsFrom: aDecimal to: anotherDecimal ]
+		  ifNotNil: [ self fittedFormat partsFrom: aDecimal to: anotherDecimal ]
+]
+
 { #category : 'private' }
 MFUnitFormat >> perParts [
 	"The forms of both units of `a-per-b`, or nil."
@@ -96,15 +177,39 @@ MFUnitFormat >> perParts [
 		  bottom }
 ]
 
+{ #category : 'settings' }
+MFUnitFormat >> step: anIntegerOrNil [
+	"I write an amount that was converted. Without limits from the program I round it to a multiple of the step. Without a step it is rounded to an integer, or to two digits when the integer has one."
+
+	isFitted := true.
+	step := anIntegerOrNil.
+	precision := nil
+]
+
+{ #category : 'private' }
+MFUnitFormat >> table [
+
+	^ table ifNil: [ table := MFUnitTable on: locale data ]
+]
+
 { #category : 'private' }
 MFUnitFormat >> textAt: aName [
 	"A wider form takes the place of one that is missing."
 
 	| section |
 	section := locale sectionAt: 'units'.
-	(#( 'narrow' 'short' 'long' ) copyFrom: (#( 'narrow' 'short' 'long' ) indexOf: display) to: 3) do: [ :width |
-		(section at: width ifAbsent: [ Dictionary new ]) at: aName ifPresent: [ :found | ^ found ] ].
+	{
+		aName.
+		(self table writtenNameFor: aName) } do: [ :name |
+			(#( 'narrow' 'short' 'long' ) copyFrom: (#( 'narrow' 'short' 'long' ) indexOf: display) to: 3) do: [ :width |
+				(section at: width ifAbsent: [ Dictionary new ]) at: name ifPresent: [ :found | ^ found ] ] ].
 	^ nil
+]
+
+{ #category : 'accessing' }
+MFUnitFormat >> unit [
+
+	^ unit
 ]
 
 { #category : 'settings' }
@@ -113,6 +218,20 @@ MFUnitFormat >> unit: aString [
 
 	unit := aString.
 	self forgetPattern
+]
+
+{ #category : 'settings' }
+MFUnitFormat >> usage: aStringOrNil [
+	"What the amount is for, such as `road` or `person-height`. A usage that CLDR does not have counts as `default`."
+
+	usage := aStringOrNil
+]
+
+{ #category : 'private' }
+MFUnitFormat >> withoutLimits [
+
+	minimumFraction := maximumFraction := minimumSignificant := maximumSignificant := roundingIncrement := nil.
+	roundingPriority := #auto
 ]
 
 { #category : 'private' }

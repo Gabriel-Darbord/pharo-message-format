@@ -66,6 +66,13 @@ MFNumberFunction >> checkSelection: aCall settings: settings [
 ]
 
 { #category : 'private' }
+MFNumberFunction >> checkSettings: settings for: aCall [
+	"Report and remove what does not go together. My subclasses have more to check."
+
+	self checkLimits: settings for: aCall
+]
+
+{ #category : 'private' }
 MFNumberFunction >> comparableNumberFor: aDecimal [
 	"The number that the keys of variants are compared with."
 
@@ -199,7 +206,7 @@ MFNumberFunction >> resolve: aCall [
 				value: value2
 				into: settings
 				for: aCall ].
-	self checkLimits: settings for: aCall.
+	self checkSettings: settings for: aCall.
 	end := (self endFrom: operand settings: settings call: aCall) ifNotNil: [ :last |
 		       MFNumberValue number: (self numberFrom: last settings: settings copy call: aCall) ].
 	value := self

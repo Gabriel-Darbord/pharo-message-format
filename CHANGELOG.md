@@ -17,3 +17,5 @@
 - Dates in 14 other calendars, such as the Japanese, the Hebrew, the Persian, the Islamic and the Chinese one, converted
   in both directions. The names are loaded with `MFLocaleData current loadCalendar: 'hebrew'`. In a message the option
   `calendar` chooses one.
+- Amounts converted to the unit that fits the reader, such as miles or kilometers for a road, and feet and inches for the
+  height of a person. The conversions are exact. In a message the option `usage` asks for it.

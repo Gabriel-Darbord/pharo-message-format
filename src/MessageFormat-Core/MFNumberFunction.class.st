@@ -173,7 +173,9 @@ MFNumberFunction >> read: aName value: aValue into: settings for: aCall [
 	"Keep the value of an option when it is one of the allowed ones."
 
 	| allowed text |
-	aName = 'pharo:numberingSystem' ifTrue: [ ^ self readNumberingSystem: aValue into: settings for: aCall ].
+	aName = 'pharo:numberingSystem' ifTrue: [
+			(aCall numberingSystemIfAbsent: [ nil ]) ifNotNil: [ :system | settings at: aName put: system ].
+			^ self ].
 	allowed := allowedValues at: aName ifAbsent: [ ^ self ].
 	(aName = 'select' and: [ (aCall isLiteral: aName) not ]) ifTrue: [ ^ self ].
 	text := aValue optionText.
@@ -181,16 +183,6 @@ MFNumberFunction >> read: aName value: aValue into: settings for: aCall [
 		detect: [ :each | each asString = text ]
 		ifFound: [ :value | settings at: aName put: value ]
 		ifNone: [ aCall badOption: aName reason: ('`{1}` is not allowed' format: { text }) ]
-]
-
-{ #category : 'private' }
-MFNumberFunction >> readNumberingSystem: aValue into: settings for: aCall [
-
-	| system |
-	system := aValue optionText.
-	(aCall locale data digitsOf: system)
-		ifNil: [ aCall badOption: 'pharo:numberingSystem' reason: ('`{1}` is not known' format: { system }) ]
-		ifNotNil: [ settings at: 'pharo:numberingSystem' put: system ]
 ]
 
 { #category : 'resolving' }

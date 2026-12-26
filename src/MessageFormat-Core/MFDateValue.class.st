@@ -3,12 +3,11 @@ I am a date, a time, or both, with the way to write it. The next function takes 
 "
 Class {
 	#name : 'MFDateValue',
-	#superclass : 'MFValue',
+	#superclass : 'MFLocalizedValue',
 	#instVars : [
 		'moment',
 		'options',
 		'settings',
-		'context',
 		'original'
 	],
 	#category : 'MessageFormat-Core-Values',
@@ -36,17 +35,7 @@ MFDateValue >> asDateValueIn: aContext [
 { #category : 'converting' }
 MFDateValue >> asPart [
 
-	^ self part: ((MFPart type: #datetime pieces: self shownParts)
-			   locale: context locale name;
-			   yourself)
-]
-
-{ #category : 'accessing' }
-MFDateValue >> direction [
-
-	^ isIsolated
-		  ifTrue: [ direction ]
-		  ifFalse: [ direction ifNil: [ context localeDirection ] ]
+	^ self partOf: #datetime with: self shownParts
 ]
 
 { #category : 'accessing' }

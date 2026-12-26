@@ -63,6 +63,13 @@ MFValue >> direction [
 	^ direction
 ]
 
+{ #category : 'converting' }
+MFValue >> elementsIn: aContext [
+	"The values that a function for lists works with."
+
+	^ MFBadOperand signal: 'This value is no list'
+]
+
 { #category : 'accessing' }
 MFValue >> id [
 	"The option `u:id`, or nil."

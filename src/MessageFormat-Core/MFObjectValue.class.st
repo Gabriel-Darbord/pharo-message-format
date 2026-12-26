@@ -26,6 +26,12 @@ MFObjectValue >> asPart [
 	^ MFBadOperand signal: 'A message cannot write this object: it is no text, number or date'
 ]
 
+{ #category : 'converting' }
+MFObjectValue >> elementsIn: aContext [
+
+	^ object asMessageElements collect: [ :each | each asMessageValueIn: aContext ]
+]
+
 { #category : 'initialization' }
 MFObjectValue >> setObject: anObject [
 

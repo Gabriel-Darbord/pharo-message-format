@@ -5,12 +5,11 @@ A key of a variant such as `1` or `0.5` is compared with the exact value, writte
 "
 Class {
 	#name : 'MFNumberValue',
-	#superclass : 'MFValue',
+	#superclass : 'MFLocalizedValue',
 	#instVars : [
 		'number',
 		'settings',
 		'function',
-		'context',
 		'formatted',
 		'original'
 	],
@@ -45,9 +44,7 @@ MFNumberValue >> asNumberValue [
 { #category : 'converting' }
 MFNumberValue >> asPart [
 
-	^ self part: ((MFPart type: #number pieces: self formatted parts)
-			   locale: context locale name;
-			   yourself)
+	^ self partOf: #number with: self formatted parts
 ]
 
 { #category : 'selecting' }
@@ -59,15 +56,6 @@ MFNumberValue >> category [
 	^ self isOrdinal
 		  ifTrue: [ self numberFormat ordinalCategoryOf: digits ]
 		  ifFalse: [ self numberFormat categoryOf: digits ]
-]
-
-{ #category : 'accessing' }
-MFNumberValue >> direction [
-	"The digits stand as the language writes them."
-
-	^ isIsolated
-		  ifTrue: [ direction ]
-		  ifFalse: [ direction ifNil: [ context localeDirection ] ]
 ]
 
 { #category : 'accessing' }

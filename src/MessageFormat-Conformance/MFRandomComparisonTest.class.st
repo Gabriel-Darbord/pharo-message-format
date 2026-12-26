@@ -203,19 +203,60 @@ MFRandomComparisonTest >> testIntlReasons [
 		              data: MFAllLanguages current data;
 		              yourself.
 	caseOf := [ :kind :locale :value :options :text |
-	          Dictionary newFromPairs: { 'kind'. kind. 'locale'. locale. 'value'. value. 'options'. (Dictionary newFromPairs: options). 'text'. text } ].
+		          Dictionary newFromPairs: {
+				          'kind'.
+				          kind.
+				          'locale'.
+				          locale.
+				          'value'.
+				          value.
+				          'options'.
+				          (Dictionary newFromPairs: options).
+				          'text'.
+				          text } ].
 	{
-		{ 'cardinal'. 'fr'. '0.5'. #( 'pharo:notation' 'scientific' ). 'many' }.
-		{ 'unit'. 'sr-Latn'. '762194'. #( 'unit' 'second' 'unitDisplay' 'long' 'pharo:notation' 'compact' ). '762 hilj. sekunde' }.
-		{ 'percent'. 'bs'. '0.5'. #( 'pharo:numberingSystem' 'thai' ). '๕๐' , Character nbsp asString , '%' } } do: [ :each |
-		comparison compare: (caseOf valueWithArguments: each) ].
+		{
+			'cardinal'.
+			'fr'.
+			'0.5'.
+			#( 'pharo:notation' 'scientific' ).
+			'many' }.
+		{
+			'unit'.
+			'sr-Latn'.
+			'762194'.
+			#( 'unit' 'second' 'unitDisplay' 'long' 'pharo:notation' 'compact' ).
+			'762 hilj. sekunde' }.
+		{
+			'currency'.
+			'zh'.
+			'2'.
+			#( 'currency' 'EUR' 'currencyDisplay' 'name' 'fractionDigits' 0 'pharo:numberingSystem' 'talu' ).
+			(String withAll: {
+					 (Character value: 16r19D2).
+					 (Character value: 16r6B27).
+					 (Character value: 16r5143) }) } } do: [ :each | comparison compare: (caseOf valueWithArguments: each) ].
 	self assertEmpty: comparison differences.
 	self assert: comparison explained size equals: 3.
 	{
-		{ 'cardinal'. 'en'. '1000000'. #( 'pharo:notation' 'scientific' ). 'one' }.
-		{ 'unit'. 'sr-Latn'. '762194'. #( 'unit' 'second' 'unitDisplay' 'long' 'pharo:notation' 'compact' ). '762 hilj. sekunda' }.
-		{ 'number'. 'en'. '1234.5'. #( 'pharo:numberingSystem' 'arab' ). '١,٢٣٤.٥' } } do: [ :each |
-		comparison compare: (caseOf valueWithArguments: each) ].
+		{
+			'cardinal'.
+			'en'.
+			'1000000'.
+			#( 'pharo:notation' 'scientific' ).
+			'one' }.
+		{
+			'unit'.
+			'sr-Latn'.
+			'762194'.
+			#( 'unit' 'second' 'unitDisplay' 'long' 'pharo:notation' 'compact' ).
+			'762 hilj. sekunda' }.
+		{
+			'number'.
+			'en'.
+			'1234.5'.
+			#( 'pharo:numberingSystem' 'arab' ).
+			'١,٢٣٤.٥' } } do: [ :each | comparison compare: (caseOf valueWithArguments: each) ].
 	self assert: comparison differences size equals: 3
 ]
 
@@ -261,6 +302,24 @@ MFRandomComparisonTest >> testSameTree [
 	self assert: comparison differences size equals: 1.
 	comparison := self treeComparisonOf: 'Hello {$name}!' errors: #(  ) tree: (self treeOf: 'Hello { $name }!').
 	self assertEmpty: comparison differences
+]
+
+{ #category : 'tests' }
+MFRandomComparisonTest >> testSignsOfOtherDigits [
+	"With Thai digits Bosnian has a space before the sign of percent. Only the XML of CLDR says so."
+
+	| comparison space |
+	space := Character nbsp asString.
+	comparison := self comparisonOf: { {
+			              'percent'.
+			              'bs'.
+			              '0.5'.
+			              #( 'pharo:numberingSystem' 'thai' ).
+			              ((String withAll: {
+					                (Character value: 16rE55).
+					                (Character value: 16rE50) }) , space , '%') } }.
+	self assertEmpty: comparison differences.
+	self assertEmpty: comparison explained
 ]
 
 { #category : 'tests' }

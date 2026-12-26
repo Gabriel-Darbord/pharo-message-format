@@ -7,7 +7,7 @@ Class {
 	#instVars : [
 		'source',
 		'name',
-		'rootSystems'
+		'systems'
 	],
 	#category : 'MessageFormat-DataBuilder-Builder',
 	#package : 'MessageFormat-DataBuilder',
@@ -87,6 +87,20 @@ MFLocaleDataReader >> compact: aDictionary [
 	result := Dictionary new.
 	aDictionary keysAndValuesDo: [ :key :value |
 		result at: ((key copyReplaceAll: '-count' with: '') copyReplaceAll: '-alt-alphaNextToNumber' with: '-alpha') put: value ].
+	^ result
+]
+
+{ #category : 'reading - numbers' }
+MFLocaleDataReader >> complete: aDictionary with: aLatinDictionary [
+	"The patterns with the name of a currency, and the ones for large numbers, are read as a whole. So they need the ones that only the digits 0 to 9 have."
+
+	| result |
+	result := aDictionary copy.
+	#( 'names' 'short' 'long' ) do: [ :each |
+			aDictionary at: each ifPresent: [ :values |
+					result at: each put: ((aLatinDictionary at: each ifAbsent: [ Dictionary new ]) copy
+							 addAll: values;
+							 yourself) ] ].
 	^ result
 ]
 
@@ -322,12 +336,29 @@ MFLocaleDataReader >> numbers [
 		at: 'system' put: (numbers at: 'defaultNumberingSystem');
 		at: 'minimumGroupingDigits' put: (numbers at: 'minimumGroupingDigits') asInteger;
 		at: 'otherSystems' put: (numbers at: 'otherNumberingSystems').
-	result addAll: rootSystems.
 	numbers keys select: [ :key | key beginsWith: 'symbols-numberSystem-' ] thenDo: [ :key |
 			| system |
 			system := key allButFirst: 'symbols-numberSystem-' size.
 			result at: system put: (self system: system of: numbers) ].
-	^ result
+	systems keysAndValuesDo: [ :system :values |
+		result at: system ifAbsentPut: [ self otherSystem: values beside: (result at: 'latn') ] ].
+	^ result reject: [ :each | each isDictionary and: [ each isEmpty ] ]
+]
+
+{ #category : 'reading - numbers' }
+MFLocaleDataReader >> otherSystem: aDictionary beside: aLatinSystem [
+	"What is different from the digits 0 to 9, because a language uses their signs and patterns where it has no others."
+
+	| completed |
+	completed := self complete: aDictionary with: aLatinSystem.
+	completed at: 'currency' ifPresent: [ :currency |
+			| own |
+			own := self complete: currency with: (aLatinSystem at: 'currency').
+			(own removeKey: 'accountingIsStandard' ifAbsent: [ nil ]) ifNotNil: [
+					#( '' '-alpha' '-none' ) do: [ :variant |
+						own at: 'standard' , variant ifPresent: [ :pattern | own at: 'accounting' , variant ifAbsentPut: [ pattern ] ] ] ].
+			completed at: 'currency' put: own ].
+	^ self valuesOf: completed differentFrom: aLatinSystem
 ]
 
 { #category : 'reading - dates' }
@@ -382,13 +413,6 @@ MFLocaleDataReader >> relativeTimes [
 				own at: unit put: (self relativeForms: (fields at: unit , width second)) ].
 			result at: width first put: own ].
 	^ result
-]
-
-{ #category : 'accessing' }
-MFLocaleDataReader >> rootSystems: aDictionary [
-	"The numbering systems of the root, for a locale whose files do not have them."
-
-	rootSystems := aDictionary
 ]
 
 { #category : 'reading' }
@@ -448,6 +472,13 @@ MFLocaleDataReader >> system: aString of: numbers [
 		  yourself
 ]
 
+{ #category : 'accessing' }
+MFLocaleDataReader >> systems: aDictionary [
+	"The signs and patterns of numbering systems that the language, or a parent of it, has in the XML of CLDR: see MFNumberSystemsReader."
+
+	systems := aDictionary
+]
+
 { #category : 'reading - units' }
 MFLocaleDataReader >> units [
 	"The kind of a unit is a part of its name in the release: `length-meter`. No name needs it."
@@ -466,6 +497,20 @@ MFLocaleDataReader >> units [
 							own at: (key copyAfter: $-) put: forms ] ].
 			own at: 'per' put: (self at: { width. 'per'. 'compoundUnitPattern' } in: units).
 			result at: width put: own ].
+	^ result
+]
+
+{ #category : 'private' }
+MFLocaleDataReader >> valuesOf: aDictionary differentFrom: anotherDictionary [
+
+	| result |
+	result := Dictionary new.
+	aDictionary keysAndValuesDo: [ :key :value |
+			| other |
+			other := anotherDictionary at: key ifAbsent: [ nil ].
+			(#( 'symbols' 'currency' ) includes: key)
+				ifTrue: [ (self valuesOf: value differentFrom: other) ifNotEmpty: [ :own | result at: key put: own ] ]
+				ifFalse: [ value = other ifFalse: [ result at: key put: value ] ] ].
 	^ result
 ]
 

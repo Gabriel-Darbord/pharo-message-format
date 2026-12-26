@@ -1,7 +1,7 @@
 "
 I make the files of `data/` from a release of cldr-json and the Unicode character database. Only somebody who changes the version of the data needs me: `scripts/fetch-cldr.sh` fetches the release, and `docs/data.md` says how to call me.
 
-`source` is the directory of the unzipped cldr-json, with `root.xml` of the same version of CLDR in it: see MFRootSystemsReader. `unicode` is the one that has UnicodeData.txt and CompositionExclusions.txt, and `target` is the directory to write.
+`source` is the directory of the unzipped cldr-json, with `common` of the same version of CLDR in it: see MFNumberSystemsReader. `unicode` is the one that has UnicodeData.txt and CompositionExclusions.txt, and `target` is the directory to write.
 
 For each locale I write one file with a line for each section: numbers, currencies, dates, zones and units. A line holds only what is different from the parent of the locale. `null` says that the parent has a value and the locale has none.
 "
@@ -14,7 +14,7 @@ Class {
 		'target',
 		'supplemental',
 		'sections',
-		'rootSystems'
+		'systems'
 	],
 	#category : 'MessageFormat-DataBuilder-Builder',
 	#package : 'MessageFormat-DataBuilder',
@@ -54,7 +54,8 @@ MFDataBuilder >> directoryNameOf: aName [
 MFDataBuilder >> initialize [
 
 	super initialize.
-	sections := OrderedDictionary new
+	sections := OrderedDictionary new.
+	systems := OrderedDictionary new
 ]
 
 { #category : 'building' }
@@ -62,6 +63,18 @@ MFDataBuilder >> localeNames [
 	"Parents come before their children, so that their sections are still in the cache."
 
 	^ (source / 'cldr-numbers-full' / 'main') directories collect: [ :each | self nameOf: each basename ] as: SortedCollection
+]
+
+{ #category : 'private' }
+MFDataBuilder >> merge: aDictionary into: aParent [
+
+	| result |
+	result := aParent copy.
+	aDictionary keysAndValuesDo: [ :key :value |
+			result at: key put: (value isDictionary
+					 ifTrue: [ self merge: value into: (aParent at: key ifAbsent: [ Dictionary new ]) ]
+					 ifFalse: [ value ]) ].
+	^ result
 ]
 
 { #category : 'private' }
@@ -84,15 +97,6 @@ MFDataBuilder >> parentOf: aName [
 ]
 
 { #category : 'building' }
-MFDataBuilder >> rootSystems [
-
-	^ rootSystems ifNil: [
-			  rootSystems := MFRootSystemsReader new
-				                 source: (source / 'root.xml' readStreamEncoded: 'utf8' do: [ :stream | stream contents ]);
-				                 systems ]
-]
-
-{ #category : 'building' }
 MFDataBuilder >> sectionsOf: aName [
 	"The last ones stay in memory: a locale and its parents are asked for one after the other."
 
@@ -102,7 +106,7 @@ MFDataBuilder >> sectionsOf: aName [
 			  new := MFLocaleDataReader new
 				         source: source;
 				         name: (self directoryNameOf: aName);
-				         rootSystems: self rootSystems;
+				         systems: (self systemsOf: aName);
 				         sections.
 			  sections at: aName put: new.
 			  new ]
@@ -123,6 +127,22 @@ MFDataBuilder >> supplemental [
 				                  unicode: unicode;
 				                  names: self localeNames;
 				                  sections ]
+]
+
+{ #category : 'building' }
+MFDataBuilder >> systemsOf: aName [
+	"The signs and patterns of numbering systems in the XML of the locale, and in the ones of its parents where it has none. The last ones stay in memory."
+
+	^ systems at: aName ifAbsent: [
+			  | file new |
+			  file := source / 'common' / 'main' / ((aName copyReplaceAll: '-' with: '_') , '.xml').
+			  new := MFNumberSystemsReader new
+				         source: (file readStreamEncoded: 'utf8' do: [ :stream | stream contents ]);
+				         systems.
+			  (self parentOf: aName) ifNotNil: [ :parent | new := self merge: new into: (self systemsOf: parent) ].
+			  systems size > 12 ifTrue: [ systems removeKey: systems keys first ].
+			  systems at: aName put: new.
+			  new ]
 ]
 
 { #category : 'accessing' }

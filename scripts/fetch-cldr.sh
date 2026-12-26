@@ -4,9 +4,9 @@
 #   scripts/fetch-cldr.sh DIRECTORY [49.1.0 | 48.2.0]
 #
 # DIRECTORY then holds `cldr` and `ucd`, the Unicode character database. In `cldr` are
-# cldr-json, and what it leaves out: `root.xml` and `units.xml` of CLDR itself. Two tables
-# are only in the source of ICU: the one of the Umm al-Qura calendar in `islamcal.cpp`, and
-# the one of the Beaufort scale in `units_converter.cpp`.
+# cldr-json, and what it leaves out: `common/main` and `common/supplemental/units.xml` of
+# CLDR itself. Two tables are only in the source of ICU: the one of the Umm al-Qura calendar
+# in `islamcal.cpp`, and the one of the Beaufort scale in `units_converter.cpp`.
 # docs/data.md says how to make `data/` from them.
 set -eu
 
@@ -17,15 +17,13 @@ icu=release-78.3
 
 case $version in
   49.1.0)
-    tag=release-49-1
+    core=49.1
     sum=a93c09360f999c13439ae0fe6a10bf6c6e41cd95180180d99fd02abcc339f014
-    root=7447cc014ec93a1425a2ab51e3d2b5cc48e6865c95350caa0fca36cbebcc93e6
-    units=fa3b509179e5694360ccc777270ac0cae8a042fc32852f0fd2f53e594fc97444 ;;
+    xml=948c19a20b6d5c2856b6f4ee9bed2754503f7d0e49af3293873f451aee17a90a ;;
   48.2.0)
-    tag=release-48-2
+    core=48.2
     sum=084d98b3f01454e7a2af9dbf5fb4adc7205f42a0808a9fd3ecf74ecfb116339a
-    root=f69ab139130793ab721b6d1be8c1385b9a051e0b7c5893615533bcfa7bab0448
-    units=6ef31425565e76c456295ca9d2b140fed9da27bc67712228f0079dedbdf94614 ;;
+    xml=d2844f9dbf6124d11a7b047f5381a467902d82a673be3d658f4c0791ffa0b83b ;;
   *) echo "The version $version has no checksum here" >&2; exit 1 ;;
 esac
 
@@ -40,10 +38,10 @@ curl -sSfL -o cldr.zip "https://github.com/unicode-org/cldr-json/releases/downlo
 check "$sum" cldr.zip
 unzip -q -o cldr.zip -d cldr
 rm cldr.zip
-curl -sSfL -o cldr/root.xml "https://raw.githubusercontent.com/unicode-org/cldr/$tag/common/main/root.xml"
-check "$root" cldr/root.xml
-curl -sSfL -o cldr/units.xml "https://raw.githubusercontent.com/unicode-org/cldr/$tag/common/supplemental/units.xml"
-check "$units" cldr/units.xml
+curl -sSfL -o core.zip "https://unicode.org/Public/cldr/$core/core.zip"
+check "$xml" core.zip
+unzip -q -o core.zip 'common/main/*' common/supplemental/units.xml -d cldr
+rm core.zip
 for file in islamcal units_converter; do
   curl -sSfL -o "cldr/$file.cpp" "https://raw.githubusercontent.com/unicode-org/icu/$icu/icu4c/source/i18n/$file.cpp"
 done

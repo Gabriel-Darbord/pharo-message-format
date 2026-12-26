@@ -69,6 +69,13 @@ MFNumberSymbols >> digitsFor: anInteger width: aSize [
 	^ self digitsFor: (anInteger printPaddedWith: $0 to: aSize)
 ]
 
+{ #category : 'testing' }
+MFNumberSymbols >> isDigit: aCharacter [
+	"Whether it is a digit of my numbering system, and Unicode calls it one: the numerals of Chinese are letters there. The digits of Unicode are ten characters in a row. The class Unicode of Pharo does not know the last ones."
+
+	^ digits last codePoint - digits first codePoint = 9 and: [ digits includes: aCharacter ]
+]
+
 { #category : 'accessing' }
 MFNumberSymbols >> minimumGroupingDigits [
 	"With 2, as in Spanish and Polish, 1234 has no group sign and 12 345 has one."

@@ -14,7 +14,8 @@ Class {
 		'counts',
 		'differences',
 		'explained',
-		'reasons'
+		'reasons',
+		'allDigits'
 	],
 	#category : 'MessageFormat-Conformance',
 	#package : 'MessageFormat-Conformance'
@@ -122,7 +123,7 @@ MFIntlComparison >> differences [
 { #category : 'private' }
 MFIntlComparison >> digitsIn: aString [
 
-	^ aString select: [ :each | each isDigit ]
+	^ aString select: [ :each | self isDigit: each ]
 ]
 
 { #category : 'accessing' }
@@ -233,7 +234,8 @@ MFIntlComparison >> hasForgottenLatinDigits: aCase [
 	plain at: 'options' put: ((aCase at: 'options') copy
 			 removeKey: 'pharo:numberingSystem';
 			 yourself).
-	^ (self textFor: plain) = (aCase at: 'text')
+	plain at: 'ours' put: (self textFor: plain).
+	^ (plain at: 'ours') = (aCase at: 'text') or: [ (self explanationOf: plain) isNotNil ]
 ]
 
 { #category : 'explaining' }
@@ -367,7 +369,7 @@ MFIntlComparison >> hasLargeNumber: aCase [
 
 	<reason: 'ICU chooses the plural of a number over 2^53 from a Float' kinds: #( 'unit' 'currency' )>
 	^ ((self numbersOf: aCase) anySatisfy: [ :each | each abs > (2 raisedTo: 53) ]) and: [
-		  (self untilLastDigit: (aCase at: 'ours')) = (self untilLastDigit: (aCase at: 'text')) ]
+		  (self digitsIn: (aCase at: 'ours')) = (self digitsIn: (aCase at: 'text')) ]
 ]
 
 { #category : 'explaining' }
@@ -401,6 +403,16 @@ MFIntlComparison >> hasOldZoneName: aCase [
 	<reason: 'ICU has no zone names before 1970' kinds: #( 'date' )>
 	^ (self hasPlainSpaces: aCase) not and: [
 		  #( true false ) anySatisfy: [ :isLong | (self simplified: (self textWithOldZoneFor: aCase isLong: isLong)) = (self simplified: (aCase at: 'text')) ] ]
+]
+
+{ #category : 'explaining' }
+MFIntlComparison >> hasOneNamePattern: aCase [
+	"`unitPattern` in `currencyFormats` of CLDR can be different for each numbering system: Chinese has none of its space for the digits 0 to 9. The files of ICU have one table for the language."
+
+	<reason: 'ICU has one unitPattern of currencyFormats for all numbering systems of a language' kinds: #( 'currency' )>
+	^ (self isCurrencyName: aCase) and: [
+			  ((aCase at: 'options') includesKey: 'pharo:numberingSystem') and: [
+				  ((aCase at: 'ours') copyWithout: Character space) = ((aCase at: 'text') copyWithout: Character space) ] ]
 ]
 
 { #category : 'explaining' }
@@ -451,20 +463,6 @@ MFIntlComparison >> hasOtherNameOrder: aCase [
 	<reason: 'ICU always writes the name of a currency after the amount in Burmese' kinds: #( 'currency' )>
 	^ (self localeOf: aCase) id language = 'my' and: [
 		  (self isCurrencyName: aCase) and: [ (aCase at: 'ours') sorted = (aCase at: 'text') sorted ] ]
-]
-
-{ #category : 'explaining' }
-MFIntlComparison >> hasOwnSigns: aCase [
-	"The XML of CLDR has them, for digits that the language does not use. The JSON of CLDR leaves them out. The root writes the power of ten in Persian digits, and a language can write E."
-
-	<reason: 'The JSON of CLDR lacks the signs and patterns of a language for digits it does not use' kinds:
-	#( 'number' 'percent' 'currency' 'unit' 'relativeTime' )>
-	| system power |
-	system := (aCase at: 'options') at: 'pharo:numberingSystem' ifAbsent: [ ^ false ].
-	power := String with: (Character codePoint: 16r6F1) with: (Character codePoint: 16r6F0) with: $^.
-	^ ((self languagesWithSignsFor: system) includes: (self localeOf: aCase) id language) and: [
-			  (self digitsIn: ((aCase at: 'ours') copyReplaceAll: power with: ''))
-			  = (self digitsIn: ((aCase at: 'text') copyReplaceAll: power with: '')) ]
 ]
 
 { #category : 'explaining' }
@@ -520,6 +518,16 @@ MFIntlComparison >> hasRulesOfLanguage: aCase [
 	(locale parentNames anySatisfy: [ :each |
 		 each = 'pt-PT' or: [ each ~= 'root' and: [ (each copyUpTo: $-) ~= locale id language ] ] ]) ifFalse: [ ^ false ].
 	^ (self withoutWords: (aCase at: 'ours')) = (self withoutWords: (aCase at: 'text'))
+]
+
+{ #category : 'explaining' }
+MFIntlComparison >> hasSignOutsideUnit: aCase [
+	"In Swahili `lita -12`, but `-lita 12-3` with the digits `arab`, whose pattern for ranges lets both numbers share the sign."
+
+	<reason: 'ICU writes the sign that both numbers of a range share before the unit, and the sign of one number after it' kinds:
+	#( 'unitRange' )>
+	^ ((aCase at: 'value') allSatisfy: [ :each | each beginsWith: '-' ]) and: [
+		  (aCase at: 'ours') ~= (aCase at: 'text') and: [ (aCase at: 'ours') sorted = (aCase at: 'text') sorted ] ]
 ]
 
 { #category : 'explaining' }
@@ -624,6 +632,14 @@ MFIntlComparison >> isDateRange: aCase withHabits: symbols [
 				  (self simplified: (self textWithOldZoneFor: other isLong: isLong)) = (self simplified: (aCase at: 'text')) ] ]
 ]
 
+{ #category : 'private' }
+MFIntlComparison >> isDigit: aCharacter [
+	"In any numbering system. The class Unicode of Pharo does not know the digits that Unicode added last."
+
+	allDigits ifNil: [ allDigits := (data supplementalAt: 'digits') values flatCollect: [ :each | each asArray ] as: Set ].
+	^ allDigits includes: aCharacter
+]
+
 { #category : 'explaining' }
 MFIntlComparison >> isManyBeforeOne: aCase [
 	"In French and Portuguese 7E-1 is `one` because its whole part is 0, and `many` because its exponent is not from 0 to 5. CLDR has no example with a negative exponent."
@@ -665,20 +681,7 @@ MFIntlComparison >> isRange: aCase [
 { #category : 'explaining' }
 MFIntlComparison >> isZero: aCharacter [
 
-	^ aCharacter isDigit and: [ (Unicode digitValueOf: aCharacter) = 0 ]
-]
-
-{ #category : 'private' }
-MFIntlComparison >> languagesWithSignsFor: aNumberingSystem [
-	"The languages whose XML has signs or patterns for these digits, in CLDR 48.2."
-
-	aNumberingSystem = 'arab' ifTrue: [
-		^ #( 'ast' 'az' 'bqi' 'br' 'cv' 'eu' 'fa' 'fr' 'gd' 'ha' 'ig' 'kl' 'ko' 'nb' 'nl' 'nn' 'no' 'pa' 'ps' 'so' 'sv' 'to' 'ur' 'uz' 'zh' ) ].
-	aNumberingSystem = 'arabext' ifTrue: [
-		^ #( 'ar' 'az' 'ba' 'bqi' 'bs' 'cv' 'eu' 'ff' 'fr' 'gd' 'ha' 'kk' 'kok' 'ks' 'ku' 'ky' 'mn' 'ms' 'nb' 'nl' 'nn' 'no' 'oc' 'pa' 'sd' 'so' 'sv' 'tg' 'tk'
-			   'to' 'uz' 'zh' ) ].
-	aNumberingSystem = 'latn' ifTrue: [ ^ #(  ) ].
-	^ #( 'ba' 'bs' 'cv' 'eu' 'ff' 'hi' 'ig' 'kok' 'ku' 'kxv' 'mn' 'nb' 'nl' 'nn' 'no' 'oc' 'sd' 'so' 'sv' 'to' 'zh' )
+	^ (data supplementalAt: 'digits') anySatisfy: [ :each | each first = aCharacter ]
 ]
 
 { #category : 'comparing' }
@@ -765,11 +768,13 @@ MFIntlComparison >> simplified: aString [
 	| previous |
 	previous := Character space.
 	^ String streamContents: [ :stream |
-		  | text |
-		  text := self plainSpacesIn: aString.
-		  text withIndexDo: [ :each :index |
-			  ((self isZero: each) and: [ previous isDigit not and: [ index < text size and: [ (text at: index + 1) isDigit ] ] ]) ifFalse: [ stream nextPut: each ].
-			  previous := each ] ]
+			  | text |
+			  text := self plainSpacesIn: aString.
+			  text withIndexDo: [ :each :index |
+					  ((self isZero: each) and: [
+						   (self isDigit: previous) not and: [ index < text size and: [ self isDigit: (text at: index + 1) ] ] ]) ifFalse: [
+						  stream nextPut: each ].
+					  previous := each ] ]
 ]
 
 { #category : 'private' }
@@ -833,7 +838,7 @@ MFIntlComparison >> textWithOldZoneFor: aCase isLong: aBoolean [
 { #category : 'private' }
 MFIntlComparison >> untilLastDigit: aString [
 
-	^ aString first: (aString findLast: [ :each | each isDigit ])
+	^ aString first: (aString findLast: [ :each | self isDigit: each ])
 ]
 
 { #category : 'private' }

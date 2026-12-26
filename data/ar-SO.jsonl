@@ -1,2 +1,2 @@
 {"currencies":{"SOS":{"symbol":"S"}}}
-{"numbers":{"latn":{"symbols":{"percentSign":"٪"}},"system":"arab"}}
+{"numbers":{"arabext":{"symbols":{"percentSign":null}},"latn":{"symbols":{"percentSign":"٪"}},"system":"arab"}}

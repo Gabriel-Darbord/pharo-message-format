@@ -19,3 +19,5 @@
   `calendar` chooses one.
 - Amounts converted to the unit that fits the reader, such as miles or kilometers for a road, and feet and inches for the
   height of a person. The conversions are exact. In a message the option `usage` asks for it.
+- The signs and patterns that a language has for digits it does not use by default, such as Persian with the digits of
+  Arabic.

@@ -90,27 +90,73 @@ MFDataBuilderTest >> testNameOfACalendar [
 ]
 
 { #category : 'tests' }
-MFDataBuilderTest >> testNumberingSystemsOfTheRoot [
-	"Only `arab` is read: `latn` is in the JSON of each language, and `deva` is written as `latn`."
+MFDataBuilderTest >> testNumberingSystems [
+	"Arrows stand for the value of the parent. A value that nobody confirmed is not in the JSON of CLDR, nor in ICU."
 
 	| systems |
-	systems := (MFRootSystemsReader new
-		            source: '<numbers>
+	systems := MFNumberSystemsReader new
+		           source: ('<ldml><numbers>
+	<!-- <symbols numberSystem="arab"><decimal>x</decimal></symbols> -->
 	<symbols numberSystem="latn"><decimal>.</decimal></symbols>
 	<symbols numberSystem="arab">
-		<decimal>٫</decimal>
-		<percentSign>٪</percentSign>
+		<decimal>,</decimal>
+		<group draft="unconfirmed">_</group>
+		<percentSign>^^^</percentSign>
 		<timeSeparator>:</timeSeparator>
 	</symbols>
 	<symbols numberSystem="deva">
 		<alias source="locale" path="../symbols[@numberSystem=''latn'']"/>
 	</symbols>
-	<percentFormats numberSystem="arab">
-		<percentFormatLength><percentFormat><pattern>#,##0%</pattern></percentFormat></percentFormatLength>
-	</percentFormats>
-</numbers>';
-		            systems).
-	self assert: systems keys asArray equals: #( 'arab' ).
-	self assert: ((systems at: 'arab') at: 'percent') equals: '#,##0%'.
-	self assert: ((systems at: 'arab') at: 'symbols') equals: (Dictionary newFromPairs: #( 'decimal' '٫' 'percentSign' '٪' ))
+	<decimalFormats numberSystem="laoo">
+		<decimalFormatLength type="short"><decimalFormat><pattern type="1000" count="other">0K</pattern></decimalFormat></decimalFormatLength>
+	</decimalFormats>
+	<currencyFormats numberSystem="arab"><currencyFormatLength>
+		<currencyFormat type="standard"><pattern>$0</pattern><pattern alt="noCurrency">#</pattern></currencyFormat>
+		<currencyFormat type="accounting"><alias source="locale" path="../currencyFormat[@type=''standard'']"/></currencyFormat>
+	</currencyFormatLength></currencyFormats>
+	<miscPatterns numberSystem="beng"><pattern type="range">{0}~{1}</pattern><pattern type="atLeast">{0}+</pattern></miscPatterns>
+</numbers></ldml>' copyReplaceAll: '^^^' with: (String new: 3 withAll: (Character value: 16r2191)));
+		           systems.
+	self assertCollection: systems keys hasSameElements: #( 'arab' 'laoo' 'beng' ).
+	self assert: ((systems at: 'arab') at: 'symbols') equals: { ('decimal' -> ',') } asDictionary.
+	self assert: ((systems at: 'arab') at: 'currency' at: 'standard') equals: '$0'.
+	self assert: ((systems at: 'arab') at: 'currency' at: 'standard-none') equals: '#'.
+	self assert: (((systems at: 'arab') at: 'currency') includesKey: 'accountingIsStandard').
+	self assert: ((systems at: 'laoo') at: 'short') equals: { ('1000-other' -> '0K') } asDictionary.
+	self assert: (systems at: 'beng') equals: { ('range' -> '{0}~{1}') } asDictionary
+]
+
+{ #category : 'tests' }
+MFDataBuilderTest >> testOtherSystemHasOnlyDifferences [
+	"What is the same as for the digits 0 to 9 is not written, and the pattern of accountants is the usual one of the same digits."
+
+	| latin own |
+	latin := {
+		         ('symbols' -> {
+			          ('decimal' -> '.').
+			          ('group' -> ',') } asDictionary).
+		         ('percent' -> '0%').
+		         ('currency' -> {
+			          ('standard' -> '$0').
+			          ('accounting' -> '($0)').
+			          ('names' -> {
+				           ('one' -> '{0} {1}').
+				           ('other' -> '{0} {1}') } asDictionary) } asDictionary) } asDictionary.
+	own := MFLocaleDataReader new
+		       otherSystem: {
+				       ('symbols' -> {
+					        ('decimal' -> '.').
+					        ('group' -> '_') } asDictionary).
+				       ('percent' -> '0%').
+				       ('currency' -> {
+					        ('standard' -> '0$').
+					        ('accountingIsStandard' -> '').
+					        ('names' -> { ('other' -> '{0}{1}') } asDictionary) } asDictionary) } asDictionary
+		       beside: latin.
+	self assertCollection: own keys hasSameElements: #( 'symbols' 'currency' ).
+	self assert: (own at: 'symbols') equals: { ('group' -> '_') } asDictionary.
+	self assert: (own at: 'currency' at: 'accounting') equals: '0$'.
+	self assert: (own at: 'currency' at: 'names') equals: {
+			('one' -> '{0} {1}').
+			('other' -> '{0}{1}') } asDictionary
 ]

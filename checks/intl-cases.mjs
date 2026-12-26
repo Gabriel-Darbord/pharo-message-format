@@ -77,7 +77,11 @@ function forIntl(options) {
 }
 
 // The digits of another numbering system. Its signs can come from the root.
-const systems = ['arab', 'arab', 'arabext', 'arabext', 'latn', 'deva', 'beng', 'thai', 'fullwide']
+const usualSystems = ['arab', 'arab', 'arabext', 'arabext', 'latn', 'deva', 'beng', 'thai', 'fullwide']
+const allSystems = Intl.supportedValuesOf('numberingSystem')
+let everySystem = false
+const system = () => pick(everySystem ? allSystems : usualSystems)
+const hasSystem = () => chance(everySystem ? 0.9 : 0.1)
 
 const currencies = ['EUR', 'USD', 'JPY', 'INR', 'BRL', 'CHF', 'KWD', 'PLN', 'GBP', 'CNY', 'XOF', 'HUF', 'MXN', 'TRY', 'ILS', 'CLP', 'KRW', 'RUB', 'THB', 'EGP']
 const units = Intl.supportedValuesOf('unit')
@@ -131,13 +135,13 @@ const makers = {
       options['pharo:notation'] = pick(['compact', 'compact', 'scientific', 'engineering'])
       if (options['pharo:notation'] === 'compact') options['pharo:compactDisplay'] = pick(['short', 'long'])
     }
-    if (chance(0.1)) options['pharo:numberingSystem'] = pick(systems)
+    if (hasSystem()) options['pharo:numberingSystem'] = system()
     return number(locale, options, forIntl(options))
   },
   percent(locale) {
     const options = numberOptions()
     delete options.minimumIntegerDigits
-    if (chance(0.1)) options['pharo:numberingSystem'] = pick(systems)
+    if (hasSystem()) options['pharo:numberingSystem'] = system()
     return number(locale, options, { ...forIntl(options), style: 'percent' })
   },
   currency(locale) {
@@ -150,7 +154,7 @@ const makers = {
       options.useGrouping = pick(['auto', 'always', 'never', 'min2'])
       intl.useGrouping = options.useGrouping === 'never' ? false : options.useGrouping
     }
-    if (chance(0.1)) options['pharo:numberingSystem'] = intl.numberingSystem = pick(systems)
+    if (hasSystem()) options['pharo:numberingSystem'] = intl.numberingSystem = system()
     if (chance(0.2)) {
       options['pharo:notation'] = intl.notation = pick(['compact', 'scientific', 'engineering'])
       // Without a wish, ICU writes 1.50E0 dollars and JavaScript 1.5E0.
@@ -161,7 +165,7 @@ const makers = {
   unit(locale) {
     const options = { unit: pick(units), unitDisplay: pick(['short', 'narrow', 'long']) }
     if (chance(0.2)) options['pharo:notation'] = pick(['compact', 'scientific', 'engineering'])
-    if (chance(0.1)) options['pharo:numberingSystem'] = pick(systems)
+    if (hasSystem()) options['pharo:numberingSystem'] = system()
     return number(locale, options, { style: 'unit', ...forIntl(options) })
   },
   date: locale => date(locale, dateOptions()),
@@ -177,7 +181,7 @@ const makers = {
   relativeTime(locale) {
     const options = { unit: pick(relativeUnits), style: pick(widths) }
     if (chance(0.6)) options.numeric = pick(['auto', 'auto', 'always'])
-    if (chance(0.1)) options['pharo:numberingSystem'] = pick(systems)
+    if (hasSystem()) options['pharo:numberingSystem'] = system()
     // Words such as "yesterday" are for small whole numbers only.
     const value = chance(0.5) ? pick(['-3', '-2', '-1', '-0', '0', '1', '2', '3']) : shortDecimal()
     const { unit, ...intl } = forIntl(options)
@@ -187,6 +191,12 @@ const makers = {
     const options = { type: pick(Object.keys(listTypes)), style: pick(widths) }
     const value = Array.from({ length: below(6) }, () => pick(words))
     return { value, options, text: new Intl.ListFormat(locale, { ...options, type: listTypes[options.type] }).format(value) }
+  },
+  // Any kind of number, in the digits of any numbering system.
+  digits(locale) {
+    const kind = pick(['number', 'percent', 'currency', 'currency', 'unit', 'numberRange', 'currencyRange', 'unitRange', 'relativeTime'])
+    everySystem = true
+    try { return { kind, ...makers[kind](locale) } } finally { everySystem = false }
   },
   // The options are the ones of a single number of the same kind.
   numberRange: locale => range(makers.number, locale),

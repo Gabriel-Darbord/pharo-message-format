@@ -372,8 +372,8 @@ MFSupplementalDataReader >> unicodeVersion [
 MFSupplementalDataReader >> unitsReader [
 
 	^ MFUnitsReader new
-		  source: (self textOf: 'units.xml');
-		  rootSource: (self textOf: 'root.xml');
+		  source: (self textOf: 'common/supplemental/units.xml');
+		  rootSource: (self textOf: 'common/main/root.xml');
 		  scaleSource: (self textOf: 'units_converter.cpp');
 		  yourself
 ]

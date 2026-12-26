@@ -3,4 +3,4 @@
 {"calendar-japanese":{"dates":{"available":{"yyyyM":"MM/y GGGGG","yyyyMEd":"E, dd/MM/y GGGGG","yyyyMd":"dd/MM/y GGGGG"},"date":{"short":"dd/MM/y GGGGG"},"dateSkeletons":{"short":"GGGGGyMMdd"}}}}
 {"currencies":{"SEK":{"symbol":"kr"}}}
 {"dates":{"available":{"yM":"y-MM","yMEd":"E, y-MM-dd","yMd":"y-MM-dd"},"date":{"short":"y-MM-dd"}}}
-{"numbers":{"latn":{"percent":"#,##0 %","symbols":{"decimal":",","exponential":"×10^","group":" "}}}}
+{"numbers":{"arab":{"percent":"#,##0%"},"latn":{"percent":"#,##0 %","symbols":{"decimal":",","exponential":"×10^","group":" "}}}}

@@ -39,7 +39,7 @@ MFNumberRangeValue >> exactKey [
 	^ nil
 ]
 
-{ #category : 'formatting' }
+{ #category : 'accessing' }
 MFNumberRangeValue >> formatted [
 
 	^ formatted ifNil: [ formatted := MFFormattedNumber parts: (self numberFormat partsFrom: number to: end number) number: nil ]

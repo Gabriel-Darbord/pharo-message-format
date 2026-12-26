@@ -266,13 +266,6 @@ MFDateField >> text [
 ]
 
 { #category : 'writing' }
-MFDateField >> textFor: aMoment in: aFormat [
-	"What I write."
-
-	^ self subclassResponsibility
-]
-
-{ #category : 'writing' }
 MFDateField >> widthName [
 	"The name that CLDR has for the length of a name."
 

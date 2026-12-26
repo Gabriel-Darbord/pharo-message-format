@@ -24,7 +24,7 @@ MFDateRangeValue >> end: aDateValue [
 	end := aDateValue
 ]
 
-{ #category : 'accessing' }
+{ #category : 'converting' }
 MFDateRangeValue >> shownParts [
 
 	| first |

@@ -162,9 +162,9 @@ MFDatePattern >> partsFor: aMoment in: aFormat [
 	items do: [ :each |
 			| text |
 			text := each textFor: aMoment in: aFormat.
-			(each isField not and: [ parts isNotEmpty and: [ parts last key = #literal ] ])
-				ifTrue: [ parts addLast: #literal -> (parts removeLast value , text) ]
-				ifFalse: [ parts addLast: each kind -> text ] ].
+			parts addLast: ((each isField not and: [ parts isNotEmpty and: [ parts last key = #literal ] ])
+					 ifTrue: [ #literal -> (parts removeLast value , text) ]
+					 ifFalse: [ each kind -> text ]) ].
 	^ parts asArray
 ]
 

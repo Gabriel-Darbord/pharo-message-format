@@ -71,6 +71,15 @@ MFCalendarTest >> testChineseLeapMonth [
 ]
 
 { #category : 'tests' }
+MFCalendarTest >> testDateOfTheProgram [
+	"The date that comes back is equal to the one that a program makes."
+
+	| date |
+	date := Date year: 2024 month: 4 day: 23.
+	self assert: ((MFCalendar named: 'hebrew') dateOf: date) asDate equals: date
+]
+
+{ #category : 'tests' }
 MFCalendarTest >> testHebrewLeapYear [
 	"5784 has two months of Adar. The first is the added one, and the second has the holidays of Adar."
 
@@ -218,4 +227,28 @@ MFCalendarTest >> testWrongDates [
 	hebrew := MFCalendar named: 'hebrew'.
 	self should: [ hebrew year: 5785 monthCode: 'M05L' day: 1 ] raise: MFError.
 	self should: [ hebrew year: 5785 month: 1 day: 31 ] raise: MFError
+]
+
+{ #category : 'tests' }
+MFCalendarTest >> testYearsBeforeTheFirst [
+	"A calendar without an era for them counts them below zero, with the sign of the language."
+
+	self
+		assert: 'yMMMd'
+		of: '0600-02-03'
+		in: 'en'
+		calendar: 'persian'
+		writes: 'Bahman 14, -22 AP'.
+	self
+		assert: 'y'
+		of: '0600-02-03'
+		in: 'fa'
+		calendar: 'persian'
+		writes: '\u200E\u2212\u06F2\u06F2'.
+	self
+		assert: 'yMMMd'
+		of: '0600-02-03'
+		in: 'en'
+		calendar: 'roc'
+		writes: 'Feb 3, 1312 B.R.O.C.'
 ]

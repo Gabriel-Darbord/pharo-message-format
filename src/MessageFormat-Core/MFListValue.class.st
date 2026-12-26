@@ -45,7 +45,7 @@ MFListValue >> asPart [
 	^ self partOf: #list with: parts
 ]
 
-{ #category : 'accessing' }
+{ #category : 'converting' }
 MFListValue >> elementsIn: aContext [
 
 	^ elements

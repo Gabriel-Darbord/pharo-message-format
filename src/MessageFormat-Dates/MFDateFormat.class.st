@@ -58,7 +58,7 @@ MFDateFormat >> dayPeriods [
 MFDateFormat >> digits: anInteger width: aSize [
 	"The digits of the language, with zeros in front up to the size. Only a year of a calendar with one era can be negative."
 
-	anInteger < 0 ifTrue: [ ^ symbols minusSign , (self digits: anInteger negated width: aSize) ].
+	anInteger < 0 ifTrue: [ ^ (symbols symbolAt: 'minusSign') , (self digits: anInteger negated width: aSize) ].
 	^ symbols digitsFor: anInteger width: aSize
 ]
 

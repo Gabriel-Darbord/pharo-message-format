@@ -149,6 +149,8 @@ then ICU. This page names what was open, and what the library does.
   between them.
 - A range over two eras shows the year and the era on both sides, also when the message asked
   only for a day and a month.
+- A few patterns of CLDR have the number of the day in the week, such as `e` in Korean. The week
+  starts on the day that `weekData` gives for the region.
 
 ## Units for the reader
 

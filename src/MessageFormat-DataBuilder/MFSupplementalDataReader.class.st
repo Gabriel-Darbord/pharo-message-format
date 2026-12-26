@@ -150,6 +150,18 @@ MFSupplementalDataReader >> eras [
 ]
 
 { #category : 'reading - dates' }
+MFSupplementalDataReader >> firstWeekdays [
+	"The day with which the week starts, where 1 is Sunday: the one of the world, and the ones of the regions that have another."
+
+	| days world |
+	days := self at: #( 'weekData' 'firstDay' ) in: (self supplemental: 'weekData').
+	world := days at: '001'.
+	^ (days associations
+		   select: [ :each | (each key = '001' or: [ each value ~= world ]) and: [ (each key includes: $-) not ] ]
+		   thenCollect: [ :each | each key -> (#( 'sun' 'mon' 'tue' 'wed' 'thu' 'fri' 'sat' ) indexOf: each value) ]) asDictionary
+]
+
+{ #category : 'reading - dates' }
 MFSupplementalDataReader >> groupsIn: aDictionary prefix: aString [
 	"For each zone the groups (metazones) that it was in: name, begin and end in UTC. A group without an end has a nil."
 
@@ -313,6 +325,7 @@ MFSupplementalDataReader >> sections [
 		  at: 'digits' put: self digits;
 		  at: 'currencies' put: self currencies;
 		  at: 'hours' put: self hours;
+		  at: 'firstWeekdays' put: self firstWeekdays;
 		  at: 'periods' put: self periods;
 		  at: 'zoneGroups' put: self zoneGroups;
 		  at: 'zoneAliases' put: self zoneAliases;

@@ -135,7 +135,7 @@ MFDataBuilder >> systemsOf: aName [
 
 	^ systems at: aName ifAbsent: [
 			  | file new |
-			  file := source / 'common' / 'main' / ((aName copyReplaceAll: '-' with: '_') , '.xml').
+			  file := source / 'common' / 'main' / ((self xmlNameOf: aName) , '.xml').
 			  new := MFNumberSystemsReader new
 				         source: (file readStreamEncoded: 'utf8' do: [ :stream | stream contents ]);
 				         systems.
@@ -184,4 +184,16 @@ MFDataBuilder >> writeJson: anObject on: aStream [
 				self writeJson: (anObject at: key) on: aStream ]
 		separatedBy: [ aStream nextPut: $, ].
 	aStream nextPut: $}
+]
+
+{ #category : 'private' }
+MFDataBuilder >> xmlNameOf: aName [
+	"CLDR writes a variant in capitals in the XML, and cldr-json does not: `be_TARASK` is `be-tarask`."
+
+	| parts |
+	parts := aName substrings: '-'.
+	^ '_' join: { parts first } , (parts allButFirst collect: [ :each |
+				   each size > 4
+					   ifTrue: [ each asUppercase ]
+					   ifFalse: [ each ] ])
 ]

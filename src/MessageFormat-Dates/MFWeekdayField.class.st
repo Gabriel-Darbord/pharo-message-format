@@ -1,5 +1,5 @@
 "
-I am the day of the week. `c` is the form that stands alone.
+I am the day of the week. `c` is the form that stands alone. `e` is the number of the day in the week, which starts on another day in another region.
 "
 Class {
 	#name : 'MFWeekdayField',
@@ -29,15 +29,16 @@ MFWeekdayField class >> rank [
 
 { #category : 'accessing' }
 MFWeekdayField class >> symbols [
+	"`E` comes first: it is the letter of most patterns."
 
-	^ 'Ec'
+	^ 'Eec'
 ]
 
 { #category : 'testing' }
 MFWeekdayField >> isNumeric [
-	"`c` alone would be the number of the day in the week. The data of CLDR never asks for it."
+	"`e` and `c` alone are the number of the day in the week."
 
-	^ symbol = $c and: [ length < 3 ]
+	^ symbol ~= $E and: [ length < 3 ]
 ]
 
 { #category : 'ranges' }
@@ -65,17 +66,24 @@ MFWeekdayField >> requestedLength [
 { #category : 'comparing' }
 MFWeekdayField >> shortNameLength [
 
-	^ symbol = $c
-		  ifTrue: [ 3 ]
-		  ifFalse: [ 1 ]
+	^ symbol = $E
+		  ifTrue: [ 1 ]
+		  ifFalse: [ 3 ]
+]
+
+{ #category : 'ranges' }
+MFWeekdayField >> stretchedFrom: someLengths to: aSkeleton [
+	"The language chose a number, whatever was asked for."
+
+	^ self isNumeric
+		  ifTrue: [ self ]
+		  ifFalse: [ super stretchedFrom: someLengths to: aSkeleton ]
 ]
 
 { #category : 'comparing' }
 MFWeekdayField >> symbolDistance [
 
-	^ symbol = $c
-		  ifTrue: [ 2 ]
-		  ifFalse: [ 0 ]
+	^ (self class symbols indexOf: symbol) - 1
 ]
 
 { #category : 'adapting' }
@@ -87,12 +95,13 @@ MFWeekdayField >> symbolFor: aField hourSymbol: aCharacter [
 { #category : 'writing' }
 MFWeekdayField >> textFor: aMoment in: aFormat [
 
+	self isNumeric ifTrue: [ ^ aFormat digits: (aFormat numberOfWeekday: aMoment weekday) width: length ].
 	^ aFormat
 		  nameAt: {
 				  'days'.
-				  (symbol = $E
-					   ifTrue: [ 'format' ]
-					   ifFalse: [ 'stand-alone' ]).
+				  (symbol = $c
+					   ifTrue: [ 'stand-alone' ]
+					   ifFalse: [ 'format' ]).
 				  self widthName }
 		  index: aMoment weekday
 ]

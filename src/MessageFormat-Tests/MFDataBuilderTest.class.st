@@ -90,6 +90,17 @@ MFDataBuilderTest >> testNameOfACalendar [
 ]
 
 { #category : 'tests' }
+MFDataBuilderTest >> testNameOfAnXMLFile [
+	"A disk of Linux tells capitals apart."
+
+	| builder |
+	builder := MFDataBuilder new.
+	#( 'en' 'en' 'zh-Hant-HK' 'zh_Hant_HK' 'es-419' 'es_419' 'be-tarask' 'be_TARASK' 'ca-ES-valencia' 'ca_ES_VALENCIA' ) pairsDo: [
+		:name
+		:file | self assert: (builder xmlNameOf: name) equals: file ]
+]
+
+{ #category : 'tests' }
 MFDataBuilderTest >> testNumberingSystems [
 	"Arrows stand for the value of the parent. A value that nobody confirmed is not in the JSON of CLDR, nor in ICU."
 

@@ -104,6 +104,16 @@ MFDateFormat >> namesAt: aPath [
 	^ aPath inject: (calendar sectionAt: 'dates' in: locale) into: [ :names :key | names at: key ]
 ]
 
+{ #category : 'writing' }
+MFDateFormat >> numberOfWeekday: anInteger [
+	"The place in the week of a day that is counted from Sunday. The region says with which day the week starts."
+
+	| first days |
+	days := locale data supplementalAt: 'firstWeekdays'.
+	first := days at: locale fullId region ifAbsent: [ days at: '001' ].
+	^ anInteger - first \\ 7 + 1
+]
+
 { #category : 'formatting' }
 MFDateFormat >> partsFor: aMoment [
 	"Associations of a kind, such as #month or #literal, and a text."

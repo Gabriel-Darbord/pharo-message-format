@@ -464,19 +464,25 @@ MFIntlComparison >> hasOneNamePattern: aCase [
 
 { #category : 'explaining' }
 MFIntlComparison >> hasOtherEra: aCase [
+	"Only the digits are compared then. Habits of ICU in ranges can come on top."
 
 	<reason: 'CLDR 48 has other letters for the era 0 of ethiopic-amete-alem than for the same era of ethiopic, and CLDR 49 the same'
 	kinds: #( 'calendar' 'calendarRange' )>
-	| language |
+	| language gaps |
 	language := (self localeOf: aCase) id language.
 	((self calendarOf: aCase) name = 'ethioaa' and: [ #( 'ff' 'sc' ) includes: language ]) ifFalse: [ ^ false ].
-	^ (self gapsOf: aCase) , #( #(  ) #( again ) ) anySatisfy: [ :habits |
-			  #( true false ) anySatisfy: [ :isLong |
-					  | other |
-					  other := aCase copy.
-					  other at: 'ours' put: (self textFor: aCase habits: habits).
-					  (self digitsIn: (self simplified: (self textWithOldZoneFor: other isLong: isLong)))
-					  = (self digitsIn: (self simplified: (aCase at: 'text'))) ] ]
+	gaps := (self gapsOf: aCase) copyWithFirst: #(  ).
+	^ {
+		  #(  ).
+		  #( again ).
+		  MFIntlDateRangeFormat habits } anySatisfy: [ :habits |
+			  gaps anySatisfy: [ :each |
+					  #( true false ) anySatisfy: [ :isLong |
+							  | other |
+							  other := aCase copy.
+							  other at: 'ours' put: (self textFor: aCase habits: habits , each).
+							  (self digitsIn: (self simplified: (self textWithOldZoneFor: other isLong: isLong)))
+							  = (self digitsIn: (self simplified: (aCase at: 'text'))) ] ] ]
 ]
 
 { #category : 'explaining' }

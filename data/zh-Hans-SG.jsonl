@@ -1,5 +1,5 @@
-{"calendar-buddhist":{"dates":{"available":{"MEd":null,"Md":null},"date":{"short":"Gd/M/yy"},"dateSkeletons":{"short":"GyyMd"}}}}
-{"calendar-chinese":{"dateRanges":{"patterns":{"MEd":null,"Md":null}},"dates":{"available":{"MEd":null,"MMMMdd":false,"MMdd":false,"Md":null},"date":{"full":"U年MMMd日EEEE","long":"U年MMMd日","medium":"U年MMMd日"},"dateSkeletons":{"full":"UMMMEEEEd","long":"UMMMd","medium":"UMMMd"}}}}
+{"calendar-buddhist":{"dates":{"date":{"short":"Gd/M/yy"},"dateSkeletons":{"short":"GyyMd"}}}}
+{"calendar-chinese":{"dateRanges":{"patterns":{"MEd":null,"Md":null}},"dates":{"available":{"MMMMdd":false,"MMdd":false},"date":{"full":"U年MMMd日EEEE","long":"U年MMMd日","medium":"U年MMMd日"},"dateSkeletons":{"full":"UMMMEEEEd","long":"UMMMd","medium":"UMMMd"}}}}
 {"calendar-dangi":{"dateRanges":{"patterns":{"MEd":null,"Md":null}},"dates":{"available":{"MEd":null,"MMMMdd":false,"MMdd":false,"Md":null},"date":{"full":"U年MMMd日EEEE","long":"U年MMMd日","medium":"U年MMMd日"},"dateSkeletons":{"full":"UMMMEEEEd","long":"UMMMd","medium":"UMMMd"}}}}
 {"calendar-generic":{"dateRanges":{"patterns":{"Hmv":null,"Hv":null,"yM":{"M":null},"yMEd":null,"yMd":null}},"dates":{"available":{"MMdd":null,"yyyyMEd":"Gy年M月d日，E","yyyyMd":"Gy年M月d日"},"date":{"short":"dd/MM/yyGGGGG"},"dateSkeletons":{"short":"GGGGGyyMMdd"}}}}
 {"calendar-islamic":{"dates":{"date":{"short":"Gd/M/yy"},"dateSkeletons":{"short":"GyyMd"}}}}

@@ -1,7 +1,7 @@
 "
 I read the signs and patterns that a language has for the digits of a numbering system, from its file in the XML of CLDR. cldr-json gives a language only the systems that it uses, so there nobody finds how Persian writes an amount with the digits `arab`.
 
-My answer has only what the file says itself. A value `↑↑↑` is the one of the parent, an element with an alias is the one of another system, and a value that CLDR calls provisional or unconfirmed is not in its releases for software. MFLocaleDataReader adds the rest.
+My answer has only what the file says itself. MFLocaleDataReader adds the rest.
 
 ```
 (MFNumberSystemsReader new
@@ -9,31 +9,14 @@ My answer has only what the file says itself. A value `↑↑↑` is the one of 
 	systems) at: 'arab'
 "">>> { 'percent' -> '#,##0%' } asDictionary""
 ```
-
 "
 Class {
 	#name : 'MFNumberSystemsReader',
-	#superclass : 'Object',
-	#instVars : [
-		'source'
-	],
+	#superclass : 'MFLocaleXMLReader',
 	#category : 'MessageFormat-DataBuilder-Builder',
 	#package : 'MessageFormat-DataBuilder',
 	#tag : 'Builder'
 }
-
-{ #category : 'private' }
-MFNumberSystemsReader >> attributesIn: aString [
-	"The attributes of one element, such as `type='range' draft='contributed'`."
-
-	| result stream name |
-	result := Dictionary new.
-	stream := aString readStream.
-	[
-		name := (stream upTo: $=) trimBoth.
-		stream atEnd ] whileFalse: [ result at: name put: (stream upTo: stream next) ].
-	^ result
-]
 
 { #category : 'private' }
 MFNumberSystemsReader >> compactKeyOf: attributes [
@@ -88,46 +71,10 @@ MFNumberSystemsReader >> decimalPathOf: elements [
 		  ifAbsent: [ #( 'decimal' ) ]
 ]
 
-{ #category : 'private' }
-MFNumberSystemsReader >> elementsDo: aBlock [
-	"Evaluate aBlock with each element that has no other element in it: with the elements around it and itself, as associations of a name and attributes, and with its text."
+{ #category : 'accessing' }
+MFNumberSystemsReader >> partName [
 
-	| stream open isLeaf text tag |
-	stream := (source readStream
-		           upToAll: '<numbers>';
-		           upToAll: '</numbers>') readStream.
-	open := OrderedCollection new.
-	isLeaf := false.
-	[
-		text := stream upTo: $<.
-		stream atEnd ] whileFalse: [
-			(stream peekFor: $!)
-				ifTrue: [ stream upToAll: '-->' ]
-				ifFalse: [
-						tag := stream upTo: $>.
-						tag first = $/ ifFalse: [
-								| name |
-								name := tag copyUpTo: Character space.
-								open add: (name copyWithout: $/) -> (self attributesIn: (tag allButFirst: name size)).
-								isLeaf := true ].
-						(tag first = $/ or: [ tag last = $/ ]) ifTrue: [
-								isLeaf ifTrue: [ aBlock value: open value: text ].
-								isLeaf := false.
-								open removeLast ] ] ]
-]
-
-{ #category : 'private' }
-MFNumberSystemsReader >> inheritedMark [
-	"The value that stands for the one of the parent: three arrows up."
-
-	^ String new: 3 withAll: (Character value: 16r2191)
-]
-
-{ #category : 'testing' }
-MFNumberSystemsReader >> isInReleases: elements [
-	"cldr-json, and the data of ICU, have only what is approved or contributed."
-
-	^ elements noneSatisfy: [ :each | #( 'provisional' 'unconfirmed' ) includes: (each value at: 'draft' ifAbsent: [ nil ]) ]
+	^ 'numbers'
 ]
 
 { #category : 'private' }
@@ -153,13 +100,6 @@ MFNumberSystemsReader >> put: aString at: aPath in: aDictionary [
 	| last |
 	last := aPath allButLast inject: aDictionary into: [ :dictionary :key | dictionary at: key ifAbsentPut: [ Dictionary new ] ].
 	last at: aPath last put: aString
-]
-
-{ #category : 'accessing' }
-MFNumberSystemsReader >> source: aString [
-	"The text of a file of `common/main`."
-
-	source := aString
 ]
 
 { #category : 'private' }

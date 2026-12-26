@@ -211,10 +211,10 @@ MFSupplementalDataReader >> likely [
 
 { #category : 'reading' }
 MFSupplementalDataReader >> monthsOfUmmAlQura [
-	"The lengths of the months of the Umm al-Qura calendar, which CLDR does not have. They come from the source of ICU, which the script fetches at a pinned version. There is a number for each year, and the first day is a Julian day number. The highest of 12 bits is the first month, and says that this month has 30 days."
+	"The lengths of the months of the Umm al-Qura calendar, which CLDR does not have. They come from the source of ICU, which the script fetches at a pinned version. There is a number for each year, and the first day is a Julian day number. The highest of 12 bits is the first month, and says that this month has 30 days. The comments between the numbers have braces too."
 
 	| text textAfter |
-	text := self textOf: 'islamcal.cpp'.
+	text := String lf join: ((self textOf: 'islamcal.cpp') lines reject: [ :each | each trimLeft beginsWith: '//' ]).
 	textAfter := [ :prefix | text copyFrom: (text findString: prefix) + prefix size to: text size ].
 	^ Dictionary new
 		  at: 'firstYear' put: (textAfter value: 'UMALQURA_YEAR_START = ') asInteger;

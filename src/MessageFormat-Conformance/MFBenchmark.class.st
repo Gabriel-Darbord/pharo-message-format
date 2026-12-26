@@ -148,7 +148,7 @@ MFBenchmark >> parts [
 		  ('Lists' -> #( 'lists' )).
 		  ('Ranges' -> #( 'dateRanges' 'pluralRanges' )).
 		  ('Conversion of units' -> #( 'unitConversions' 'unitPreferences' 'unitUsageAliases' )).
-		  ('Rules of the calendars' -> #( 'calendars' 'japaneseEras' 'ummAlQura' )).
+		  ('Rules of the calendars' -> #( 'calendars' 'japaneseEras' 'ummAlQura' 'firstWeekdays' )).
 		  ('Patterns that all calendars share, when one is loaded' -> #( 'calendar-generic' )) }
 	  ,
 		  (#( 'buddhist' 'chinese' 'coptic' 'dangi' 'ethiopic' 'hebrew' 'indian' 'islamic' 'japanese' 'persian' 'roc' ) collect: [ :each |

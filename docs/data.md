@@ -77,7 +77,7 @@ MFLocaleData defaultDirectory: '/path/to/data' asFileReference
 `MFDataBuilder` makes the files from
 [cldr-json](https://github.com/unicode-org/cldr-json) and the Unicode character
 database. cldr-json leaves out what a language has for digits that it does not
-use, and the units. These come from the XML of
+use, which patterns a calendar has itself, and the units. These come from the XML of
 [CLDR](https://github.com/unicode-org/cldr) itself. Two tables are only in the source
 of [ICU](https://github.com/unicode-org/icu): the lengths of the months of the Umm
 al-Qura calendar, and the scale of Beaufort. Fetch all, at a version whose checksum the

@@ -38,7 +38,7 @@ all languages:
 | Lists | 0.4 | 0.6 | 21.3 |
 | Ranges | 4.0 | 5.2 | 70.3 |
 | Conversion of units | 4.6 | 4.6 | 4.6 |
-| Rules of the calendars | 1.0 | 1.0 | 1.0 |
+| Rules of the calendars | 1.2 | 1.2 | 1.2 |
 
 A program that writes no date in another calendar carries nothing more. The names and patterns of the
 calendars come only with `MFLocaleData current loadCalendar: 'hebrew'`:
@@ -47,14 +47,14 @@ calendars come only with `MFLocaleData current loadCalendar: 'hebrew'`:
 | --- | --- | --- | --- |
 | Patterns that all calendars share, once | 5.6 | 7.2 | 127.0 |
 | `buddhist` | 0.4 | 1.0 | 75.5 |
-| `chinese` | 4.6 | 5.5 | 72.5 |
-| `coptic` | 0.3 | 0.8 | 12.0 |
+| `chinese` | 3.7 | 4.5 | 63.3 |
+| `coptic` | 0.3 | 0.8 | 12.2 |
 | `dangi` | 4.5 | 5.4 | 71.8 |
-| `ethiopic` | 0.2 | 0.6 | 12.2 |
-| `hebrew` | 1.9 | 2.3 | 16.7 |
-| `indian` | 0.3 | 0.7 | 16.0 |
-| `islamic` | 2.6 | 3.0 | 25.8 |
-| `japanese` | 4.4 | 5.0 | 79.1 |
+| `ethiopic` | 0.2 | 0.6 | 12.3 |
+| `hebrew` | 1.2 | 1.6 | 16.2 |
+| `indian` | 0.3 | 0.7 | 16.1 |
+| `islamic` | 2.4 | 2.8 | 25.6 |
+| `japanese` | 4.0 | 4.5 | 78.5 |
 | `persian` | 0.2 | 0.6 | 13.2 |
 | `roc` | 0.5 | 1.0 | 73.8 |
 

@@ -136,6 +136,18 @@ MFCalendarTest >> testOneDateInEachCalendar [
 ]
 
 { #category : 'tests' }
+MFCalendarTest >> testOwnPatternBeforeSharedOne [
+	"Two patterns are equally near. The one for `yyyyMMMEd` is the same as the shared one, but English of India states it for the Islamic calendar itself."
+
+	self
+		assert: 'yMMMMEEEdd'
+		of: '1977-02-19'
+		in: 'en-IN'
+		calendar: 'islamic-umalqura'
+		writes: 'Sat, 01 Rabi\u02BB I, 1397 AH'
+]
+
+{ #category : 'tests' }
 MFCalendarTest >> testOwnPatternsFirst [
 	"Two patterns of Tigrinya are equally near: `MMM d` under `MMMd`, which is only for the Islamic calendar, and `dd MMMM` under `MMMMdd`, which all calendars share."
 
@@ -198,6 +210,16 @@ MFCalendarTest >> testTexts [
 		in: 'en'
 		calendar: 'chinese'
 		writes: 'Sixth Monthbis 1, 2025(yi-si)'
+]
+
+{ #category : 'tests' }
+MFCalendarTest >> testUmmAlQuraAtTheEndOfItsTable [
+	"The days are the ones of Node, up to the last year of the table."
+
+	| calendar |
+	calendar := MFCalendar named: 'islamic-umalqura'.
+	#( #( 1597 1 2514009 ) #( 1598 11 2514659 ) #( 1600 10 2515338 ) #( 1601 1 2515427 ) ) do: [ :each |
+		self assert: (calendar year: each first month: each second day: 1) julianDay equals: each third ]
 ]
 
 { #category : 'tests' }

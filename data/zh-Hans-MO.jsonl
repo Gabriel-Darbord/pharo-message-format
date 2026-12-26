@@ -1,9 +1,7 @@
-{"calendar-buddhist":{"dates":{"available":{"MEd":null,"Md":null}}}}
-{"calendar-chinese":{"dateRanges":{"fallback":null,"patterns":{"MEd":null,"Md":null}},"dates":{"available":{"MEd":null,"MMMMdd":false,"MMdd":false,"Md":null},"date":{"full":"U年MMMd日EEEE","long":"U年MMMd日","medium":"U年MMMd日"},"dateSkeletons":{"full":"UMMMEEEEd","long":"UMMMd","medium":"UMMMd"}}}}
+{"calendar-chinese":{"dateRanges":{"fallback":null,"patterns":{"MEd":null,"Md":null}},"dates":{"available":{"MMMMdd":false,"MMdd":false},"date":{"full":"U年MMMd日EEEE","long":"U年MMMd日","medium":"U年MMMd日"},"dateSkeletons":{"full":"UMMMEEEEd","long":"UMMMd","medium":"UMMMd"}}}}
 {"calendar-dangi":{"dateRanges":{"fallback":null,"patterns":{"MEd":null,"Md":null}},"dates":{"available":{"MEd":null,"MMMMdd":false,"MMdd":false,"Md":null},"date":{"full":"U年MMMd日EEEE","long":"U年MMMd日","medium":"U年MMMd日"},"dateSkeletons":{"full":"UMMMEEEEd","long":"UMMMd","medium":"UMMMd"}}}}
 {"calendar-generic":{"dateRanges":{"patterns":{"Hmv":null,"Hv":null,"yM":{"M":null},"yMEd":null,"yMMMEd":{"d":null},"yMd":null}},"dates":{"available":{"MEd":"M-dE","MMdd":"MM-dd","Md":"M-d","yyyyMEd":"Gy年M月d日，E","yyyyMd":"Gy年M月d日"},"date":{"short":"d/M/yyGGGGG"},"dateSkeletons":{"short":"GGGGGyyMd"}}}}
 {"calendar-islamic":{"dates":{"date":{"short":"Gd/M/yy"},"dateSkeletons":{"short":"GyyMd"}}}}
-{"calendar-japanese":{"dates":{"available":{"MEd":null,"Md":null}}}}
 {"calendar-roc":{"dates":{"available":{"MMM":"M月"},"date":{"short":"Gd/M/yy"},"dateSkeletons":{"short":"GyyMd"}}}}
 {"currencies":{"ANG":{"other":"荷兰安的列斯盾"},"CNY":{"symbol":"CN¥"},"MOP":{"symbol":"MOP$"},"NIO":{"other":"尼加拉瓜科多巴"},"XAG":{"name":"白银","other":"白银"}}}
 {"dateRanges":{"fallback":"{0}–{1}","patterns":{"Hmv":{"H":"vHH:mm–HH:mm","m":"vHH:mm–HH:mm"},"Hv":{"H":"vHH–HH"},"MEd":{"M":"M-dE至M-dE","d":"M-dE至M-dE"},"MMMEd":{"d":"M月d日E至M月d日E"},"Md":{"M":"M-d至M-d","d":"M-d至M-d"},"d":{"d":"d日至d日"},"yM":{"M":"y年M月至y年M月"},"yMEd":{"M":"d/M/yE至d/M/yE","d":"d/M/yE至d/M/yE","y":"d/M/yE至d/M/yE"},"yMMMEd":{"d":"y年M月d日E至M月d日E"},"yMd":{"M":"d/M/y至d/M/y","d":"d/M/y至d/M/y","y":"d/M/y至d/M/y"}}}}

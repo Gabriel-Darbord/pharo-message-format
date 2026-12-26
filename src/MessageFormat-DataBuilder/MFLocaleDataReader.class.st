@@ -7,12 +7,25 @@ Class {
 	#instVars : [
 		'source',
 		'name',
-		'systems'
+		'systems',
+		'skeletons'
 	],
 	#category : 'MessageFormat-DataBuilder-Builder',
 	#package : 'MessageFormat-DataBuilder',
 	#tag : 'Builder'
 }
+
+{ #category : 'private' }
+MFLocaleDataReader >> addOwnPatternsOf: aCalendarName from: aSection to: aDifference [
+	"A pattern of the calendar itself can be the same as the one of the generic calendar. It stays, because it wins over the patterns that the calendar shares."
+
+	| patterns own |
+	patterns := self at: #( 'dates' 'available' ) in: aSection.
+	own := (skeletons at: aCalendarName ifAbsent: [ #(  ) ]) select: [ :each | patterns includesKey: each ].
+	own ifEmpty: [ ^ self ].
+	patterns := (aDifference at: 'dates' ifAbsentPut: [ Dictionary new ]) at: 'available' ifAbsentPut: [ Dictionary new ].
+	own do: [ :each | patterns at: each put: ((aSection at: 'dates') at: 'available' at: each) ]
+]
 
 { #category : 'reading' }
 MFLocaleDataReader >> appendNames [
@@ -72,10 +85,11 @@ MFLocaleDataReader >> calendars [
 		at: 'calendar-generic'
 		put: (difference from: (self sectionsOfCalendar: (self calendarNamed: 'gregorian' in: 'cldr-dates-full')) to: generic).
 	self calendarNames do: [ :each |
-			result
-				at: 'calendar-' , each
-				put:
-				(difference from: generic to: (self sectionsOfCalendar: (self calendarNamed: each in: ('cldr-cal-{1}-full' format: { each })))) ].
+			| own changes |
+			own := self sectionsOfCalendar: (self calendarNamed: each in: ('cldr-cal-{1}-full' format: { each })).
+			changes := difference from: generic to: own.
+			self addOwnPatternsOf: each from: own to: changes.
+			result at: 'calendar-' , each put: changes ].
 	^ result
 ]
 
@@ -438,6 +452,13 @@ MFLocaleDataReader >> sectionsOfCalendar: aCalendar [
 		  at: 'dates' put: (self datesIn: aCalendar);
 		  at: 'dateRanges' put: (self dateRangesIn: aCalendar);
 		  yourself
+]
+
+{ #category : 'accessing' }
+MFLocaleDataReader >> skeletons: aDictionary [
+	"The skeletons for which the language, or a parent of it, has a pattern of a calendar in the XML of CLDR: see MFCalendarSkeletonsReader."
+
+	skeletons := aDictionary
 ]
 
 { #category : 'accessing' }

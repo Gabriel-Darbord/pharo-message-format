@@ -171,3 +171,60 @@ MFDataBuilderTest >> testOtherSystemHasOnlyDifferences [
 			('one' -> '{0} {1}').
 			('other' -> '{0}{1}') } asDictionary
 ]
+
+{ #category : 'tests' }
+MFDataBuilderTest >> testOwnPatternsOfACalendarStay [
+	"The pattern for `yM` is the shared one, and the calendar has it itself. The one for `y` is only shared."
+
+	| patterns difference |
+	patterns := { ('dates' -> { ('available' -> {
+		              ('yM' -> 'M y').
+		              ('y' -> 'y') } asDictionary) } asDictionary) } asDictionary.
+	difference := Dictionary new.
+	MFLocaleDataReader new
+		skeletons: { ('hebrew' -> #( 'yM' 'yQ' ) asSet) } asDictionary;
+		addOwnPatternsOf: 'hebrew' from: patterns to: difference;
+		addOwnPatternsOf: 'indian' from: patterns to: difference.
+	self assert: difference equals: { ('dates' -> { ('available' -> { ('yM' -> 'M y') } asDictionary) } asDictionary) } asDictionary
+]
+
+{ #category : 'tests' }
+MFDataBuilderTest >> testSkeletonsOfCalendars [
+	"Neither a pattern of the parent nor one that nobody confirmed is there."
+
+	| skeletons |
+	skeletons := MFCalendarSkeletonsReader new
+		             source: ('<dates><calendars>
+	<calendar type="hebrew"><dateTimeFormats><availableFormats>
+		<dateFormatItem id="yM">M y</dateFormatItem>
+		<dateFormatItem id="yMd">^^^</dateFormatItem>
+		<dateFormatItem id="y" draft="unconfirmed">y</dateFormatItem>
+	</availableFormats></dateTimeFormats></calendar>
+	<calendar type="roc"><dateTimeFormats><availableFormats><alias source="locale" path="x"/></availableFormats></dateTimeFormats></calendar>
+</calendars></dates>' copyReplaceAll: '^^^' with: (String new: 3 withAll: (Character value: 16r2191)));
+		             skeletons.
+	self assert: skeletons equals: { ('hebrew' -> #( 'yM' ) asSet) } asDictionary
+]
+
+{ #category : 'tests' }
+MFDataBuilderTest >> testTableAfterCommentsWithBraces [
+	"The source of ICU has the bits of the last years in a comment, with the brace that ends the table."
+
+	| directory table |
+	directory := FileSystem memory root.
+	directory / 'islamcal.cpp' writeStreamDo: [ :stream |
+			stream nextPutAll: 'UMALQURA_YEAR_START = 1300;
+static const int32_t UMALQURA_MONTHLENGTH[] = {
+    //* 1300 */ "0101 0101 0110",
+    0x0AAA,
+    //* 1301 */ "1101 0101 0100", };
+    0x0D54
+};
+CIVIL_EPOC = 1948440;
+(354.36720 * static_cast<double>(year)) + 460322.05' ].
+	table := MFSupplementalDataReader new
+		         source: directory;
+		         monthsOfUmmAlQura.
+	self assert: (table at: 'years') equals: #( 16rAAA 16rD54 ).
+	self assert: (table at: 'firstDay') equals: 2408762
+]

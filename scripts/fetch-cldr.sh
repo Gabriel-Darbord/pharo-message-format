@@ -34,22 +34,22 @@ check() {
 mkdir -p "$directory/cldr" "$directory/ucd"
 cd "$directory"
 
-curl -sSfL -o cldr.zip "https://github.com/unicode-org/cldr-json/releases/download/$version/cldr-$version-json-full.zip"
+curl -sSfL --retry 5 --retry-all-errors -o cldr.zip "https://github.com/unicode-org/cldr-json/releases/download/$version/cldr-$version-json-full.zip"
 check "$sum" cldr.zip
 unzip -q -o cldr.zip -d cldr
 rm cldr.zip
-curl -sSfL -o core.zip "https://unicode.org/Public/cldr/$core/core.zip"
+curl -sSfL --retry 5 --retry-all-errors -o core.zip "https://unicode.org/Public/cldr/$core/core.zip"
 check "$xml" core.zip
 unzip -q -o core.zip 'common/main/*' common/supplemental/units.xml -d cldr
 rm core.zip
 for file in islamcal units_converter; do
-  curl -sSfL -o "cldr/$file.cpp" "https://raw.githubusercontent.com/unicode-org/icu/$icu/icu4c/source/i18n/$file.cpp"
+  curl -sSfL --retry 5 --retry-all-errors -o "cldr/$file.cpp" "https://raw.githubusercontent.com/unicode-org/icu/$icu/icu4c/source/i18n/$file.cpp"
 done
 check a665b4eed397fc890786a27d27e80c754f71620101d79bc6a2b1bfa7d00bb6cb cldr/islamcal.cpp
 check 3ebe1ea3476508900a489db474590cbc3587b7bfd238092d29d5fb76159ece02 cldr/units_converter.cpp
 
 for file in UnicodeData CompositionExclusions; do
-  curl -sSf -o "ucd/$file.txt" "https://www.unicode.org/Public/$unicode/ucd/$file.txt"
+  curl -sSf --retry 5 --retry-all-errors -o "ucd/$file.txt" "https://www.unicode.org/Public/$unicode/ucd/$file.txt"
 done
 check 2e1efc1dcb59c575eedf5ccae60f95229f706ee6d031835247d843c11d96470c ucd/UnicodeData.txt
 check 2f239196ef3b5b61db5cc476e9bd80f534d15aa1b74e1be1dea5d042a344c85f ucd/CompositionExclusions.txt

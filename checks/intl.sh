@@ -31,7 +31,7 @@ cd "$directory"
 
 if [ ! -d zoneinfo ]; then
   wheel=tzdata-2026.1-py2.py3-none-any.whl
-  curl -sSfL -o "$wheel" "https://files.pythonhosted.org/packages/b0/70/d460bd685a170790ec89317e9bd33047988e4bce507b831f5db771e142de/$wheel"
+  curl -sSfL --retry 5 --retry-all-errors -o "$wheel" "https://files.pythonhosted.org/packages/b0/70/d460bd685a170790ec89317e9bd33047988e4bce507b831f5db771e142de/$wheel"
   echo "4b1d2be7ac37ceafd7327b961aa3a54e467efbdb563a23655fbfe0d39cfc42a9  $wheel" | shasum -a 256 -c - >/dev/null
   unzip -q "$wheel" 'tzdata/zoneinfo/*'
   mv tzdata/zoneinfo zoneinfo

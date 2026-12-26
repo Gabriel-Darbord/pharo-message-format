@@ -86,11 +86,11 @@ MFDateRangePatterns >> setSection: aDictionary [
 
 { #category : 'accessing' }
 MFDateRangePatterns >> widerPatternAt: aLetter for: aSkeleton lengths: someLengths [
-	"The days 10 and 12 of two months need the month too, the ones of two years also the year, and the ones of two eras all three."
+	"The days 10 and 12 of two months need the month too, the ones of two years also the year, and the ones of two eras all three. Two years of different eras need only the era."
 
 	| wider |
 	wider := someLengths copy.
-	wider at: $M ifAbsentPut: [ 1 ].
+	(someLengths includesKey: $d) ifTrue: [ wider at: $M ifAbsentPut: [ 1 ] ].
 	aLetter = $G ifTrue: [ wider at: $y ifAbsentPut: [ 1 ] ].
 	wider at: aLetter ifAbsentPut: [ 1 ].
 	^ (self nearestTo: wider) ifNotNil: [ :entry | entry patternAt: aLetter for: aSkeleton ]

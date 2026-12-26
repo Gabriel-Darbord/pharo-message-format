@@ -122,6 +122,29 @@ MFDateRangeFormatTest >> testTimesOfTwoDays [
 ]
 
 { #category : 'tests' }
+MFDateRangeFormatTest >> testTwoLettersOfOneField [
+	"The pattern of Persian for two months is `LLL - MMM y G`, with a word in the place of the line. Both letters are months."
+
+	| format moments |
+	format := MFDateRangeFormat locale: (self locale: 'fa') skeleton: 'yMMM' calendar: (MFCalendar named: 'japanese').
+	moments := #( '2045-03-10' '2045-04-22' ) collect: [ :each | MFMoment readFrom: each ].
+	self
+		assert: (format textFrom: moments first to: moments last)
+		equals:
+		(self unescaped: '\u0645\u0627\u0631\u0633 \u062A\u0627 \u0622\u0648\u0631\u06CC\u0644 \u06F2\u06F7 \u0631\u06CC\u0648\u0627')
+]
+
+{ #category : 'tests' }
+MFDateRangeFormatTest >> testYearsOfTwoEras [
+	"The pattern of Hausa for a year has no era. Two eras need it, but no month."
+
+	| format moments |
+	format := MFDateRangeFormat locale: (self locale: 'ha') skeleton: 'y' calendar: (MFCalendar named: 'japanese').
+	moments := #( '2004-05-15' '2047-04-23' ) collect: [ :each | MFMoment readFrom: each ].
+	self assert: (format textFrom: moments first to: moments last) equals: (self unescaped: 'Heisei 16\u2009\u2013\u2009Reiwa 29')
+]
+
+{ #category : 'tests' }
 MFDateRangeFormatTest >> testZoneOfTheFirstDate [
 
 	self

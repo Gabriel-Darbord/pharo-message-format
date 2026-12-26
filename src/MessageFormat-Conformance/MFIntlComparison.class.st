@@ -254,8 +254,9 @@ MFIntlComparison >> hasHabitOfAgain: aCase [
 { #category : 'explaining' }
 MFIntlComparison >> hasHabitOfDayPeriod: aCase [
 
-	<reason: 'ICU names the finer parts of the day in all ranges when the pattern h in availableFormats has B' kinds:
-	#( 'dateRange' )>
+	<reason:
+	'ICU keeps one pattern for a and B in intervalFormats, and names the finer parts of the day when the language has B there or in the pattern h of availableFormats'
+	kinds: #( 'dateRange' )>
 	^ self isDateRange: aCase withHabits: #( dayPeriod )
 ]
 
@@ -297,7 +298,7 @@ MFIntlComparison >> hasHabitOfLeapMonths: aCase [
 MFIntlComparison >> hasHabitOfLetters: aCase [
 
 	<reason:
-	'ICU searches intervalFormats with the letters L and c of a month or weekday that stands alone, and CLDR has M and E there'
+	'ICU searches intervalFormats with the letters L, c and Y of a month, weekday or year in the pattern of one date, and CLDR has M, E and y there'
 	kinds: #( 'dateRange' )>
 	^ self isDateRange: aCase withHabits: #( letters )
 ]
@@ -325,6 +326,30 @@ MFIntlComparison >> hasHabitOfShortMonths: aCase [
 	'In CLDR the short months of dangi are the ones of chinese, which are an alias to the long ones there. ICU follows the alias inside dangi'
 	kinds: #( 'calendar' 'calendarRange' )>
 	^ (self calendarOf: aCase) name = 'dangi' and: [ self isDateRange: aCase withHabits: #( shortMonths ) ]
+]
+
+{ #category : 'explaining' }
+MFIntlComparison >> hasHabitOfSplits: aCase [
+	"In Persian the pattern for two months is `LLL - MMM y G`, with its own word in the place of the line."
+
+	<reason:
+	'ICU finds the second date of a pattern in intervalFormats by a letter that comes again. A pattern with L for the first month and M for the second one has none, and V8 then writes the first date alone'
+	kinds: #( 'dateRange' )>
+	^ self isDateRange: aCase withHabits: #( splits )
+]
+
+{ #category : 'explaining' }
+MFIntlComparison >> hasHabitOfStyles: aCase [
+	"Chinese has only the full style for `ethiopic` and `coptic`. In Hong Kong the short one is then the one of `zh` in ICU, and the one of `generic` in `zh-Hans-HK` in CLDR."
+
+	<reason:
+	'ICU has one table for the four dateFormats of a calendar. When a parent of the language has one of its own there, ICU takes the other ones from this parent too'
+	kinds: #( 'calendar' 'calendarRange' )>
+	^ (MFIntlCalendar parentsOf: (self localeOf: aCase) withStylesFor: (self calendarOf: aCase)) anySatisfy: [ :name |
+			  #( #(  ) #( joins ) #( plainJoins ) ) anySatisfy: [ :each |
+					  self isDateRange: aCase withHabits: {
+							  #again.
+							  (#styles -> name) } , each ] ]
 ]
 
 { #category : 'explaining' }
@@ -370,11 +395,13 @@ MFIntlComparison >> hasHabitsOfCalendars: aCase [
 
 { #category : 'explaining' }
 MFIntlComparison >> hasHabitsTogether: aCase [
-	"The methods whose names start with `hasHabitOf` have one of them."
+	"The methods whose names start with `hasHabitOf` have one of them. The parts of the day are asked for by themselves: ICU does not name them in all calendars."
 
 	<reason: 'Several habits of ICU and V8 in ranges of dates together, see MFIntlDateRangeFormat' kinds: #( 'dateRange' )>
-	^ (self gapsOf: aCase) , #( #(  ) ) anySatisfy: [ :each |
-		  self isDateRange: aCase withHabits: MFIntlDateRangeFormat habits , each ]
+	^ {
+		  MFIntlDateRangeFormat habits.
+		  (MFIntlDateRangeFormat habits copyWithout: #dayPeriod) } anySatisfy: [ :habits |
+		  (self gapsOf: aCase) , #( #(  ) ) anySatisfy: [ :each | self isDateRange: aCase withHabits: habits , each ] ]
 ]
 
 { #category : 'explaining' }
@@ -387,9 +414,16 @@ MFIntlComparison >> hasLargeNumber: aCase [
 
 { #category : 'explaining' }
 MFIntlComparison >> hasLatinNames: aCase [
+	"Before 1970 the name of the zone can differ too."
 
 	<reason: 'ICU takes the names of sr-Cyrl-ME from sr-Latn-ME' kinds: #( 'unit' 'currency' 'date' )>
-	^ (aCase at: 'locale') = 'sr-Cyrl-ME' and: [ (self digitsIn: (self simplified: (aCase at: 'ours'))) = (self digitsIn: (self simplified: (aCase at: 'text'))) ]
+	| expected |
+	(aCase at: 'locale') = 'sr-Cyrl-ME' ifFalse: [ ^ false ].
+	expected := self digitsIn: (self simplified: (aCase at: 'text')).
+	(self digitsIn: (self simplified: (aCase at: 'ours'))) = expected ifTrue: [ ^ true ].
+	^ ((aCase at: 'options') includesKey: 'skeleton') and: [
+			  #( true false ) anySatisfy: [ :isLong |
+				  (self digitsIn: (self simplified: (self textWithOldZoneFor: aCase isLong: isLong))) = expected ] ]
 ]
 
 { #category : 'explaining' }
@@ -523,6 +557,19 @@ MFIntlComparison >> hasPluralBeforeRounding: aCase [
 ]
 
 { #category : 'explaining' }
+MFIntlComparison >> hasPrefixOutsideUnit: aCase [
+	"In Swahili `lita -12`, but `-lita 12-3` with the digits `arab`, whose pattern for ranges lets both numbers share the sign. In Sinhala the compact form of a million stands before the number, and changes places with the unit."
+
+	<reason:
+	'ICU writes a sign or a compact form that both numbers of a range share before the unit, and the one of a single number after it'
+	kinds: #( 'unitRange' )>
+	| hasPrefix |
+	hasPrefix := ((aCase at: 'options') at: 'pharo:notation' ifAbsent: [ nil ]) = 'compact' or: [
+		             (aCase at: 'value') allSatisfy: [ :each | each beginsWith: '-' ] ].
+	^ hasPrefix and: [ (aCase at: 'ours') sorted = (aCase at: 'text') sorted ]
+]
+
+{ #category : 'explaining' }
 MFIntlComparison >> hasRulesOfLanguage: aCase [
 	"The parent of pt-AO is pt-PT and the one of hi-Latn is en-IN. Only the words can be different then."
 
@@ -533,16 +580,6 @@ MFIntlComparison >> hasRulesOfLanguage: aCase [
 	(locale parentNames anySatisfy: [ :each |
 		 each = 'pt-PT' or: [ each ~= 'root' and: [ (each copyUpTo: $-) ~= locale id language ] ] ]) ifFalse: [ ^ false ].
 	^ (self withoutWords: (aCase at: 'ours')) = (self withoutWords: (aCase at: 'text'))
-]
-
-{ #category : 'explaining' }
-MFIntlComparison >> hasSignOutsideUnit: aCase [
-	"In Swahili `lita -12`, but `-lita 12-3` with the digits `arab`, whose pattern for ranges lets both numbers share the sign."
-
-	<reason: 'ICU writes the sign that both numbers of a range share before the unit, and the sign of one number after it' kinds:
-	#( 'unitRange' )>
-	^ ((aCase at: 'value') allSatisfy: [ :each | each beginsWith: '-' ]) and: [
-		  (aCase at: 'ours') ~= (aCase at: 'text') and: [ (aCase at: 'ours') sorted = (aCase at: 'text') sorted ] ]
 ]
 
 { #category : 'explaining' }

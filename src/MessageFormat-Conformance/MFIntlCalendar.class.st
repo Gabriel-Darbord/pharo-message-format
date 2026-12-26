@@ -4,6 +4,7 @@ I am a calendar with the patterns that ICU 78 has for it. The files of ICU are m
 - `joins`: the root of ICU sends the `dateTimeFormats` of these calendars to the ones of the generic calendar, and forgets the ones with `type=""atTime""`. So ICU joins a date and a time with the ones of the Gregorian calendar. In a range it takes the `dateTimeFormats` of the Gregorian calendar for all calendars.
 - `plainJoins`: when the language has none with this type in the Gregorian calendar either, ICU takes the `dateTimeFormats` without it. The files in JSON do not tell, because they repeat the patterns without the type then.
 - `times` with the name of a locale: in CLDR the `timeFormats` of the generic calendar are an alias to the ones of the Gregorian calendar in the same language. The root of ICU has a copy in the place of the alias. So a language whose generic calendar has no patterns of its own gets the `timeFormats` of a parent or of the root.
+- `styles` with the name of a locale: CLDR searches each of the four `dateFormats` of a calendar by itself, and ICU has one table for them. Chinese has only the full one for `ethiopic`, and CLDR takes the short one from the generic calendar in `zh-Hans-HK`. ICU stops at the table of `zh`.
 - `shortMonths`: in CLDR the months of the Korean calendar `dangi` are an alias to the ones of `chinese`, and the short months of `chinese` an alias to its long ones. ICU follows the second alias inside `dangi`. So a language with long names for `dangi` alone, such as Czech, gets them as the short ones too.
 
 ```smalltalk
@@ -50,6 +51,20 @@ MFIntlCalendar class >> on: aCalendar habits: symbols [
 		  yourself
 ]
 
+{ #category : 'accessing' }
+MFIntlCalendar class >> parentsOf: aLocale withStylesFor: aCalendar [
+	"The names of the parents that have `dateFormats` for the calendar itself, not only for the generic one, and other ones than the language."
+
+	| section styles |
+	section := 'calendar-' , (aLocale data dataNameOfCalendar: aCalendar name).
+	styles := (aCalendar sectionAt: 'dates' in: aLocale) at: 'date'.
+	^ aLocale parentNames select: [ :each |
+			  | parent own |
+			  parent := aLocale data localeNamed: each.
+			  own := (parent sectionAt: section) at: 'dates' ifAbsent: [ Dictionary new ].
+			  (own includesKey: 'date') and: [ ((aCalendar sectionAt: 'dates' in: parent) at: 'date') ~= styles ] ]
+]
+
 { #category : 'converting' }
 MFIntlCalendar >> dateAtJulianDay: anInteger [
 
@@ -81,9 +96,11 @@ MFIntlCalendar >> sectionAt: aName in: aLocale [
 	(habits includes: #plainJoins) ifTrue: [ result at: 'atTime' put: (result at: 'both') ].
 	(habits includesAny: #( joins plainJoins )) ifTrue: [ result at: 'both' put: (gregorian at: 'both') ].
 	(habits includes: #shortMonths) ifTrue: [ result at: 'months' put: (self withShortMonthsIn: (result at: 'months')) ].
-	habits
-		detect: [ :each | each isAssociation ]
-		ifFound: [ :times | result at: 'time' put: (((aLocale data localeNamed: times value) sectionAt: 'dates') at: 'time') ].
+	self withParentFor: #times in: aLocale do: [ :parent | result at: 'time' put: ((parent sectionAt: 'dates') at: 'time') ].
+	self
+		withParentFor: #styles
+		in: aLocale
+		do: [ :parent | result at: 'date' put: ((calendar sectionAt: 'dates' in: parent) at: 'date') ].
 	^ result
 ]
 
@@ -92,6 +109,15 @@ MFIntlCalendar >> setCalendar: aCalendar habits: symbols [
 
 	calendar := aCalendar.
 	habits := symbols
+]
+
+{ #category : 'private' }
+MFIntlCalendar >> withParentFor: aSymbol in: aLocale do: aBlock [
+	"Give the block the locale from which this habit takes its patterns, when I have the habit."
+
+	habits
+		detect: [ :each | each isAssociation and: [ each key = aSymbol ] ]
+		ifFound: [ :each | aBlock value: (aLocale data localeNamed: each value) ]
 ]
 
 { #category : 'private' }

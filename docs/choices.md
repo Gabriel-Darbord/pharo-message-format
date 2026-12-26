@@ -44,6 +44,8 @@ then ICU. This page names what was open, and what the library does.
 - CLDR has special patterns for a currency whose sign is a letter. The library
   uses the rule for the space between a letter and a digit instead, as ICU does.
 - In compact forms, a group sign needs two digits before it: 1000T, 10,000T.
+- A few patterns of CLDR have no groups, such as `0%` in Sindhi with the digits of Persian.
+  `useGrouping=always` then makes groups of three digits, as ICU does.
 - CLDR has compact forms for exactly 1. They are not used for -1.
 - With `pharo:notation`, the plural form is the one of the whole number, as in ICU:
   "1E6 files" and "1K files", although English writes 1 before the letter. For a

@@ -112,6 +112,35 @@ MFRandomComparisonTest >> testIntlDifferences [
 ]
 
 { #category : 'tests' }
+MFRandomComparisonTest >> testIntlHabits [
+	"Two ranges as Node writes them, each with a habit of ICU, and the same ones with a fault in the last number."
+
+	| texts comparison casesWith |
+	texts := {
+		         (self unescaped: '21/1/2092 \u4E0A\u53489:47\u81F3\u4E2D\u534812:49').
+		         (self unescaped: '\u0DB8\u0DD2\u0DB8\u0DD3 1.5\u20132.5') }.
+	casesWith := [ :someTexts |
+		             {
+			             {
+				             'dateRange'.
+				             'zh-Hant-HK'.
+				             #( '2092-01-21T09:47:51Z' '2092-01-21T12:49:35Z' ).
+				             #( 'skeleton' 'yMddjm' 'timeZone' 'UTC' ).
+				             someTexts first }.
+			             {
+				             'unitRange'.
+				             'si'.
+				             #( '1458827' '2474715' ).
+				             #( 'unit' 'meter' 'unitDisplay' 'narrow' 'pharo:notation' 'compact' ).
+				             someTexts second } } ].
+	comparison := self comparisonOf: (casesWith value: texts).
+	self assertEmpty: comparison differences.
+	self assert: comparison explained size equals: 2.
+	comparison := self comparisonOf: (casesWith value: (texts collect: [ :each | each , '1' ])).
+	self assert: comparison differences size equals: 2
+]
+
+{ #category : 'tests' }
 MFRandomComparisonTest >> testIntlLists [
 	"The third text is wrong in Spanish, and the fourth is the one that ICU writes."
 

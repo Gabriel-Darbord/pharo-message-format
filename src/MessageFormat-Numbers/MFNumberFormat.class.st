@@ -235,13 +235,14 @@ MFNumberFormat >> formatFrom: aNumber to: anotherNumber [
 MFNumberFormat >> group: aString on: parts [
 	"Add the integer digits with the group signs."
 
-	| size primary secondary start end sign |
+	| size sizes primary secondary start end sign |
 	aString ifEmpty: [ ^ self ].
 	size := aString size.
-	primary := self pattern primaryGroup.
+	sizes := self groupSizes.
+	primary := sizes first.
 	(primary = 0 or: [ size - primary < self minimumGroupingDigits ]) ifTrue: [
 		^ parts add: #integer -> (self symbols digitsFor: aString) ].
-	secondary := self pattern secondaryGroup.
+	secondary := sizes last.
 	sign := self groupSign.
 	start := 1.
 	end := size - primary \\ secondary.
@@ -261,6 +262,20 @@ MFNumberFormat >> group: aString on: parts [
 MFNumberFormat >> groupSign [
 
 	^ self symbols symbolAt: 'group'
+]
+
+{ #category : 'private' }
+MFNumberFormat >> groupSizes [
+	"How many digits the group next to the decimal sign has, and the other ones. Some patterns, such as `0%`, have no groups. When the program always asks for them, they have three digits."
+
+	| primary |
+	primary := self pattern primaryGroup.
+	^ (primary = 0 and: [ grouping = #always ])
+		  ifTrue: [ #( 3 3 ) ]
+		  ifFalse: [
+				  {
+					  primary.
+					  self pattern secondaryGroup } ]
 ]
 
 { #category : 'settings' }

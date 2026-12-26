@@ -26,15 +26,17 @@ MFDateRangePattern class >> first: aDatePattern second: anotherDatePattern isLat
 
 { #category : 'instance creation' }
 MFDateRangePattern class >> from: aDatePattern isLaterFirst: aBoolean [
-	"CLDR writes both halves as one pattern. The second one starts at the first field that comes again."
+	"CLDR writes both halves as one pattern. The second one starts at the first field that comes again. The letters can differ: in `LLL - MMM y` both are months."
 
-	| letters items index |
-	letters := Set new.
+	| symbols items index |
+	symbols := Set new.
 	items := aDatePattern items.
 	index := items findFirst: [ :each |
 			         each isField and: [
-					         (letters includes: each symbol) or: [
-							         letters add: each symbol.
+					         | symbol |
+					         symbol := each rangeSymbol ifNil: [ each symbol ].
+					         (symbols includes: symbol) or: [
+							         symbols add: symbol.
 							         false ] ] ].
 	index = 0 ifTrue: [ index := items size + 1 ].
 	^ self
@@ -95,6 +97,12 @@ MFDateRangePattern >> partsFrom: aMoment to: anotherMoment in: aLocale calendar:
 	isLaterFirst ifTrue: [ moments := moments reversed ].
 	^ ((MFDateFormat locale: aLocale pattern: first calendar: aCalendar) partsFor: moments first)
 	  , ((MFDateFormat locale: aLocale pattern: second calendar: aCalendar) partsFor: moments last)
+]
+
+{ #category : 'accessing' }
+MFDateRangePattern >> second [
+
+	^ second
 ]
 
 { #category : 'initialization' }

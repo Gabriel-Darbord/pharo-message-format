@@ -1,16 +1,17 @@
 "
 I write ranges of dates with some habits of ICU 78 and V8 that LDML does not ask for. MFIntlComparison uses me to say whether a difference comes from one of them:
 
-- `letters`: ICU looks for the patterns of a range with the letters of the pattern of one date. When this has `L` or `c`, for a month or a weekday that stands alone, it finds nothing, because the skeletons of `intervalFormats` in CLDR have only `M` and `E`.
+- `letters`: ICU looks for the patterns of a range with the letters of the pattern of one date. When this has `L` or `c`, for a month or a weekday that stands alone, it finds nothing, because the skeletons of `intervalFormats` in CLDR have only `M` and `E`. It is the same for a year with `Y`: `yMMM` in `availableFormats` is `LLL Y` in Scottish Gaelic. ICU then adds the day and the year to two times of different years, as if the year was missing.
 - `zone`: the long name of a time zone becomes the short one, because the skeletons of `intervalFormats` have only one `v`.
 - `again`: ICU makes a skeleton from the pattern of one date, and then a pattern from this skeleton. The second pattern can be another one: `H:mm:ss` finds `Hms` in `availableFormats`, and `HH:mm:ss` the style `medium` of `timeFormats`.
-- `dayPeriod`: when the pattern `h` in `availableFormats` names the finer parts of the day with `B`, ICU names them in all ranges of 12 hours.
+- `dayPeriod`: ICU has one place for the patterns with the greatest difference `a` and `B` in `intervalFormats`, and Chinese in Hong Kong has both, so the one of `B` is taken. Also, when the pattern `h` in `availableFormats` names the finer parts of the day with `B`, ICU names them in all ranges of 12 hours.
 - `weekday`: a long weekday becomes short when the pattern in `intervalFormats` has `EEE` or `ccc` under a skeleton with one `E`.
 - `digits`: a date with two digits loses them before two times with seconds. The skeletons of `intervalFormats` have no seconds, and ICU then searches `availableFormats` with a skeleton without lengths.
 - `midnight`: Japanese counts from 0 to 11 with `K`, and JavaScript from 12 to 11.
 - `eras`: when a month was asked for without a year, ICU finds no pattern in `intervalFormats` for two eras, and writes neither the years nor the eras. It is the same for `yyMMMM` when the nearest skeleton is `yMMMM`, because there is no `GyMMMM`, and ICU searches another one only when the lengths are the same.
 - `yearCycles`: ICU takes the cycles of 60 years of the Chinese calendar for eras. CLDR has no era in it, so for me 1983 and 1984 differ in the year only.
 - `leapMonths`: ICU compares the numbers of two months, and a leap month has the number of the month before it. A range between both is then written like one inside a month.
+- `splits`: a pattern of `intervalFormats` has both dates, and the second one starts at the field that comes again. ICU compares the letters. Persian has `LLL` for the first month and `MMM` for the second one in the generic calendar, so ICU finds no second date, and V8 writes the first one alone.
 "
 Class {
 	#name : 'MFIntlDateRangeFormat',
@@ -26,7 +27,7 @@ Class {
 MFIntlDateRangeFormat class >> habits [
 	"All that I know."
 
-	^ #( again letters zone dayPeriod weekday digits midnight eras yearCycles leapMonths )
+	^ #( again letters zone dayPeriod weekday digits midnight eras yearCycles leapMonths splits )
 ]
 
 { #category : 'instance creation' }
@@ -41,14 +42,16 @@ MFIntlDateRangeFormat class >> locale: aLocale skeleton: aString calendar: aCale
 
 { #category : 'private' }
 MFIntlDateRangeFormat >> addedLettersAt: aLetter [
-	"With the letter L the month counts as missing."
+	"With the letter L the month counts as missing, and with Y the year."
 
-	((habits includes: #letters) and: [ self hasDate and: [ date text includes: $L ] ]) ifFalse: [ ^ super addedLettersAt: aLetter ].
-	aLetter = $M ifFalse: [ ^ super addedLettersAt: aLetter ].
-	^ (patterns entryFor: time) ifNotNil: [
-			  (date rangeLengths includesKey: $d)
-				  ifTrue: [ 'M' ]
-				  ifFalse: [ 'Md' ] ]
+	| missing |
+	((habits includes: #letters) and: [ self hasDate and: [ (patterns entryFor: time) isNotNil ] ]) ifFalse: [
+		^ super addedLettersAt: aLetter ].
+	missing := (aLetter = $M and: [ date text includes: $L ]) or: [ aLetter = $y and: [ date text includes: $Y ] ].
+	missing ifFalse: [ ^ super addedLettersAt: aLetter ].
+	^ (date rangeLengths includesKey: $d)
+		  ifTrue: [ aLetter asString ]
+		  ifFalse: [ aLetter asString , 'd' ]
 ]
 
 { #category : 'private' }
@@ -83,10 +86,19 @@ MFIntlDateRangeFormat >> hasNoErasFor: aLetter [
 ]
 
 { #category : 'private' }
-MFIntlDateRangeFormat >> namesDayPeriods [
+MFIntlDateRangeFormat >> isSplitByLetters: aPattern [
+	"Whether the second half starts with a letter that is in the first one."
 
-	((habits includes: #dayPeriod) and: [ time rangeLengths includesKey: $h ]) ifFalse: [ ^ false ].
-	^ ((calendar sectionAt: 'dates' in: locale) at: 'available' at: 'h') includes: $B
+	| start |
+	start := aPattern second items detect: [ :each | each isField ] ifNone: [ ^ true ].
+	^ aPattern first items anySatisfy: [ :each | each isField and: [ each symbol = start symbol ] ]
+]
+
+{ #category : 'private' }
+MFIntlDateRangeFormat >> namesDayPeriods [
+	"Whether ICU names the finer parts of the day also when both times have the same half of the day."
+
+	^ (time rangeLengths includesKey: $h) and: [ ((calendar sectionAt: 'dates' in: locale) at: 'available' at: 'h') includes: $B ]
 ]
 
 { #category : 'private' }
@@ -115,6 +127,17 @@ MFIntlDateRangeFormat >> setLocale: aLocale skeleton: aString calendar: aCalenda
 ]
 
 { #category : 'private' }
+MFIntlDateRangeFormat >> sharedPatternAt: aLetter [
+
+	| pattern |
+	pattern := super sharedPatternAt: aLetter.
+	(pattern isNil or: [ (habits includes: #splits) not ]) ifTrue: [ ^ pattern ].
+	^ (self isSplitByLetters: pattern)
+		  ifTrue: [ pattern ]
+		  ifFalse: [ MFDateRangePattern first: single pattern second: (MFDatePattern items: #(  )) isLaterFirst: false ]
+]
+
+{ #category : 'private' }
 MFIntlDateRangeFormat >> short: aSkeleton [
 	"With one digit in the place of two, but for a year."
 
@@ -134,10 +157,10 @@ MFIntlDateRangeFormat >> timePatternAt: aLetter [
 	keptDate := date.
 	letter := aLetter.
 	(habits includes: #zone) ifTrue: [ time := MFDateSkeleton from: (time text copyReplaceAll: 'zzzz' with: 'z') ].
-	self namesDayPeriods ifTrue: [
+	(habits includes: #dayPeriod) ifTrue: [
 			aLetter = $a
 				ifTrue: [ letter := $B ]
-				ifFalse: [ time := MFDateSkeleton from: 'B' , (time text copyWithout: $a) ] ].
+				ifFalse: [ self namesDayPeriods ifTrue: [ time := MFDateSkeleton from: 'B' , (time text copyWithout: $a) ] ] ].
 	((habits includes: #digits) and: [ (patterns entryFor: time) isNil ]) ifTrue: [
 			date := self short: date.
 			time := self short: time ].

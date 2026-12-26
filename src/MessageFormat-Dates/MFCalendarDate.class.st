@@ -43,9 +43,11 @@ MFCalendarDate >> = anObject [
 
 { #category : 'converting' }
 MFCalendarDate >> asDate [
-	"The date of Pharo, in the Gregorian calendar."
+	"The date of Pharo, in the Gregorian calendar. As all dates that a program makes with `Date year:month:day:`, it is in the time zone of the image."
 
-	^ Date julianDayNumber: self julianDay
+	| date |
+	date := Date julianDayNumber: self julianDay.
+	^ Date year: date year month: date monthIndex day: date dayOfMonth
 ]
 
 { #category : 'accessing' }

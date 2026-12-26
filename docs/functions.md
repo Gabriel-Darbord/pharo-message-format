@@ -84,9 +84,9 @@ option `unit`, or from a `MFMeasure`. The names are the ones of CLDR:
 ">>> '3 kilometers to go'"
 ```
 
-`unitDisplay` is `short`, `narrow` or `long`. The option `usage` asks for the
-units of a country. This library does not convert: it reports
-`unsupported-operation` and keeps the unit.
+`unitDisplay` is `short`, `narrow` or `long`. The option `usage`, such as `road` or
+`person-height`, converts the amount to the unit that fits the reader: see
+[Units that fit the reader](units.md).
 
 ## Dates and times
 
@@ -107,7 +107,8 @@ A message says how much of the date to show, and the language decides how.
 
 These options must stand in the message, not in a variable. All three functions
 also have `timeZone` and `calendar`, and the two with a time have `hour12`
-(`true` or `false`). These may come from a variable.
+(`true` or `false`). These may come from a variable. [Calendars](calendars.md) says which
+ones there are, and how to load their names.
 
 ```smalltalk
 (MessageFormat locale: 'fr' source: 'Fermé le {$day :date fields=month-day-weekday length=long}.')
@@ -140,6 +141,26 @@ a Linux distribution, and give its directory:
 ```smalltalk
 MFTimeZoneFiles default: (MFTimeZoneFiles on: 'zoneinfo' asFileReference)
 ```
+
+## Ranges
+
+The standard has no ranges. The functions for numbers, currencies, units, dates and
+times take the option `pharo:to` with the end of a range, or a value that is a
+`MFRange`: see [Ranges](ranges.md).
+
+```smalltalk
+(MessageFormat locale: 'en' source: '{$low :integer pharo:to=$high} files')
+	format: { ('low' -> 3). ('high' -> 5) }.
+">>> '3–5 files'"
+```
+
+## Relative times and lists
+
+The standard has no functions for these two, so ours have a namespace:
+
+- `:pharo:relativeTime` writes "3 days ago" and "yesterday": see
+  [Relative times](relative-times.md).
+- `:pharo:list` writes "Anna, Ben, and Carla": see [Lists](lists.md).
 
 ## Your own functions
 

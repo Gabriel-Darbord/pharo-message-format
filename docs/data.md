@@ -25,6 +25,18 @@ The text of the files stays compressed in the image. The library reads a section
 when a message needs it, and `flush` forgets what it read.
 [Benchmarks](benchmarks.md) says what this weighs.
 
+## Load a calendar
+
+The Gregorian calendar is always there. The names and patterns of [another
+calendar](calendars.md) are read only when the program asks for them. They count for the
+languages that are loaded, and for the ones that come later:
+
+```smalltalk
+MFLocaleData current loadCalendar: 'hebrew'.
+MFLocaleData current loadCalendar: #( 'japanese' 'persian' ).
+MFLocaleData current loadAllCalendars
+```
+
 ## The parents of a language
 
 A language falls back to its parent as CLDR says, not only by cutting its name:
@@ -40,7 +52,8 @@ list of a locale starts with the locale itself:
 ">>> 'zh-Hant'"
 ```
 
-A name can have the extensions `nu` for the digits and `hc` for the hours:
+A name can have extensions: `nu` for the digits, `hc` for the hours,
+[`ca`](calendars.md) for the calendar, and [`mu`, `ms` and `rg`](units.md#which-reader) for the units.
 
 ```smalltalk
 (MessageFormat locale: 'ar-u-nu-arab' source: '{1234.5 :number}') format size.

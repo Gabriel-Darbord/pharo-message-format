@@ -1,5 +1,5 @@
 "
-I measure how long it takes to read and to format messages and to load languages, and what the data weighs in the image. The page `docs/benchmarks.md` holds a result of mine. This writes its two tables again, in a few minutes:
+I measure how long it takes to read and to format messages and to load languages, and what the data weighs in the image. The page `docs/benchmarks.md` holds a result of mine. This writes its three tables again, in a few minutes:
 
 ```smalltalk
 MFLocaleData current load: 'fr'.

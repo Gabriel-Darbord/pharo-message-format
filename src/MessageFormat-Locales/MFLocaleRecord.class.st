@@ -114,3 +114,10 @@ MFLocaleRecord >> sizeInBytes [
 
 	^ sections sumNumbers: [ :each | each sizeInBytes ]
 ]
+
+{ #category : 'accessing' }
+MFLocaleRecord >> sizeInBytesOf: aCollection [
+	"What my sections with these names take. A locale has no section for what it takes from its parent."
+
+	^ aCollection sumNumbers: [ :each | sections at: each ifPresent: [ :section | section sizeInBytes ] ifAbsent: [ 0 ] ]
+]

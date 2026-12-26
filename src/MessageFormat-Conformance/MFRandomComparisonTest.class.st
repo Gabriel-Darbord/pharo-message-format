@@ -295,6 +295,23 @@ MFRandomComparisonTest >> testIntlRelativeTimes [
 ]
 
 { #category : 'tests' }
+MFRandomComparisonTest >> testIntlShortMonths [
+	"Czech has long names for the months of `dangi` only. The second text has the wrong one."
+
+	| comparison texts |
+	texts := { '1953 Osm\u00FD m\u011Bs\u00EDc 28'. '1953 Sedm\u00FD m\u011Bs\u00EDc 28' } collect: [ :each | self unescaped: each ].
+	comparison := self comparisonOf: (texts collect: [ :each |
+				               {
+					               'calendar'.
+					               'cs'.
+					               '1953-10-05T02:55:12Z'.
+					               #( 'skeleton' 'yMMMd' 'timeZone' 'UTC' 'calendar' 'dangi' ).
+					               each } ]).
+	self assert: (comparison differences collect: [ :each | each at: 'text' ] as: Array) equals: { texts second }.
+	self assert: comparison explained size equals: 1
+]
+
+{ #category : 'tests' }
 MFRandomComparisonTest >> testSameTree [
 
 	| comparison |

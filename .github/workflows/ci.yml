@@ -3,6 +3,9 @@ name: CI
 # Every push and pull request runs this workflow, so its gate always reports.
 # changes.yml tells whether the tests read what the change touches. Pharo 15,
 # which upstream can break, runs in optional.yml.
+#
+# The job `intl` compares random cases with the Intl of a pinned Node, see
+# docs/conformance.md.
 
 on:
   push:
@@ -37,13 +40,43 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         timeout-minutes: 15
 
+  intl:
+    needs: changes
+    if: needs.changes.outputs.intl == 'true'
+    runs-on: ubuntu-latest
+    name: Comparison with Intl
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # This version has ICU 78.3, with the data of CLDR 48.2, and the time
+      # zones 2026a. checks/intl.sh refuses another one.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.0.0
+          package-manager-cache: false
+      - name: Make the cases
+        run: checks/intl.sh "$RUNNER_TEMP/intl"
+        timeout-minutes: 10
+      - uses: hpi-swa/setup-smalltalkCI@c0a3a3b942ac515b6c3846ca2f65802d353757ef # 1.6.3
+        with:
+          smalltalk-image: Pharo64-14
+      - name: Compare
+        run: MESSAGEFORMAT_INTL="$RUNNER_TEMP/intl" smalltalkci -s Pharo64-14 .smalltalk.intl.ston
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        timeout-minutes: 45
+      # Without the reports nothing was compared.
+      - name: Show the reasons of the differences
+        if: success() || failure()
+        run: cat "$RUNNER_TEMP"/intl/reports/*.md >> "$GITHUB_STEP_SUMMARY"
+
   # The one check to require: it passes when every job above passed, or was
   # skipped because the change touches nothing it reads. A skipped matrix job
   # reports under its unexpanded name, so requiring the matrix's own names
   # would wait forever.
   gate:
     name: All jobs passed
-    needs: [changes, build]
+    needs: [changes, build, intl]
     if: always()
     runs-on: ubuntu-latest
     steps:

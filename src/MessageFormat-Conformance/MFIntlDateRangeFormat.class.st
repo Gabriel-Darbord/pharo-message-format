@@ -8,7 +8,7 @@ I write ranges of dates with some habits of ICU 78 and V8 that LDML does not ask
 - `weekday`: a long weekday becomes short when the pattern in `intervalFormats` has `EEE` or `ccc` under a skeleton with one `E`.
 - `digits`: a date with two digits loses them before two times with seconds. The skeletons of `intervalFormats` have no seconds, and ICU then searches `availableFormats` with a skeleton without lengths.
 - `midnight`: Japanese counts from 0 to 11 with `K`, and JavaScript from 12 to 11.
-- `eras`: when a month was asked for without a year, ICU finds no pattern in `intervalFormats` for two eras, and writes neither the years nor the eras.
+- `eras`: when a month was asked for without a year, ICU finds no pattern in `intervalFormats` for two eras, and writes neither the years nor the eras. It is the same for `yyMMMM` when the nearest skeleton is `yMMMM`, because there is no `GyMMMM`, and ICU searches another one only when the lengths are the same.
 - `yearCycles`: ICU takes the cycles of 60 years of the Chinese calendar for eras. CLDR has no era in it, so for me 1983 and 1984 differ in the year only.
 - `leapMonths`: ICU compares the numbers of two months, and a leap month has the number of the month before it. A range between both is then written like one inside a month.
 "
@@ -55,7 +55,7 @@ MFIntlDateRangeFormat >> addedLettersAt: aLetter [
 MFIntlDateRangeFormat >> datePatternAt: aLetter [
 
 	((habits includes: #letters) and: [ 'Lc' includesAny: skeleton text ]) ifTrue: [ ^ nil ].
-	((habits includes: #eras) and: [ aLetter = $G and: [ (skeleton rangeLengths includesKey: $y) not ] ]) ifTrue: [ ^ nil ].
+	(self hasNoErasFor: aLetter) ifTrue: [ ^ nil ].
 	^ (habits includes: #weekday)
 		  ifTrue: [ self withShortWeekdayAt: aLetter ]
 		  ifFalse: [ super datePatternAt: aLetter ]
@@ -69,6 +69,17 @@ MFIntlDateRangeFormat >> fromTwelve: aDatePattern [
 				   (each isField and: [ each symbol = $K ])
 					   ifTrue: [ MFDateField symbol: $h length: each length ]
 					   ifFalse: [ each ] ])
+]
+
+{ #category : 'private' }
+MFIntlDateRangeFormat >> hasNoErasFor: aLetter [
+
+	(aLetter = $G and: [ habits includes: #eras ]) ifFalse: [ ^ false ].
+	(skeleton rangeLengths includesKey: $y) ifFalse: [ ^ true ].
+	^ (patterns entryFor: skeleton)
+		  ifNil: [ false ]
+		  ifNotNil: [ :entry |
+		  (entry distanceTo: skeleton rangeLengths) > 0 and: [ (patterns hasLongerSkeletonWith: $G than: skeleton) not ] ]
 ]
 
 { #category : 'private' }

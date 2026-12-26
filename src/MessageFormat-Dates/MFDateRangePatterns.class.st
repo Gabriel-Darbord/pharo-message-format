@@ -40,6 +40,16 @@ MFDateRangePatterns >> entryFor: aSkeleton [
 			  self nearestTo: lengths ]
 ]
 
+{ #category : 'testing' }
+MFDateRangePatterns >> hasLongerSkeletonWith: aLetter than: aSkeleton [
+	"Whether the skeleton that is the nearest to aSkeleton is also there with one more letter, as `GyMMM` is for `yMMM`."
+
+	| lengths |
+	lengths := (self entryFor: aSkeleton) lengths copy.
+	lengths at: aLetter put: 1.
+	^ entries anySatisfy: [ :each | each lengths = lengths ]
+]
+
 { #category : 'accessing' }
 MFDateRangePatterns >> nearestTo: someLengths [
 	"The entry with the same fields whose lengths are the nearest, or nil."

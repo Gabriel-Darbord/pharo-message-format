@@ -160,6 +160,16 @@ MFCalendar >> name [
 	^ name
 ]
 
+{ #category : 'accessing' }
+MFCalendar >> ownSkeletonsIn: aLocale [
+	"The skeletons for which the language has patterns that are only mine. The others come from the calendar that CLDR calls generic. The Gregorian calendar shares none, so it has no need to tell."
+
+	| section |
+	name = 'gregory' ifTrue: [ ^ #(  ) ].
+	section := aLocale sectionAt: 'calendar-' , (aLocale data dataNameOfCalendar: name).
+	^ ((section at: 'dates' ifAbsent: [ ^ #(  ) ]) at: 'available' ifAbsent: [ ^ #(  ) ]) keys
+]
+
 { #category : 'printing' }
 MFCalendar >> printOn: aStream [
 

@@ -95,6 +95,20 @@ MFLocaleDataTest >> testLoadOneRegionWithItsParents [
 ]
 
 { #category : 'tests' }
+MFLocaleDataTest >> testSizeOfSections [
+
+	| data names |
+	data := self newData.
+	data load: 'en'.
+	self assert: (data sizeInBytesOf: #( 'calendar-hebrew' )) equals: 0.
+	data loadCalendar: 'hebrew'.
+	names := #( 'lists' 'calendar-hebrew' 'pluralRanges' ).
+	names do: [ :each | self assert: (data sizeInBytesOf: { each }) > 0 ].
+	self assert: (data sizeInBytesOf: names) equals: (names sumNumbers: [ :each | data sizeInBytesOf: { each } ]).
+	self assert: (data sizeInBytesOf: names) < data sizeInBytes
+]
+
+{ #category : 'tests' }
 MFLocaleDataTest >> testUnknownLanguageNeedsNoFile [
 
 	| data |

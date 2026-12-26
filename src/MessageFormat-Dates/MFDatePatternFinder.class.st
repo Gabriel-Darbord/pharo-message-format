@@ -141,13 +141,17 @@ MFDatePatternFinder >> levelOf: aKey in: available [
 
 { #category : 'initialization' }
 MFDatePatternFinder >> nearestFirst: skeletons [
-	"First the patterns of the locale itself, then the ones that come from its parent, and so on, as ICU reads them."
+	"First the patterns of the calendar itself, then the ones that it shares. Among each of them, first the patterns of the locale itself, then the ones that come from its parent, and so on, as ICU reads them."
 
-	| levels available |
+	| own levels available |
+	own := calendar ownSkeletonsIn: locale.
 	available := locale parentNames collect: [ :each |
 		             (calendar sectionAt: 'dates' in: (locale data localeNamed: each)) at: 'available' ].
 	levels := Dictionary new.
-	skeletons do: [ :key | levels at: key put: (self levelOf: key in: available) ].
+	skeletons do: [ :key |
+			levels at: key put: (self levelOf: key in: available) + ((own includes: key)
+					 ifTrue: [ 0 ]
+					 ifFalse: [ available size ]) ].
 	^ skeletons sorted: [ :a :b |
 			  | first second |
 			  first := levels at: a.

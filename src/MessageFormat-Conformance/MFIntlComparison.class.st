@@ -179,7 +179,11 @@ MFIntlComparison >> functionOf: aCase named: aName [
 { #category : 'private' }
 MFIntlComparison >> gapsOf: aCase [
 
-	^ MFIntlCalendar gapsOf: (self localeOf: aCase)
+	| gaps |
+	gaps := MFIntlCalendar gapsOf: (self localeOf: aCase).
+	^ (self calendarOf: aCase) name = 'dangi'
+		  ifTrue: [ gaps , (gaps collect: [ :each | each copyWith: #shortMonths ]) ]
+		  ifFalse: [ gaps ]
 ]
 
 { #category : 'explaining' }
@@ -268,7 +272,7 @@ MFIntlComparison >> hasHabitOfDigits: aCase [
 MFIntlComparison >> hasHabitOfEras: aCase [
 
 	<reason:
-	'ICU finds no pattern in intervalFormats for two eras when a month was asked for without a year, and writes neither the years nor the eras'
+	'ICU finds no pattern in intervalFormats for two eras when a month was asked for without a year, or when no skeleton has the lengths asked for, and writes no eras'
 	kinds: #( 'calendarRange' )>
 	^ self isDateRange: aCase withHabits: #( eras )
 ]
@@ -315,6 +319,15 @@ MFIntlComparison >> hasHabitOfPlainJoins: aCase [
 ]
 
 { #category : 'explaining' }
+MFIntlComparison >> hasHabitOfShortMonths: aCase [
+
+	<reason:
+	'In CLDR the short months of dangi are the ones of chinese, which are an alias to the long ones there. ICU follows the alias inside dangi'
+	kinds: #( 'calendar' 'calendarRange' )>
+	^ (self calendarOf: aCase) name = 'dangi' and: [ self isDateRange: aCase withHabits: #( shortMonths ) ]
+]
+
+{ #category : 'explaining' }
 MFIntlComparison >> hasHabitOfTimes: aCase [
 
 	<reason:
@@ -350,7 +363,7 @@ MFIntlComparison >> hasHabitOfZone: aCase [
 { #category : 'explaining' }
 MFIntlComparison >> hasHabitsOfCalendars: aCase [
 
-	<reason: 'Both gaps in the files of ICU for the calendars other than the Gregorian one, see MFIntlCalendar' kinds:
+	<reason: 'Several gaps in the files of ICU for the calendars other than the Gregorian one, see MFIntlCalendar' kinds:
 	#( 'calendar' 'calendarRange' )>
 	^ (self gapsOf: aCase) anySatisfy: [ :each | self isDateRange: aCase withHabits: each ]
 ]
@@ -447,14 +460,16 @@ MFIntlComparison >> hasOtherJoin: aCase [
 
 { #category : 'explaining' }
 MFIntlComparison >> hasOtherMidnight: aCase [
-	"Before 1970 the name of the zone can differ too."
+	"Before 1970 the name of the zone can differ too, or be an offset such as GMT-0:25."
 
 	<reason: 'JavaScript counts from 12 to 11 when twelve hours are asked for, CLDR from 0 to 11 in Japanese' kinds: #( 'date' )>
 	| skeleton |
 	skeleton := (aCase at: 'options') at: 'skeleton'.
 	((self localeOf: aCase) id language = 'ja' and: [ skeleton includes: $h ]) ifFalse: [ ^ false ].
-	^ { (aCase at: 'ours'). (self textWithOldZoneFor: aCase isLong: (skeleton endsWith: 'zzzz')) } anySatisfy: [ :ours |
-		  #( ':' '時' ) anySatisfy: [ :each | (aCase at: 'text') = (ours copyReplaceAll: '0' , each with: '12' , each) ] ]
+	^ {
+		  (aCase at: 'ours').
+		  (self textWithOldZoneFor: aCase isLong: (skeleton endsWith: 'zzzz')) } anySatisfy: [ :ours |
+		  self isText: (aCase at: 'text') withMidnight: ours ]
 ]
 
 { #category : 'explaining' }
@@ -624,12 +639,13 @@ MFIntlComparison >> isCurrencyName: aCase [
 { #category : 'private' }
 MFIntlComparison >> isDateRange: aCase withHabits: symbols [
 
-	| other |
+	| other expected |
 	other := aCase copy.
 	other at: 'ours' put: (self textFor: aCase habits: symbols).
+	expected := self simplified: (aCase at: 'text').
 	^ (other at: 'ours') ~= (aCase at: 'ours') and: [
-			  #( true false ) anySatisfy: [ :isLong |
-				  (self simplified: (self textWithOldZoneFor: other isLong: isLong)) = (self simplified: (aCase at: 'text')) ] ]
+			  (self simplified: (other at: 'ours')) = expected or: [
+				  #( true false ) anySatisfy: [ :isLong | (self simplified: (self textWithOldZoneFor: other isLong: isLong)) = expected ] ] ]
 ]
 
 { #category : 'private' }
@@ -676,6 +692,19 @@ MFIntlComparison >> isPairOfEquals: aCase [
 MFIntlComparison >> isRange: aCase [
 
 	^ (aCase at: 'kind') endsWith: 'Range'
+]
+
+{ #category : 'private' }
+MFIntlComparison >> isText: aString withMidnight: ours [
+
+	^ {
+		  $:.
+		  (Character codePoint: 16r6642) } anySatisfy: [ :each |
+			  | index |
+			  index := ours indexOfSubCollection: {
+					           $0.
+					           each }.
+			  index > 0 and: [ aString = (ours copyReplaceFrom: index to: index with: '12') ] ]
 ]
 
 { #category : 'explaining' }

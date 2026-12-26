@@ -127,6 +127,18 @@ MFCalendarTest >> testOneDateInEachCalendar [
 ]
 
 { #category : 'tests' }
+MFCalendarTest >> testOwnPatternsFirst [
+	"Two patterns of Tigrinya are equally near: `MMM d` under `MMMd`, which is only for the Islamic calendar, and `dd MMMM` under `MMMMdd`, which all calendars share."
+
+	self
+		assert: 'MMMdd'
+		of: '2075-06-17'
+		in: 'ti'
+		calendar: 'islamic-tbla'
+		writes: 'Raj. 04'
+]
+
+{ #category : 'tests' }
 MFCalendarTest >> testSearchWithHoursOfTwelve [
 	"The letters K and h ask for the same pattern: only the first hour of the day is written in another way."
 

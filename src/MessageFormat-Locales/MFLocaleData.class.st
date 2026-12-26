@@ -304,6 +304,14 @@ MFLocaleData >> sizeInBytes [
 ]
 
 { #category : 'accessing' }
+MFLocaleData >> sizeInBytesOf: aCollection [
+	"What the compressed sections with these names, such as `lists`, take in the image for all languages that are loaded."
+
+	^ (aCollection sumNumbers: [ :each | sections at: each ifPresent: [ :section | section sizeInBytes ] ifAbsent: [ 0 ] ])
+	  + (records sumNumbers: [ :each | each sizeInBytesOf: aCollection ])
+]
+
+{ #category : 'accessing' }
 MFLocaleData >> supplementalAt: aName [
 
 	^ values at: aName ifAbsentPut: [ (sections at: aName) read ]

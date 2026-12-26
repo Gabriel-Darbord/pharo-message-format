@@ -75,14 +75,27 @@ MFMonthField >> symbolFor: aField hourSymbol: aCharacter [
 
 { #category : 'writing' }
 MFMonthField >> textFor: aMoment in: aFormat [
+	"The Chinese calendar marks a leap month, which has the name of the month before it."
 
-	self isNumeric ifTrue: [ ^ aFormat digits: aMoment month width: length ].
-	^ aFormat
-		  nameAt: {
-				  'months'.
-				  (symbol = $M
-					   ifTrue: [ 'format' ]
-					   ifFalse: [ 'stand-alone' ]).
-				  self widthName }
-		  index: aMoment month
+	| month form width text |
+	month := aMoment calendarDate month.
+	form := symbol = $M
+		        ifTrue: [ 'format' ]
+		        ifFalse: [ 'stand-alone' ].
+	width := self widthName.
+	text := self isNumeric
+		        ifTrue: [
+				        form := 'numeric'.
+				        width := 'all'.
+				        aFormat digits: month number width: length ]
+		        ifFalse: [
+				        aFormat
+					        nameAt: {
+							        'months'.
+							        form.
+							        width }
+					        index: month nameIndex ].
+	^ month isLeap
+		  ifTrue: [ aFormat leapMonth: text form: form width: width ]
+		  ifFalse: [ text ]
 ]

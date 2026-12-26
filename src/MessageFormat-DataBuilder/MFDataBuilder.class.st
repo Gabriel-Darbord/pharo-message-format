@@ -37,24 +37,9 @@ MFDataBuilder >> buildLocale: aName [
 	| parent own |
 	parent := self parentOf: aName.
 	own := self sectionsOf: aName.
-	self write: (parent ifNil: [ own ] ifNotNil: [ self difference: own with: (self sectionsOf: parent) ]) to: aName
-]
-
-{ #category : 'private' }
-MFDataBuilder >> difference: aDictionary with: aParent [
-	"What aDictionary changes in aParent: a value that is different or new, and nil for a value that only the parent has."
-
-	| result |
-	result := Dictionary new.
-	aDictionary keysAndValuesDo: [ :key :value |
-			| old |
-			old := aParent at: key ifAbsent: [ nil ].
-			value = old ifFalse: [
-					result at: key put: ((value isDictionary and: [ old isDictionary ])
-							 ifTrue: [ self difference: value with: old ]
-							 ifFalse: [ value ]) ] ].
-	aParent keysDo: [ :key | (aDictionary includesKey: key) ifFalse: [ result at: key put: nil ] ].
-	^ result
+	self
+		write: (parent ifNil: [ own ] ifNotNil: [ (MFSectionDifference removal: nil) from: (self sectionsOf: parent) to: own ])
+		to: aName
 ]
 
 { #category : 'private' }

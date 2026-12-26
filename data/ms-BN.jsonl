@@ -1,3 +1,5 @@
+{"calendar-generic":{"dates":{"date":{"full":"dd MMMM y G"},"dateSkeletons":{"full":"GyMMMMdd"}}}}
+{"calendar-hebrew":{"dates":{"date":{"full":"EEEE, d MMMM y G"}}}}
 {"currencies":{"BND":{"symbol":"$"}}}
 {"dates":{"date":{"full":"dd MMMM y"},"dateSkeletons":{"full":"yMMMMdd"}}}
 {"numbers":{"latn":{"currency":{"standard":"¤ #,##0.00"},"symbols":{"decimal":",","group":"."}}}}

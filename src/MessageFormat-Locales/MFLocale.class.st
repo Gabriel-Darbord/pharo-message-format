@@ -151,6 +151,22 @@ MFLocale >> sectionAt: aName [
 	^ record sectionAt: aName
 ]
 
+{ #category : 'accessing' }
+MFLocale >> sectionAt: aName in: aCalendar [
+	"The section `dates` or `dateRanges` for a calendar, such as `hebrew`. All calendars but the Gregorian one share the changes of the calendar that CLDR calls generic."
+
+	aCalendar = 'gregorian' ifTrue: [ ^ self sectionAt: aName ].
+	^ self
+		  at: {
+				  #calendar.
+				  aCalendar.
+				  aName }
+		  ifAbsentPut: [
+				  data checkCalendar: aCalendar.
+				  #( 'generic' ) , { aCalendar } inject: (self sectionAt: aName) into: [ :section :each |
+					  record merge: ((self sectionAt: 'calendar-' , each) at: aName ifAbsent: [ Dictionary new ]) into: section removal: false ] ]
+]
+
 { #category : 'initialization' }
 MFLocale >> setId: aLocaleId record: aRecord data: aLocaleData [
 

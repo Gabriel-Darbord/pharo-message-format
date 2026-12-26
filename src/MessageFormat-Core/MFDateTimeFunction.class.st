@@ -12,7 +12,7 @@ These may come from a variable, and the next function keeps them:
 
 - `timeZone`: a name such as `Europe/Paris`, `UTC`, or `input` for the zone of the operand
 - `hour12`: `true` or `false`
-- `calendar`: I know only `gregory`; another one is reported, and the date is written in the Gregorian calendar.
+- `calendar`: a name such as `hebrew` or `islamic-umalqura`, see `MFCalendar names`. Its names must be loaded with `MFLocaleData current loadCalendar: 'hebrew'`. A calendar that is not loaded or not known is reported, and the date is written in the Gregorian calendar.
 
 ```
 (MessageFormat locale: 'de' source: '{|2026-01-02T15:04:05| :datetime dateLength=long}') format
@@ -51,13 +51,20 @@ MFDateTimeFunction >> allowedValues [
 ]
 
 { #category : 'private' }
-MFDateTimeFunction >> checkCalendar: aCall [
-	"The date is still written, because the Gregorian calendar is known in all countries."
+MFDateTimeFunction >> calendarFor: aCall settings: settings [
+	"The one of the option, of the function before, or of the name of the language. The date is still written when it cannot serve, because the Gregorian calendar is known in all countries."
 
-	| text |
-	text := aCall textAt: 'calendar' ifAbsent: [ ^ self ].
-	(#( 'gregory' 'gregorian' ) includes: text) ifFalse: [
-		aCall report: (MFUnsupportedOperation reason: ('The calendar `{1}` is not supported, only gregory' format: { text })) ]
+	| calendar |
+	^ [
+		  calendar := (aCall hasOption: 'calendar')
+			              ifTrue: [ settings at: 'calendar' put: (MFCalendar named: (aCall textAt: 'calendar' ifAbsent: [ '' ])) ]
+			              ifFalse: [ settings at: 'calendar' ifAbsent: [ MFCalendar for: aCall locale ] ].
+		  calendar checkDataOf: aCall locale.
+		  calendar ]
+		  on: MFUnsupportedCalendar , MFMissingData
+		  do: [ :error |
+				  aCall report: (MFUnsupportedOperation reason: error messageText).
+				  settings at: 'calendar' put: MFCalendar gregorian ]
 ]
 
 { #category : 'accessing' }
@@ -141,7 +148,7 @@ MFDateTimeFunction >> resolve: aCall [
 	options := self newOptions.
 	self readOptions: options from: aCall.
 	self readHoursInto: settings from: aCall.
-	self checkCalendar: aCall.
+	options calendar: (self calendarFor: aCall settings: settings).
 	moment := self momentOf: operand settings: settings for: aCall.
 	value := (self
 		          valueOf: moment

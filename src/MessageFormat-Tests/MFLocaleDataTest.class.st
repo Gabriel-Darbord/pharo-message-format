@@ -64,6 +64,28 @@ MFLocaleDataTest >> testLoadALanguageWithItsRegions [
 ]
 
 { #category : 'tests' }
+MFLocaleDataTest >> testLoadCalendar [
+	"It counts for the languages before it and after it."
+
+	| data hebrew |
+	data := self newData.
+	data load: 'en'.
+	self
+		should: [ data checkCalendar: 'hebrew' ]
+		raise: MFMissingData
+		whoseDescriptionIncludes: 'loadCalendar: ''hebrew'''
+		description: 'The text says what to do'.
+	data loadCalendar: 'hebrew'.
+	data load: 'fr'.
+	data checkCalendar: 'hebrew'.
+	#( 'en' 'fr' ) do: [ :each |
+			hebrew := (data localeNamed: each) sectionAt: 'dates' in: 'hebrew'.
+			self assert: hebrew size > 5 ].
+	self should: [ data checkCalendar: 'coptic' ] raise: MFMissingData.
+	self should: [ data loadCalendar: 'klingon' ] raise: MFMissingData
+]
+
+{ #category : 'tests' }
 MFLocaleDataTest >> testLoadOneRegionWithItsParents [
 
 	| data |

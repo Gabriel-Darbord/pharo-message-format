@@ -24,6 +24,35 @@ MFDateFunctionTest >> assert: aSource writes: expected in: aLanguage [
 ]
 
 { #category : 'tests' }
+MFDateFunctionTest >> testCalendars [
+	"The option is stronger than the name of the language, and the next function keeps it."
+
+	self assert: '{$d :date calendar=buddhist}' writes: 'Jul 1, 2569 BE' in: 'en'.
+	self assert: '{$d :date calendar=gregorian}' writes: 'Jul 1, 2026' in: 'en'.
+	self assert: '{$d :datetime}' writes: '16 Tamuz 5786, 2:05 PM' in: 'en-u-ca-hebrew'.
+	self assert: '{$d :date calendar=gregory}' writes: 'Jul 1, 2026' in: 'en-u-ca-hebrew'.
+	self assert: '.local $a = {$d :date calendar=hebrew} {{{$a :date length=long}}}' writes: '16 Tamuz 5786' in: 'en'.
+	self
+		assert: '{$d :date calendar=hebrew pharo:to=|2026-07-20|}'
+		writes: (self unescaped: '16 Tamuz\u2009\u2013\u20096 Av 5786')
+		in: 'en'
+]
+
+{ #category : 'tests' }
+MFDateFunctionTest >> testCalendarsThatAreRefused [
+	"Nobody can compute the first, and the names of the second are not loaded. The date is still written."
+
+	self assert: '{$d :date calendar=islamic}' writes: 'Jul 1, 2026' error: 'unsupported-operation'.
+	self assert: '{$d :date calendar=klingon}' writes: 'Jul 1, 2026' error: 'unsupported-operation'.
+	MFLocaleData current: ((MFLocaleData on: MFLocaleData defaultDirectory)
+			 load: 'en';
+			 yourself).
+	self assert: '{$d :date calendar=hebrew}' writes: 'Jul 1, 2026' error: 'unsupported-operation'.
+	MFLocaleData current loadCalendar: 'hebrew'.
+	self assert: '{$d :date calendar=hebrew}' writes: '16 Tamuz 5786' in: 'en'
+]
+
+{ #category : 'tests' }
 MFDateFunctionTest >> testDefaults [
 
 	self assert: '{$d :datetime}' writes: 'Jul 1, 2026, 2:05 PM' in: 'en'.
@@ -184,8 +213,7 @@ MFDateFunctionTest >> testWrongOptions [
 
 	self assert: '{$d :date fields=day}' writes: 'Jul 1, 2026' error: 'bad-option'.
 	self assert: '{$d :date length=huge}' writes: 'Jul 1, 2026' error: 'bad-option'.
-	self assert: '{$d :time hour12=maybe}' writes: '2:05 PM' error: 'bad-option'.
-	self assert: '{$d :date calendar=buddhist}' writes: 'Jul 1, 2026' error: 'unsupported-operation'
+	self assert: '{$d :time hour12=maybe}' writes: '2:05 PM' error: 'bad-option'
 ]
 
 { #category : 'accessing' }

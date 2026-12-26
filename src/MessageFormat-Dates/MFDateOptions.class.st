@@ -20,12 +20,26 @@ Class {
 		'length',
 		'precision',
 		'zoneStyle',
-		'isTwelveHours'
+		'isTwelveHours',
+		'calendar'
 	],
 	#category : 'MessageFormat-Dates-Formats',
 	#package : 'MessageFormat-Dates',
 	#tag : 'Formats'
 }
+
+{ #category : 'accessing' }
+MFDateOptions >> calendar: aCalendarOrNil [
+	"A MFCalendar, or nil for the one in the name of the language."
+
+	calendar := aCalendarOrNil
+]
+
+{ #category : 'private' }
+MFDateOptions >> calendarIn: aLocale [
+
+	^ calendar ifNil: [ MFCalendar for: aLocale ]
+]
 
 { #category : 'accessing' }
 MFDateOptions >> fields: aStringOrNil [
@@ -38,13 +52,15 @@ MFDateOptions >> fields: aStringOrNil [
 MFDateOptions >> formatFor: aMoment in: aLocale [
 	"The format depends on the year: 26 is enough for 2026, but not for 1776."
 
-	| skeleton |
+	| skeleton used |
 	skeleton := self skeletonFor: aMoment in: aLocale.
+	used := self calendarIn: aLocale.
 	^ aLocale
 		  at: {
 				  #dateFormat.
+				  used name.
 				  skeleton }
-		  ifAbsentPut: [ MFDateFormat locale: aLocale skeleton: skeleton ]
+		  ifAbsentPut: [ MFDateFormat locale: aLocale skeleton: skeleton calendar: used ]
 ]
 
 { #category : 'private' }
@@ -102,8 +118,9 @@ MFDateOptions >> rangeFormatFrom: aMoment to: anotherMoment in: aLocale [
 	^ aLocale
 		  at: {
 				  #dateRangeFormat.
+				  (self calendarIn: aLocale) name.
 				  skeleton }
-		  ifAbsentPut: [ MFDateRangeFormat locale: aLocale skeleton: skeleton ]
+		  ifAbsentPut: [ MFDateRangeFormat locale: aLocale skeleton: skeleton calendar: (self calendarIn: aLocale) ]
 ]
 
 { #category : 'accessing' }
@@ -129,10 +146,14 @@ MFDateOptions >> weekdayTextAlone: aBoolean [
 MFDateOptions >> writeDateFor: aMoment in: aLocale on: aStream [
 	"The language decides whether the month of a short date is a number or a name."
 
-	| skeleton names |
-	skeleton := MFDateSkeleton from: (((aLocale sectionAt: 'dates') at: 'dateSkeletons') at: length asString).
+	| used skeleton names |
+	used := self calendarIn: aLocale.
+	skeleton := MFDateSkeleton from: ((used sectionAt: 'dates' in: aLocale) at: 'dateSkeletons' at: length asString).
 	names := fields substrings: '-'.
-	(names includes: 'year') ifTrue: [ aStream nextPutAll: (self yearTextFor: aMoment in: skeleton) ].
+	(names includes: 'year') ifTrue: [
+			aStream nextPutAll: (used name = 'gregory'
+					 ifTrue: [ self yearTextFor: aMoment in: skeleton ]
+					 ifFalse: [ self yearTextIn: skeleton ]) ].
 	(names includes: 'month') ifTrue: [ aStream nextPutAll: (skeleton fieldAt: MFMonthField rank) text ].
 	(names includes: 'weekday') ifTrue: [ aStream nextPutAll: (self weekdayTextAlone: names size = 1) ].
 	(names includes: 'day') ifTrue: [ aStream nextPutAll: (skeleton fieldAt: MFDayField rank) text ]
@@ -157,6 +178,13 @@ MFDateOptions >> yearTextFor: aMoment in: aSkeleton [
 	^ (aMoment year between: 1950 and: 2049)
 		  ifTrue: [ text ]
 		  ifFalse: [ 'y' ]
+]
+
+{ #category : 'private' }
+MFDateOptions >> yearTextIn: aSkeleton [
+	"In another calendar than the Gregorian one all digits of the year are written. The language decides whether the era is."
+
+	^ (aSkeleton fieldAt: MFEraField rank ifPresent: [ :era | era text ] ifAbsent: [ '' ]) , 'y'
 ]
 
 { #category : 'accessing' }

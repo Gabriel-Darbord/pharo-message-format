@@ -24,9 +24,9 @@ MFDataBuilderTest >> section: aDictionary [
 MFDataBuilderTest >> testDifferenceHoldsOnlyChanges [
 
 	| difference |
-	difference := MFDataBuilder new
-		              difference: (Dictionary newFromPairs: #( 'a' 1 'b' 2 ))
-		              with: (Dictionary newFromPairs: #( 'a' 1 'b' 1 'c' 1 )).
+	difference := (MFSectionDifference removal: nil)
+		              from: (Dictionary newFromPairs: #( 'a' 1 'b' 1 'c' 1 ))
+		              to: (Dictionary newFromPairs: #( 'a' 1 'b' 2 )).
 	self assert: difference equals: (Dictionary newFromPairs: #( 'b' 2 'c' nil ))
 ]
 
@@ -54,7 +54,7 @@ MFDataBuilderTest >> testDifferenceIsMergedAgain [
 	record := MFLocaleRecord
 		          name: 'child'
 		          parent: (MFLocaleRecord name: 'parent' parent: nil sections: (self section: parent))
-		          sections: (self section: (MFDataBuilder new difference: child with: parent)).
+		          sections: (self section: ((MFSectionDifference removal: nil) from: parent to: child)).
 	self assert: (record sectionAt: 'numbers') equals: child
 ]
 
@@ -72,6 +72,21 @@ MFDataBuilderTest >> testFilesHaveOneSortedLineForEachSection [
 						 #( 1 nil ) })
 		to: 'xx'.
 	self assert: (directory / 'xx.jsonl') contents lines equals: #( '{"dates":[1,null]}' '{"units":{"a":2,"b":1}}' )
+]
+
+{ #category : 'tests' }
+MFDataBuilderTest >> testNameOfACalendar [
+	"CLDR calls it `ethiopic-amete-alem`, and languages have a shorter name in their extension."
+
+	| types |
+	types := Dictionary newFromPairs: {
+			         '_description'.
+			         'Calendar algorithm key'.
+			         'ethioaa'.
+			         (Dictionary newFromPairs: #( '_alias' 'ethiopic-amete-alem' )).
+			         'hebrew'.
+			         (Dictionary newFromPairs: #( '_description' 'Hebrew' )) }.
+	self assert: (MFSupplementalDataReader new calendarWithAlias: 'ethiopic-amete-alem' in: types) equals: 'ethioaa'
 ]
 
 { #category : 'tests' }

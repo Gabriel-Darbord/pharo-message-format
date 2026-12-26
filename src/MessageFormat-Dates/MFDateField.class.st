@@ -40,7 +40,7 @@ MFDateField class >> classes [
 
 	^ classes ifNil: [
 			  classes := Dictionary new.
-			  self subclassesDo: [ :each | each symbols do: [ :symbol | classes at: symbol put: each ] ].
+			  self allSubclassesDo: [ :each | each symbols do: [ :symbol | classes at: symbol put: each ] ].
 			  classes ]
 ]
 
@@ -142,11 +142,11 @@ MFDateField >> isNumeric [
 
 { #category : 'adapting' }
 MFDateField >> keepsLengthFor: aField in: aSkeletonOrNil [
+	"A number does not become a name, and a name no number, when the language has the pattern under a skeleton."
 
-	| specified |
 	(aSkeletonOrNil isNil or: [ aField symbol = $c ]) ifTrue: [ ^ false ].
-	specified := aSkeletonOrNil fieldAt: self rank ifAbsent: [ ^ self isNumeric ].
-	^ specified length = aField requestedLength or: [ self isNumeric ~= specified isNumeric ]
+	self isNumeric = aField isNumeric ifFalse: [ ^ true ].
+	^ (aSkeletonOrNil fieldAt: self rank ifPresent: [ :each | each length ] ifAbsent: [ 0 ]) = aField requestedLength
 ]
 
 { #category : 'accessing' }

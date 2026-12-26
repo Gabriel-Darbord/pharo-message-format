@@ -21,6 +21,25 @@ Class {
 }
 
 { #category : 'private' }
+MFIntlComparison >> calendarOf: aCase [
+	"JavaScript takes the calendar that is usual in a country, such as the Persian one in Iran, so each case names its calendar when it is not the Gregorian one."
+
+	^ MFCalendar named: ((aCase at: 'options') at: 'calendar' ifAbsent: [ 'gregory' ])
+]
+
+{ #category : 'private' }
+MFIntlComparison >> calendarOf: aCase habits: aCollection [
+	"The calendar with the patterns of ICU, when aCollection has a habit of MFIntlCalendar. The Gregorian one has none."
+
+	| calendar known |
+	calendar := self calendarOf: aCase.
+	known := MFIntlCalendar habitsIn: aCollection.
+	^ (known isEmpty or: [ calendar name = 'gregorian' ])
+		  ifTrue: [ calendar ]
+		  ifFalse: [ MFIntlCalendar on: calendar habits: known ]
+]
+
+{ #category : 'private' }
 MFIntlComparison >> categoryFor: aCase [
 	"A message whose variants write the name of the category."
 
@@ -72,16 +91,25 @@ MFIntlComparison >> dateRangeTextFor: aCase [
 
 	| moments |
 	moments := self momentsOf: aCase.
-	^ (MFDateRangeFormat locale: (self localeOf: aCase) skeleton: ((aCase at: 'options') at: 'skeleton'))
-		  textFrom: moments first
-		  to: moments last
+	^ (MFDateRangeFormat
+		   locale: (self localeOf: aCase)
+		   skeleton: ((aCase at: 'options') at: 'skeleton')
+		   calendar: (self calendarOf: aCase)) textFrom: moments first to: moments last
 ]
 
 { #category : 'comparing' }
 MFIntlComparison >> dateTextFor: aCase [
 
-	^ (MFDateFormat locale: (self localeOf: aCase) skeleton: ((aCase at: 'options') at: 'skeleton')) textFor:
-		  (self momentsOf: aCase) first
+	^ self dateTextFor: aCase habits: #(  )
+]
+
+{ #category : 'comparing' }
+MFIntlComparison >> dateTextFor: aCase habits: symbols [
+
+	^ (MFDateFormat
+		   locale: (self localeOf: aCase)
+		   skeleton: ((aCase at: 'options') at: 'skeleton')
+		   calendar: (self calendarOf: aCase habits: symbols)) textFor: (self momentsOf: aCase) first
 ]
 
 { #category : 'accessing' }
@@ -106,12 +134,15 @@ MFIntlComparison >> explained [
 
 { #category : 'explaining' }
 MFIntlComparison >> explanationOf: aCase [
-	"The reason why Intl answers something else, or nil. Each method with the pragma `reason:kinds:` knows one. What holds for units holds for ranges of units too."
+	"The reason why Intl answers something else, or nil. Each method with the pragma `reason:kinds:` knows one. What holds for units holds for ranges of units too, and what holds for dates holds for the ones of other calendars."
 
 	| kinds |
 	kinds := {
 		         (aCase at: 'kind').
-		         (self singleKindOf: aCase) }.
+		         (self singleKindOf: aCase) } flatCollect: [ :each |
+			         {
+				         each.
+				         (each copyReplaceAll: 'calendar' with: 'date') } ].
 	reasons do: [ :pragma |
 			((pragma argumentAt: 2) includesAny: kinds) ifTrue: [
 				(self perform: pragma methodSelector with: aCase) ifTrue: [ ^ pragma argumentAt: 1 ] ] ].
@@ -142,6 +173,12 @@ MFIntlComparison >> functionOf: aCase named: aName [
 			  stream << ':' << aName.
 			  (self isRange: aCase) ifTrue: [ stream << ' pharo:to=$w' ].
 			  (aCase at: 'options') keysAndValuesDo: [ :name :value | stream << ' ' << name << '=' << value asString ] ]
+]
+
+{ #category : 'private' }
+MFIntlComparison >> gapsOf: aCase [
+
+	^ MFIntlCalendar gapsOf: (self localeOf: aCase)
 ]
 
 { #category : 'explaining' }
@@ -226,6 +263,31 @@ MFIntlComparison >> hasHabitOfDigits: aCase [
 ]
 
 { #category : 'explaining' }
+MFIntlComparison >> hasHabitOfEras: aCase [
+
+	<reason:
+	'ICU finds no pattern in intervalFormats for two eras when a month was asked for without a year, and writes neither the years nor the eras'
+	kinds: #( 'calendarRange' )>
+	^ self isDateRange: aCase withHabits: #( eras )
+]
+
+{ #category : 'explaining' }
+MFIntlComparison >> hasHabitOfJoins: aCase [
+
+	<reason:
+	'The root of ICU has no alias for dateTimeFormats with the type atTime in the calendars other than the Gregorian one, and takes the ones of the Gregorian calendar'
+	kinds: #( 'calendar' 'calendarRange' )>
+	^ self isDateRange: aCase withHabits: #( joins )
+]
+
+{ #category : 'explaining' }
+MFIntlComparison >> hasHabitOfLeapMonths: aCase [
+
+	<reason: 'ICU takes a leap month for the month before it, because both have the same number' kinds: #( 'calendarRange' )>
+	^ (self isChinese: aCase) and: [ self isDateRange: aCase withHabits: #( leapMonths ) ]
+]
+
+{ #category : 'explaining' }
 MFIntlComparison >> hasHabitOfLetters: aCase [
 
 	<reason:
@@ -242,10 +304,38 @@ MFIntlComparison >> hasHabitOfMidnight: aCase [
 ]
 
 { #category : 'explaining' }
+MFIntlComparison >> hasHabitOfPlainJoins: aCase [
+
+	<reason:
+	'The root of ICU has no alias for dateTimeFormats with the type atTime in the calendars other than the Gregorian one, and takes dateTimeFormats without a type when the language has none with it in the Gregorian calendar either'
+	kinds: #( 'calendar' 'calendarRange' )>
+	^ self isDateRange: aCase withHabits: #( plainJoins )
+]
+
+{ #category : 'explaining' }
+MFIntlComparison >> hasHabitOfTimes: aCase [
+
+	<reason:
+	'The root of ICU has a copy of timeFormats in the generic calendar, where CLDR has an alias to the ones of the Gregorian calendar'
+	kinds: #( 'calendar' 'calendarRange' )>
+	^ (self gapsOf: aCase) anySatisfy: [ :each | self isDateRange: aCase withHabits: (each copyWithoutAll: #( joins plainJoins )) ]
+]
+
+{ #category : 'explaining' }
 MFIntlComparison >> hasHabitOfWeekday: aCase [
 
 	<reason: 'ICU keeps the short weekday of a pattern in intervalFormats when a long one is asked for' kinds: #( 'dateRange' )>
 	^ self isDateRange: aCase withHabits: #( weekday )
+]
+
+{ #category : 'explaining' }
+MFIntlComparison >> hasHabitOfYearCycles: aCase [
+
+	<reason: 'ICU takes the cycles of 60 years of the Chinese calendar for eras, and CLDR has no era in it' kinds:
+	#( 'calendarRange' )>
+	^ (self isChinese: aCase) and: [
+			  #( #( yearCycles ) #( yearCycles joins ) #( yearCycles plainJoins ) ) anySatisfy: [ :each |
+				  self isDateRange: aCase withHabits: each ] ]
 ]
 
 { #category : 'explaining' }
@@ -256,11 +346,20 @@ MFIntlComparison >> hasHabitOfZone: aCase [
 ]
 
 { #category : 'explaining' }
+MFIntlComparison >> hasHabitsOfCalendars: aCase [
+
+	<reason: 'Both gaps in the files of ICU for the calendars other than the Gregorian one, see MFIntlCalendar' kinds:
+	#( 'calendar' 'calendarRange' )>
+	^ (self gapsOf: aCase) anySatisfy: [ :each | self isDateRange: aCase withHabits: each ]
+]
+
+{ #category : 'explaining' }
 MFIntlComparison >> hasHabitsTogether: aCase [
 	"The methods whose names start with `hasHabitOf` have one of them."
 
 	<reason: 'Several habits of ICU and V8 in ranges of dates together, see MFIntlDateRangeFormat' kinds: #( 'dateRange' )>
-	^ self isDateRange: aCase withHabits: MFIntlDateRangeFormat habits
+	^ (self gapsOf: aCase) , #( #(  ) ) anySatisfy: [ :each |
+		  self isDateRange: aCase withHabits: MFIntlDateRangeFormat habits , each ]
 ]
 
 { #category : 'explaining' }
@@ -302,6 +401,23 @@ MFIntlComparison >> hasOldZoneName: aCase [
 	<reason: 'ICU has no zone names before 1970' kinds: #( 'date' )>
 	^ (self hasPlainSpaces: aCase) not and: [
 		  #( true false ) anySatisfy: [ :isLong | (self simplified: (self textWithOldZoneFor: aCase isLong: isLong)) = (self simplified: (aCase at: 'text')) ] ]
+]
+
+{ #category : 'explaining' }
+MFIntlComparison >> hasOtherEra: aCase [
+
+	<reason: 'CLDR 48 has other letters for the era 0 of ethiopic-amete-alem than for the same era of ethiopic, and CLDR 49 the same'
+	kinds: #( 'calendar' 'calendarRange' )>
+	| language |
+	language := (self localeOf: aCase) id language.
+	((self calendarOf: aCase) name = 'ethioaa' and: [ #( 'ff' 'sc' ) includes: language ]) ifFalse: [ ^ false ].
+	^ (self gapsOf: aCase) , #( #(  ) #( again ) ) anySatisfy: [ :habits |
+			  #( true false ) anySatisfy: [ :isLong |
+					  | other |
+					  other := aCase copy.
+					  other at: 'ours' put: (self textFor: aCase habits: habits).
+					  (self digitsIn: (self simplified: (self textWithOldZoneFor: other isLong: isLong)))
+					  = (self digitsIn: (self simplified: (aCase at: 'text'))) ] ]
 ]
 
 { #category : 'explaining' }
@@ -356,6 +472,16 @@ MFIntlComparison >> hasPercentPattern: aCase [
 
 	<reason: 'ICU writes the unit percent as :percent does, not with the pattern of the unit' kinds: #( 'unit' )>
 	^ ((aCase at: 'options') at: 'unit') = 'percent' and: [ (self digitsIn: (aCase at: 'ours')) = (self digitsIn: (aCase at: 'text')) ]
+]
+
+{ #category : 'explaining' }
+MFIntlComparison >> hasPersianLeapYear: aCase [
+
+	<reason:
+	'ICU has a list of single years after 1501 in which the Persian calendar leaves the cycle of 33 years, and CLDR does not have it'
+	kinds: #( 'calendar' 'calendarRange' )>
+	^ (self calendarOf: aCase) name = 'persian' and: [
+		  (self momentsOf: aCase) anySatisfy: [ :each | (each inCalendar: (self calendarOf: aCase)) calendarDate year > 1501 ] ]
 ]
 
 { #category : 'explaining' }
@@ -416,6 +542,21 @@ MFIntlComparison >> hasSymbolBesideName: aCase [
 ]
 
 { #category : 'explaining' }
+MFIntlComparison >> hasWeekYear: aCase [
+
+	<reason:
+	'CLDR has the letter Y in some patterns of the generic calendar, and ICU writes the Gregorian year for it in some calendars'
+	kinds: #( 'calendar' 'calendarRange' )>
+	| finder skeleton |
+	(self calendarOf: aCase) name = 'gregorian' ifTrue: [ ^ false ].
+	finder := MFDatePatternFinder for: (self localeOf: aCase) calendar: (self calendarOf: aCase).
+	skeleton := (aCase at: 'options') at: 'skeleton'.
+	^ {
+		  skeleton.
+		  ('yMd' , skeleton) } anySatisfy: [ :each | (finder patternFor: each) text includes: $Y ]
+]
+
+{ #category : 'explaining' }
 MFIntlComparison >> hasWordForFraction: aCase [
 	"0.001 seconds are `now` in ICU, and `in 0.001 seconds` here and in the rules of ECMAScript."
 
@@ -447,6 +588,12 @@ MFIntlComparison >> intlRangeLocaleOf: aCase [
 	^ locales at: (self nameOfIntlRangeLocaleOf: aCase) ifAbsentPut: [ MFIntlRangeLocale of: (self localeOf: aCase) ]
 ]
 
+{ #category : 'private' }
+MFIntlComparison >> isChinese: aCase [
+
+	^ #( 'chinese' 'dangi' ) includes: (self calendarOf: aCase) name
+]
+
 { #category : 'explaining' }
 MFIntlComparison >> isCompactFormOfLanguage: aCase [
 	"1781 has a short form in bs, and none in bs-Cyrl. `Intl.PluralRules` knows only bs."
@@ -471,7 +618,7 @@ MFIntlComparison >> isDateRange: aCase withHabits: symbols [
 
 	| other |
 	other := aCase copy.
-	other at: 'ours' put: (self rangeTextFor: aCase habits: symbols).
+	other at: 'ours' put: (self textFor: aCase habits: symbols).
 	^ (other at: 'ours') ~= (aCase at: 'ours') and: [
 			  #( true false ) anySatisfy: [ :isLong |
 				  (self simplified: (self textWithOldZoneFor: other isLong: isLong)) = (self simplified: (aCase at: 'text')) ] ]
@@ -586,13 +733,14 @@ MFIntlComparison >> rangeTextFor: aCase [
 
 { #category : 'private' }
 MFIntlComparison >> rangeTextFor: aCase habits: symbols [
-	"What the case would be with some habits of ICU and V8."
 
 	| moments |
 	moments := self momentsOf: aCase.
-	^ (MFIntlDateRangeFormat locale: (self localeOf: aCase) skeleton: ((aCase at: 'options') at: 'skeleton') habits: symbols)
-		  textFrom: moments first
-		  to: moments last
+	^ (MFIntlDateRangeFormat
+		   locale: (self localeOf: aCase)
+		   skeleton: ((aCase at: 'options') at: 'skeleton')
+		   calendar: (self calendarOf: aCase habits: symbols)
+		   habits: symbols) textFrom: moments first to: moments last
 ]
 
 { #category : 'comparing' }
@@ -640,6 +788,15 @@ MFIntlComparison >> textFor: aCase [
 		  at: kind
 		  ifPresent: [ :selector | self perform: selector with: aCase ]
 		  ifAbsent: [ self format: ('\{$v {1}\}' format: { (self functionOf: aCase named: kind) }) for: aCase ]
+]
+
+{ #category : 'private' }
+MFIntlComparison >> textFor: aCase habits: symbols [
+	"What the case would be with some habits of ICU and V8."
+
+	^ (self isRange: aCase)
+		  ifTrue: [ self rangeTextFor: aCase habits: symbols ]
+		  ifFalse: [ self dateTextFor: aCase habits: symbols ]
 ]
 
 { #category : 'private' }
@@ -717,6 +874,8 @@ MFIntlComparison >> writers [
 		  ('unitRange' -> #rangeTextFor:).
 		  ('dateRange' -> #dateRangeTextFor:).
 		  ('date' -> #dateTextFor:).
+		  ('calendar' -> #dateTextFor:).
+		  ('calendarRange' -> #dateRangeTextFor:).
 		  ('relativeTime' -> #relativeTimeTextFor:).
 		  ('list' -> #listTextFor:) } asDictionary
 ]

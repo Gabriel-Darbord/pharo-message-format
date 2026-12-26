@@ -20,7 +20,8 @@ Class {
 		'patterns',
 		'known',
 		'date',
-		'time'
+		'time',
+		'calendar'
 	],
 	#category : 'MessageFormat-Dates-Ranges',
 	#package : 'MessageFormat-Dates',
@@ -29,9 +30,16 @@ Class {
 
 { #category : 'instance creation' }
 MFDateRangeFormat class >> locale: aLocale skeleton: aString [
+	"The calendar is the one of the locale, which is the Gregorian one if its name does not say another."
+
+	^ self locale: aLocale skeleton: aString calendar: (MFCalendar for: aLocale)
+]
+
+{ #category : 'instance creation' }
+MFDateRangeFormat class >> locale: aLocale skeleton: aString calendar: aCalendar [
 
 	^ self new
-		  setLocale: aLocale skeleton: aString;
+		  setLocale: aLocale skeleton: aString calendar: aCalendar;
 		  yourself
 ]
 
@@ -95,13 +103,18 @@ MFDateRangeFormat >> isRankOfDate: aRank [
 MFDateRangeFormat >> partsFrom: aMoment to: anotherMoment [
 	"Associations of a kind, such as #month or #literal, and a text. The second date is written in the time zone of the first one."
 
-	| end letter |
-	end := aMoment isFloating
-		       ifTrue: [ anotherMoment ]
-		       ifFalse: [ anotherMoment inZone: aMoment zone ].
-	letter := self greatestDifferenceBetween: aMoment and: end.
+	| start end letter |
+	start := aMoment inCalendar: calendar.
+	end := (aMoment isFloating
+		        ifTrue: [ anotherMoment ]
+		        ifFalse: [ anotherMoment inZone: aMoment zone ]) inCalendar: calendar.
+	letter := self greatestDifferenceBetween: start and: end.
 	(letter isNil or: [ (self shows: letter) not ]) ifTrue: [ ^ single partsFor: aMoment ].
-	^ (self patternAt: letter) partsFrom: aMoment to: end in: locale
+	^ (self patternAt: letter)
+		  partsFrom: start
+		  to: end
+		  in: locale
+		  calendar: calendar
 ]
 
 { #category : 'private' }
@@ -114,19 +127,20 @@ MFDateRangeFormat >> patternAt: aLetter [
 { #category : 'private' }
 MFDateRangeFormat >> patternFor: aString [
 
-	^ (MFDatePatternFinder for: locale) patternFor: aString
+	^ (MFDatePatternFinder for: locale calendar: calendar) patternFor: aString
 ]
 
 { #category : 'initialization' }
-MFDateRangeFormat >> setLocale: aLocale skeleton: aString [
+MFDateRangeFormat >> setLocale: aLocale skeleton: aString calendar: aCalendar [
 	"The fields are the ones that the language shows in a single date, so that a range looks like it."
 
 	locale := aLocale.
-	single := MFDateFormat locale: aLocale skeleton: aString.
+	calendar := aCalendar.
+	single := MFDateFormat locale: aLocale skeleton: aString calendar: aCalendar.
 	skeleton := single pattern skeleton.
 	date := skeleton only: [ :rank | self isRankOfDate: rank ].
 	time := skeleton only: [ :rank | (self isRankOfDate: rank) not ].
-	patterns := MFDateRangePatterns for: aLocale.
+	patterns := MFDateRangePatterns for: aLocale calendar: aCalendar.
 	known := Dictionary new
 ]
 
@@ -164,17 +178,22 @@ MFDateRangeFormat >> timePatternAt: aLetter [
 	result := patterns patternAt: aLetter for: time.
 	self hasDate ifFalse: [ ^ result ].
 	result ifNil: [ result := patterns repeating: (self patternFor: time text) ].
-	^ result after: (self patternFor: date text) in: (MFDatePattern from: ((locale sectionAt: 'dates') at: 'both' at: 'medium'))
+	^ result
+		  after: (self patternFor: date text)
+		  in: (MFDatePattern from: ((calendar sectionAt: 'dates' in: locale) at: 'both' at: 'medium'))
 ]
 
 { #category : 'private' }
 MFDateRangeFormat >> valuesOf: aMoment [
+	"A leap month is another month than the one before it, although it has the same number."
 
+	| day |
+	day := aMoment calendarDate.
 	^ {
-		  ($G -> (aMoment year > 0)).
-		  ($y -> aMoment year).
-		  ($M -> aMoment month).
-		  ($d -> aMoment day).
+		  ($G -> day era).
+		  ($y -> day year).
+		  ($M -> day month position).
+		  ($d -> day day).
 		  (self dayPeriodOf: aMoment).
 		  ($h -> aMoment hour).
 		  ($m -> aMoment minute).

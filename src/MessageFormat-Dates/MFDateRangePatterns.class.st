@@ -16,13 +16,17 @@ Class {
 }
 
 { #category : 'instance creation' }
-MFDateRangePatterns class >> for: aLocale [
+MFDateRangePatterns class >> for: aLocale calendar: aCalendar [
 	"The ones of the locale, which keeps them."
 
-	^ aLocale at: #dateRangePatterns ifAbsentPut: [
-			  self new
-				  setSection: (aLocale sectionAt: 'dateRanges');
-				  yourself ]
+	^ aLocale
+		  at: {
+				  #dateRangePatterns.
+				  aCalendar name }
+		  ifAbsentPut: [
+				  self new
+					  setSection: (aCalendar sectionAt: 'dateRanges' in: aLocale);
+					  yourself ]
 ]
 
 { #category : 'accessing' }
@@ -72,11 +76,12 @@ MFDateRangePatterns >> setSection: aDictionary [
 
 { #category : 'accessing' }
 MFDateRangePatterns >> widerPatternAt: aLetter for: aSkeleton lengths: someLengths [
-	"The days 10 and 12 of two months need the month too, and the ones of two years also the year."
+	"The days 10 and 12 of two months need the month too, the ones of two years also the year, and the ones of two eras all three."
 
 	| wider |
 	wider := someLengths copy.
 	wider at: $M ifAbsentPut: [ 1 ].
+	aLetter = $G ifTrue: [ wider at: $y ifAbsentPut: [ 1 ] ].
 	wider at: aLetter ifAbsentPut: [ 1 ].
 	^ (self nearestTo: wider) ifNotNil: [ :entry | entry patternAt: aLetter for: aSkeleton ]
 ]

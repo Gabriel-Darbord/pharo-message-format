@@ -14,3 +14,6 @@
 - Lists with `and`, with `or` and of units, in three widths, with the rules of LDML for Spanish and Hebrew.
 - Ranges of numbers, percents, currencies, units, dates and times. What both ends share is written once, and a range has
   its own plural form. In a message the option `pharo:to` gives the end.
+- Dates in 14 other calendars, such as the Japanese, the Hebrew, the Persian, the Islamic and the Chinese one, converted
+  in both directions. The names are loaded with `MFLocaleData current loadCalendar: 'hebrew'`. In a message the option
+  `calendar` chooses one.

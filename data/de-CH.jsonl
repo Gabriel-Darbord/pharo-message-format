@@ -1,3 +1,4 @@
+{"calendar-generic":{"dateRanges":{"patterns":{"MMMMd":{"d":"d.–d. MMMM"}}}}}
 {"currencies":{"BYN":{"name":"Weissrussischer Rubel","one":"Weissrussischer Rubel","other":"Weissrussische Rubel"},"BYR":{"name":"Weissrussischer Rubel (2000–2016)","one":"Weissrussischer Rubel (2000–2016)","other":"Weissrussische Rubel (2000–2016)"},"EUR":{"narrow":"EUR","symbol":null},"STN":{"name":"São-toméischer Dobra (2018)","one":"São-toméischer Dobra (2018)","other":"São-toméischer Dobra (2018)"},"XCG":{"other":"Karibischer Gulden"}}}
 {"dateRanges":{"patterns":{"M":{"M":"M – M"},"MMMMd":{"d":"MMMM d.–d."}}}}
 {"dates":{"available":{"GyM":"M/y G","GyMEd":"E, MM.dd.y G","GyMd":"dd.MM.y GGGGG"},"days":{"format":{"short":["So","Mo","Di","Mi","Do","Fr","Sa"]},"stand-alone":{"short":["So","Mo","Di","Mi","Do","Fr","Sa"]}}}}

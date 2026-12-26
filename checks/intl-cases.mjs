@@ -85,8 +85,8 @@ const zones = ['UTC', 'Europe/Paris', 'Europe/London', 'America/New_York', 'Amer
   'Australia/Sydney', 'America/Sao_Paulo', 'Africa/Cairo', 'Asia/Kathmandu', 'Europe/Dublin', 'America/St_Johns', 'Pacific/Auckland', 'Asia/Dubai']
 
 // The options of Intl for some fields of a date, and the skeleton that asks CLDR for the same.
-function dateOptions() {
-  const options = { calendar: 'gregory', timeZone: pick(zones) }
+function dateOptions(calendar = 'gregory') {
+  const options = { calendar, timeZone: pick(zones) }
   let skeleton = ''
   const add = (name, values) => { const [value, letters] = pick(values); options[name] = value; skeleton += letters }
   const kind = below(3)
@@ -164,19 +164,15 @@ const makers = {
     if (chance(0.1)) options['pharo:numberingSystem'] = pick(systems)
     return number(locale, options, { style: 'unit', ...forIntl(options) })
   },
-  date(locale) {
-    const { skeleton, options } = dateOptions()
-    const value = isoText(randomSecond())
-    return { value, options: { skeleton, timeZone: options.timeZone }, text: new Intl.DateTimeFormat(locale, options).format(new Date(value)) }
+  date: locale => date(locale, dateOptions()),
+  dateRange: locale => dateRange(locale, dateOptions()),
+  calendar(locale) {
+    const calendar = pick(calendars)
+    return withCalendar(calendar, date(locale, dateOptions(calendar)))
   },
-  dateRange(locale) {
-    const { skeleton, options } = dateOptions()
-    const start = randomSecond()
-    // As many ranges inside a minute as over years.
-    const end = start + below(pick([60, 3600, 12 * 3600, 5 * 86400, 60 * 86400, 1000 * 86400, 30000 * 86400]))
-    const value = [isoText(start), isoText(end)]
-    const text = new Intl.DateTimeFormat(locale, options).formatRange(...value.map(each => new Date(each)))
-    return { value, options: { skeleton, timeZone: options.timeZone }, text }
+  calendarRange(locale) {
+    const calendar = pick(calendars)
+    return withCalendar(calendar, dateRange(locale, dateOptions(calendar)))
   },
   relativeTime(locale) {
     const options = { unit: pick(relativeUnits), style: pick(widths) }
@@ -240,6 +236,28 @@ function shortDecimal() {
   let value = decimal()
   while (value.replace(/\D/g, '').length > 15) value = decimal()
   return value
+}
+
+// Every calendar that MFCalendar can compute.
+const calendars = ['buddhist', 'japanese', 'roc', 'persian', 'hebrew', 'coptic', 'ethiopic', 'ethioaa', 'indian',
+  'islamic-civil', 'islamic-tbla', 'islamic-umalqura', 'chinese', 'dangi']
+
+function withCalendar(calendar, result) {
+  return { ...result, options: { ...result.options, calendar } }
+}
+
+function date(locale, { skeleton, options }) {
+  const value = isoText(randomSecond())
+  return { value, options: { skeleton, timeZone: options.timeZone }, text: new Intl.DateTimeFormat(locale, options).format(new Date(value)) }
+}
+
+function dateRange(locale, { skeleton, options }) {
+  const start = randomSecond()
+  // As many ranges inside a minute as over years.
+  const end = start + below(pick([60, 3600, 12 * 3600, 5 * 86400, 60 * 86400, 1000 * 86400, 30000 * 86400]))
+  const value = [isoText(start), isoText(end)]
+  const text = new Intl.DateTimeFormat(locale, options).formatRange(...value.map(each => new Date(each)))
+  return { value, options: { skeleton, timeZone: options.timeZone }, text }
 }
 
 function number(locale, options, intl) {

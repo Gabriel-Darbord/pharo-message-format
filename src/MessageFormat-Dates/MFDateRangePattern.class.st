@@ -86,15 +86,15 @@ MFDateRangePattern >> first [
 ]
 
 { #category : 'formatting' }
-MFDateRangePattern >> partsFrom: aMoment to: anotherMoment in: aLocale [
+MFDateRangePattern >> partsFrom: aMoment to: anotherMoment in: aLocale calendar: aCalendar [
 
 	| moments |
 	moments := {
 		           aMoment.
 		           anotherMoment }.
 	isLaterFirst ifTrue: [ moments := moments reversed ].
-	^ ((MFDateFormat locale: aLocale pattern: first) partsFor: moments first)
-	  , ((MFDateFormat locale: aLocale pattern: second) partsFor: moments last)
+	^ ((MFDateFormat locale: aLocale pattern: first calendar: aCalendar) partsFor: moments first)
+	  , ((MFDateFormat locale: aLocale pattern: second calendar: aCalendar) partsFor: moments last)
 ]
 
 { #category : 'initialization' }

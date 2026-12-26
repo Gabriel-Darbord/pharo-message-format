@@ -3,14 +3,16 @@
 #
 #   scripts/fetch-cldr.sh DIRECTORY [49.1.0 | 48.2.0]
 #
-# DIRECTORY then holds `cldr` (cldr-json, and `root.xml` of CLDR itself) and `ucd`
-# (the Unicode character database).
+# DIRECTORY then holds `cldr` and `ucd`, the Unicode character database. In `cldr` are
+# cldr-json, `root.xml` of CLDR itself, and `islamcal.cpp` of ICU, which has the table of
+# the Umm al-Qura calendar.
 # docs/data.md says how to make `data/` from them.
 set -eu
 
 directory=${1:?"usage: fetch-cldr.sh DIRECTORY [VERSION]"}
 version=${2:-49.1.0}
 unicode=17.0.0
+icu=release-78.3
 
 case $version in
   49.1.0)
@@ -37,6 +39,8 @@ unzip -q -o cldr.zip -d cldr
 rm cldr.zip
 curl -sSfL -o cldr/root.xml "https://raw.githubusercontent.com/unicode-org/cldr/$tag/common/main/root.xml"
 check "$root" cldr/root.xml
+curl -sSfL -o cldr/islamcal.cpp "https://raw.githubusercontent.com/unicode-org/icu/$icu/icu4c/source/i18n/islamcal.cpp"
+check a665b4eed397fc890786a27d27e80c754f71620101d79bc6a2b1bfa7d00bb6cb cldr/islamcal.cpp
 
 for file in UnicodeData CompositionExclusions; do
   curl -sSf -o "ucd/$file.txt" "https://www.unicode.org/Public/$unicode/ucd/$file.txt"

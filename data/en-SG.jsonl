@@ -1,3 +1,9 @@
+{"calendar-chinese":{"dateRanges":{"patterns":{"MEd":{"M":"E dd/MM – E dd/MM","d":"E dd/MM – E dd/MM"},"MMMEd":{"M":"E d MMM – E d MMM","d":"E d – E d MMM"}}}}}
+{"calendar-dangi":{"dateRanges":{"patterns":{"MEd":{"M":"E dd/MM – E dd/MM","d":"E dd/MM – E dd/MM"},"MMMEd":{"M":"E d MMM – E d MMM","d":"E d – E d MMM"}}}}}
+{"calendar-generic":{"dateRanges":{"patterns":{"yMEd":{"M":"E, d/M/y – E, d/M/y G","d":"E, d/M/y – E, d/M/y G","y":"E, d/M/y – E, d/M/y G"},"yMMMEd":{"d":"E, d MMM – E, d MMM y G"},"yMd":{"M":"d/M/y – d/M/y G","d":"d/M/y – d/M/y G","y":"d/M/y – d/M/y G"}}},"dates":{"available":{"yyyyMEd":"E, d/M/y GGGGG"},"date":{"short":"d/M/yy GGGGG"},"dateSkeletons":{"short":"GGGGGyyMd"}}}}
+{"calendar-hebrew":{"dateRanges":{"patterns":{"MMMEd":null}}}}
+{"calendar-islamic":{"dates":{"available":{"yyyyMEd":"E, dd/MM/y GGGGG"},"date":{"short":"dd/MM/y GGGGG"}}}}
+{"calendar-japanese":{"dateRanges":{"patterns":{"MEd":{"M":"E dd/MM – E dd/MM","d":"E dd/MM – E dd/MM"},"MMMEd":{"M":"E d MMM – E d MMM","d":"E d – E d MMM"},"yMEd":{"M":"E, dd/MM/y – E, dd/MM/y GGGGG","d":"E, dd/MM/y – E, dd/MM/y GGGGG","y":"E, dd/MM/y – E, dd/MM/y GGGGG"},"yMMMEd":{"d":"E, d – E, d MMM y G"},"yMd":{"M":"dd/MM/y – dd/MM/y GGGGG","d":"dd/MM/y – dd/MM/y GGGGG","y":"dd/MM/y – dd/MM/y GGGGG"}}},"dates":{"available":{"yyyyMEd":"E, dd/MM/y GGGGG"},"date":{"short":"dd/MM/y GGGGG"},"dateSkeletons":{"short":"GGGGGyMMdd"}}}}
 {"currencies":{"SGD":{"symbol":"$"}}}
 {"dateRanges":{"patterns":{"MEd":{"M":"E, d/M – E, d/M","d":"E, d/M – E, d/M"},"MMMEd":{"M":"E, d MMM – E, d MMM","d":"E, d MMM – E, d MMM"},"yMEd":{"M":"E, d/M/y – E, d/M/y","d":"E, d/M/y – E, d/M/y","y":"E, d/M/y – E, d/M/y"},"yMMMEd":{"d":"E, d MMM – E, d MMM y"},"yMd":{"M":"d/M/y – d/M/y","d":"d/M/y – d/M/y","y":"d/M/y – d/M/y"}}}}
 {"dates":{"date":{"short":"d/M/yy"},"dateSkeletons":{"short":"yyMd"}}}

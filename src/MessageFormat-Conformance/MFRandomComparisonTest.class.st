@@ -32,6 +32,66 @@ MFRandomComparisonTest >> comparisonOf: cases [
 ]
 
 { #category : 'tests' }
+MFRandomComparisonTest >> testCalendarDays [
+	"The same month three times: as Node gives it, in the wrong month, and with a day that is not there. In 5784 there are two months of Adar, and the leap one has the number 6."
+
+	| comparison |
+	comparison := MFCalendarComparison new.
+	comparison compareLine: '{"calendar":"hebrew","start":"2024-02-10","era":"AM","year":"5784","number":"6","day":1,"days":30}'.
+	self assertEmpty: comparison differences.
+	self assert: comparison counts size equals: 30.
+	comparison compareLine: '{"calendar":"hebrew","start":"2024-02-10","era":"AM","year":"5784","number":"7","day":1,"days":30}'.
+	self assert: comparison differences size equals: 30.
+	comparison compareLine: '{"calendar":"hebrew","start":"2024-02-10","era":"AM","year":"5784","number":"6","day":1,"days":31}'.
+	self assert: comparison differences size equals: 31
+]
+
+{ #category : 'tests' }
+MFRandomComparisonTest >> testIntlCalendars [
+	"The second text has the wrong month of Adar, and the fourth the wrong era."
+
+	| comparison texts |
+	texts := { '14 Adar I 5784'. '14 Adar 5784'. '4/30/31 H'. '4/30/31 R' }.
+	comparison := self comparisonOf: ({
+			               {
+				               '2024-02-23T10:00:00Z'.
+				               'yMMMMd'.
+				               'hebrew'.
+				               texts first }.
+			               {
+				               '2024-02-23T10:00:00Z'.
+				               'yMMMMd'.
+				               'hebrew'.
+				               texts second }.
+			               {
+				               '2019-04-30T10:00:00Z'.
+				               'GGGGGyMd'.
+				               'japanese'.
+				               texts third }.
+			               {
+				               '2019-04-30T10:00:00Z'.
+				               'GGGGGyMd'.
+				               'japanese'.
+				               texts fourth } } collect: [ :each |
+				               {
+					               'calendar'.
+					               'en'.
+					               each first.
+					               {
+						               'skeleton'.
+						               each second.
+						               'timeZone'.
+						               'UTC'.
+						               'calendar'.
+						               each third }.
+					               each fourth } ]).
+	self assert: (comparison differences collect: [ :each | each at: 'text' ] as: Array) equals: {
+			texts second.
+			texts fourth }.
+	self assertEmpty: comparison explained
+]
+
+{ #category : 'tests' }
 MFRandomComparisonTest >> testIntlDifferences [
 	"The second case has a wrong text, and the third one the plain space that Node writes."
 

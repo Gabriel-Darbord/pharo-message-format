@@ -12,7 +12,8 @@ Class {
 	#instVars : [
 		'locale',
 		'pattern',
-		'symbols'
+		'symbols',
+		'calendar'
 	],
 	#category : 'MessageFormat-Dates-Formats',
 	#package : 'MessageFormat-Dates',
@@ -21,9 +22,16 @@ Class {
 
 { #category : 'instance creation' }
 MFDateFormat class >> locale: aLocale pattern: aDatePattern [
+	"The calendar is the one of the locale, which is the Gregorian one if its name does not say another."
+
+	^ self locale: aLocale pattern: aDatePattern calendar: (MFCalendar for: aLocale)
+]
+
+{ #category : 'instance creation' }
+MFDateFormat class >> locale: aLocale pattern: aDatePattern calendar: aCalendar [
 
 	^ self new
-		  setLocale: aLocale pattern: aDatePattern;
+		  setLocale: aLocale pattern: aDatePattern calendar: aCalendar;
 		  yourself
 ]
 
@@ -31,7 +39,13 @@ MFDateFormat class >> locale: aLocale pattern: aDatePattern [
 MFDateFormat class >> locale: aLocale skeleton: aString [
 	"The nearest pattern of the language for the fields of the skeleton."
 
-	^ self locale: aLocale pattern: ((MFDatePatternFinder for: aLocale) patternFor: aString)
+	^ self locale: aLocale skeleton: aString calendar: (MFCalendar for: aLocale)
+]
+
+{ #category : 'instance creation' }
+MFDateFormat class >> locale: aLocale skeleton: aString calendar: aCalendar [
+
+	^ self locale: aLocale pattern: ((MFDatePatternFinder for: aLocale calendar: aCalendar) patternFor: aString) calendar: aCalendar
 ]
 
 { #category : 'accessing' }
@@ -42,23 +56,59 @@ MFDateFormat >> dayPeriods [
 
 { #category : 'writing' }
 MFDateFormat >> digits: anInteger width: aSize [
-	"The digits of the language, with zeros in front up to the size."
+	"The digits of the language, with zeros in front up to the size. Only a year of a calendar with one era can be negative."
 
+	anInteger < 0 ifTrue: [ ^ symbols minusSign , (self digits: anInteger negated width: aSize) ].
 	^ symbols digitsFor: anInteger width: aSize
 ]
 
 { #category : 'writing' }
-MFDateFormat >> nameAt: aPath index: anInteger [
-	"A name of a month, a weekday or an era."
+MFDateFormat >> leapMonth: aString form: aForm width: aWidth [
+	"The name of a month with the sign of a leap month. The Hebrew calendar has a name of its own for it, and needs no sign."
 
-	^ (aPath inject: (locale sectionAt: 'dates') into: [ :names :key | names at: key ]) at: anInteger
+	^ (self namesAt: #(  ))
+		  at: 'leapMonths'
+		  ifPresent: [ :patterns | (((patterns at: aForm) at: aWidth) at: 'leap') copyReplaceAll: '{0}' with: aString ]
+		  ifAbsent: [ aString ]
+]
+
+{ #category : 'writing' }
+MFDateFormat >> nameAt: aPath index: anInteger [
+	"A name of a month, a weekday or a year."
+
+	^ (self namesAt: aPath) at: anInteger
+]
+
+{ #category : 'writing' }
+MFDateFormat >> nameOfEra: aString width: aWidth [
+	"The eras of a calendar that are not in its data are the ones of the Gregorian calendar: a Japanese date before 1868."
+
+	^ (self namesAt: {
+			   'eras'.
+			   aWidth }) at: aString ifAbsent: [ (((locale sectionAt: 'dates') at: 'eras') at: aWidth) at: aString ]
+]
+
+{ #category : 'writing' }
+MFDateFormat >> nameOfFirstYear [
+	"The word for the first year of an era, or nil when it is a number like all others. Japanese has one before the sign for a year."
+
+	^ (self namesAt: #(  ))
+		  at: 'firstYear'
+		  ifPresent: [ :words | (pattern text includesSubstring: words second) ifTrue: [ words first ] ]
+		  ifAbsent: [ nil ]
+]
+
+{ #category : 'private' }
+MFDateFormat >> namesAt: aPath [
+
+	^ aPath inject: (calendar sectionAt: 'dates' in: locale) into: [ :names :key | names at: key ]
 ]
 
 { #category : 'formatting' }
 MFDateFormat >> partsFor: aMoment [
 	"Associations of a kind, such as #month or #literal, and a text."
 
-	^ pattern partsFor: aMoment in: self
+	^ pattern partsFor: (aMoment inCalendar: calendar) in: self
 ]
 
 { #category : 'accessing' }
@@ -68,10 +118,11 @@ MFDateFormat >> pattern [
 ]
 
 { #category : 'initialization' }
-MFDateFormat >> setLocale: aLocale pattern: aDatePattern [
+MFDateFormat >> setLocale: aLocale pattern: aDatePattern calendar: aCalendar [
 
 	locale := aLocale.
 	pattern := aDatePattern.
+	calendar := aCalendar.
 	symbols := MFNumberSymbols locale: locale system: nil
 ]
 

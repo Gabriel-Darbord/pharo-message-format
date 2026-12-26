@@ -7,6 +7,10 @@ I write ranges of dates with some habits of ICU 78 and V8 that LDML does not ask
 - `dayPeriod`: when the pattern `h` in `availableFormats` names the finer parts of the day with `B`, ICU names them in all ranges of 12 hours.
 - `weekday`: a long weekday becomes short when the pattern in `intervalFormats` has `EEE` or `ccc` under a skeleton with one `E`.
 - `digits`: a date with two digits loses them before two times with seconds. The skeletons of `intervalFormats` have no seconds, and ICU then searches `availableFormats` with a skeleton without lengths.
+- `midnight`: Japanese counts from 0 to 11 with `K`, and JavaScript from 12 to 11.
+- `eras`: when a month was asked for without a year, ICU finds no pattern in `intervalFormats` for two eras, and writes neither the years nor the eras.
+- `yearCycles`: ICU takes the cycles of 60 years of the Chinese calendar for eras. CLDR has no era in it, so for me 1983 and 1984 differ in the year only.
+- `leapMonths`: ICU compares the numbers of two months, and a leap month has the number of the month before it. A range between both is then written like one inside a month.
 "
 Class {
 	#name : 'MFIntlDateRangeFormat',
@@ -22,16 +26,16 @@ Class {
 MFIntlDateRangeFormat class >> habits [
 	"All that I know."
 
-	^ #( again letters zone dayPeriod weekday digits midnight )
+	^ #( again letters zone dayPeriod weekday digits midnight eras yearCycles leapMonths )
 ]
 
 { #category : 'instance creation' }
-MFIntlDateRangeFormat class >> locale: aLocale skeleton: aString habits: symbols [
+MFIntlDateRangeFormat class >> locale: aLocale skeleton: aString calendar: aCalendar habits: symbols [
 
 	^ self basicNew
 		  setHabits: symbols;
 		  initialize;
-		  setLocale: aLocale skeleton: aString;
+		  setLocale: aLocale skeleton: aString calendar: aCalendar;
 		  yourself
 ]
 
@@ -51,6 +55,7 @@ MFIntlDateRangeFormat >> addedLettersAt: aLetter [
 MFIntlDateRangeFormat >> datePatternAt: aLetter [
 
 	((habits includes: #letters) and: [ 'Lc' includesAny: skeleton text ]) ifTrue: [ ^ nil ].
+	((habits includes: #eras) and: [ aLetter = $G and: [ (skeleton rangeLengths includesKey: $y) not ] ]) ifTrue: [ ^ nil ].
 	^ (habits includes: #weekday)
 		  ifTrue: [ self withShortWeekdayAt: aLetter ]
 		  ifFalse: [ super datePatternAt: aLetter ]
@@ -64,6 +69,13 @@ MFIntlDateRangeFormat >> fromTwelve: aDatePattern [
 				   (each isField and: [ each symbol = $K ])
 					   ifTrue: [ MFDateField symbol: $h length: each length ]
 					   ifFalse: [ each ] ])
+]
+
+{ #category : 'private' }
+MFIntlDateRangeFormat >> namesDayPeriods [
+
+	((habits includes: #dayPeriod) and: [ time rangeLengths includesKey: $h ]) ifFalse: [ ^ false ].
+	^ ((calendar sectionAt: 'dates' in: locale) at: 'available' at: 'h') includes: $B
 ]
 
 { #category : 'private' }
@@ -83,11 +95,12 @@ MFIntlDateRangeFormat >> setHabits: symbols [
 ]
 
 { #category : 'initialization' }
-MFIntlDateRangeFormat >> setLocale: aLocale skeleton: aString [
+MFIntlDateRangeFormat >> setLocale: aLocale skeleton: aString calendar: aCalendar [
 
-	super setLocale: aLocale skeleton: aString.
-	(habits includes: #again) ifTrue: [ single := MFDateFormat locale: locale skeleton: skeleton text ].
-	(habits includes: #midnight) ifTrue: [ single := MFDateFormat locale: locale pattern: (self fromTwelve: single pattern) ]
+	super setLocale: aLocale skeleton: aString calendar: aCalendar.
+	(habits includes: #again) ifTrue: [ single := MFDateFormat locale: locale skeleton: skeleton text calendar: calendar ].
+	(habits includes: #midnight) ifTrue: [
+		single := MFDateFormat locale: locale pattern: (self fromTwelve: single pattern) calendar: calendar ]
 ]
 
 { #category : 'private' }
@@ -105,19 +118,32 @@ MFIntlDateRangeFormat >> short: aSkeleton [
 { #category : 'private' }
 MFIntlDateRangeFormat >> timePatternAt: aLetter [
 
-	| keptTime keptDate |
+	| keptTime keptDate letter |
 	keptTime := time.
 	keptDate := date.
+	letter := aLetter.
 	(habits includes: #zone) ifTrue: [ time := MFDateSkeleton from: (time text copyReplaceAll: 'zzzz' with: 'z') ].
-	((habits includes: #dayPeriod) and: [
-		 (time rangeLengths includesKey: $h) and: [ ((locale sectionAt: 'dates') at: 'available' at: 'h') includes: $B ] ]) ifTrue: [
-		time := MFDateSkeleton from: 'B' , (time text copyWithout: $a) ].
+	self namesDayPeriods ifTrue: [
+			aLetter = $a
+				ifTrue: [ letter := $B ]
+				ifFalse: [ time := MFDateSkeleton from: 'B' , (time text copyWithout: $a) ] ].
 	((habits includes: #digits) and: [ (patterns entryFor: time) isNil ]) ifTrue: [
 			date := self short: date.
 			time := self short: time ].
-	^ [ super timePatternAt: aLetter ] ensure: [
+	^ [ super timePatternAt: letter ] ensure: [
 			  time := keptTime.
 			  date := keptDate ]
+]
+
+{ #category : 'private' }
+MFIntlDateRangeFormat >> valuesOf: aMoment [
+
+	| values |
+	values := super valuesOf: aMoment.
+	(#( 'chinese' 'dangi' ) anySatisfy: [ :each | calendar name beginsWith: each ]) ifFalse: [ ^ values ].
+	(habits includes: #yearCycles) ifTrue: [ values at: 1 put: $G -> (aMoment calendarDate year - 4 // 60) ].
+	(habits includes: #leapMonths) ifTrue: [ values at: 3 put: $M -> aMoment calendarDate month number ].
+	^ values
 ]
 
 { #category : 'private' }

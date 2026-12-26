@@ -1,2 +1,2 @@
-{"dates":{"eras":{"narrow":["a. C.","d. C."]}}}
+{"dates":{"eras":{"narrow":{"0":"a. C.","1":"d. C."}}}}
 {"numbers":{"latn":{"currency":{"accounting-alpha":"#,##0.00 ¤"},"range":"{0}-{1}"}}}

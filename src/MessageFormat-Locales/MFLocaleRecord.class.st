@@ -24,25 +24,34 @@ MFLocaleRecord class >> name: aString parent: aRecord sections: aDictionary [
 ]
 
 { #category : 'accessing' }
+MFLocaleRecord >> addSections: aDictionary [
+
+	sections addAll: aDictionary.
+	self flush
+]
+
+{ #category : 'accessing' }
 MFLocaleRecord >> flush [
 	"Forget what I read. The compressed sections stay."
 
 	values := Dictionary new
 ]
 
-{ #category : 'private' }
-MFLocaleRecord >> merge: aDictionary into: aParent [
-	"A new dictionary. The one of aParent stays as it is, because other locales share it."
+{ #category : 'merging' }
+MFLocaleRecord >> merge: aDictionary into: aParent removal: aBooleanOrNil [
+	"A new dictionary with the values of aParent and the changes of aDictionary, in which aBooleanOrNil stands for a value to leave out. The one of aParent stays as it is, because other locales share it."
 
 	| result |
 	result := aParent copy.
 	aDictionary keysAndValuesDo: [ :key :value |
-			| old |
-			old := aParent at: key ifAbsent: [ nil ].
-			value ifNil: [ result removeKey: key ifAbsent: [ nil ] ] ifNotNil: [
-					result at: key put: ((value isDictionary and: [ old isDictionary ])
-							 ifTrue: [ self merge: value into: old ]
-							 ifFalse: [ value ]) ] ].
+			value = aBooleanOrNil
+				ifTrue: [ result removeKey: key ifAbsent: [ nil ] ]
+				ifFalse: [
+						| old |
+						old := aParent at: key ifAbsent: [ nil ].
+						result at: key put: ((value isDictionary and: [ old isDictionary ])
+								 ifTrue: [ self merge: value into: old removal: aBooleanOrNil ]
+								 ifFalse: [ value ]) ] ].
 	^ result
 ]
 
@@ -50,6 +59,13 @@ MFLocaleRecord >> merge: aDictionary into: aParent [
 MFLocaleRecord >> name [
 
 	^ name
+]
+
+{ #category : 'accessing' }
+MFLocaleRecord >> ownSectionAt: aName [
+	"What I change in my parent, which can be nothing."
+
+	^ sections at: aName ifPresent: [ :section | section read ] ifAbsent: [ Dictionary new ]
 ]
 
 { #category : 'accessing' }
@@ -68,13 +84,13 @@ MFLocaleRecord >> printOn: aStream [
 		nextPut: $)
 ]
 
-{ #category : 'private' }
+{ #category : 'merging' }
 MFLocaleRecord >> readSection: aName [
 
 	| own inherited |
-	own := sections at: aName ifPresent: [ :section | section read ] ifAbsent: [ Dictionary new ].
+	own := self ownSectionAt: aName.
 	inherited := parent ifNil: [ ^ own ] ifNotNil: [ parent sectionAt: aName ].
-	^ own ifEmpty: [ inherited ] ifNotEmpty: [ self merge: own into: inherited ]
+	^ own ifEmpty: [ inherited ] ifNotEmpty: [ self merge: own into: inherited removal: nil ]
 ]
 
 { #category : 'accessing' }

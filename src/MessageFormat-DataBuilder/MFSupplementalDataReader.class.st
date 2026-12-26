@@ -32,6 +32,42 @@ MFSupplementalDataReader >> at: keys in: aDictionary [
 	^ keys inject: aDictionary into: [ :dictionary :key | dictionary at: key ]
 ]
 
+{ #category : 'reading' }
+MFSupplementalDataReader >> calendarFilesDo: aBlock [
+	"Evaluate aBlock with each calendar of the release and the name of its package."
+
+	source directories do: [ :each |
+			(each basename beginsWith: 'cldr-cal-') ifTrue: [
+					(each / 'main' / 'und') files do: [ :file |
+							aBlock
+								value: (file basenameWithoutExtension allButFirst: 'ca-' size)
+								value: ((each basename allButFirst: 'cldr-cal-' size) allButLast: '-full' size) ] ] ]
+]
+
+{ #category : 'reading' }
+MFSupplementalDataReader >> calendarWithAlias: aName in: aDictionary [
+	"The name in BCP 47 of the calendar that CLDR calls aName."
+
+	^ aDictionary keys detect: [ :each |
+		  (aDictionary at: each) isDictionary and: [ ((aDictionary at: each) at: '_alias' ifAbsent: [ nil ]) = aName ] ]
+]
+
+{ #category : 'reading' }
+MFSupplementalDataReader >> calendars [
+	"For each name of a calendar the one under which its data stand. The names are the ones of BCP 47: `gregory` for `gregorian`."
+
+	| types result |
+	result := { ('gregory' -> 'gregorian') } asDictionary.
+	types := self at: #( 'keyword' 'u' 'ca' ) in: (self json: source / 'cldr-bcp47' / 'bcp47' / 'calendar.json').
+	self calendarFilesDo: [ :type :name |
+			result
+				at: ((types includesKey: type)
+						 ifTrue: [ type ]
+						 ifFalse: [ self calendarWithAlias: type in: types ])
+				put: name ].
+	^ result
+]
+
 { #category : 'private' }
 MFSupplementalDataReader >> characters: aString [
 	"A text from code points in hexadecimal, with spaces between them."
@@ -99,6 +135,20 @@ MFSupplementalDataReader >> digits [
 		  thenCollect: [ :each | each key -> (each value at: '_digits') ]) asDictionary
 ]
 
+{ #category : 'reading' }
+MFSupplementalDataReader >> eras [
+	"The eras of Japan: the number under which CLDR has the name, the name for programs, and the first day as year, month and day. Old releases have no names for programs."
+
+	| eras |
+	eras := self at: #( 'calendarData' 'japanese' 'eras' ) in: (self supplemental: 'calendarData').
+	^ (eras keys sorted: [ :a :b | a asInteger < b asInteger ]) collect: [ :key |
+			  | era |
+			  era := eras at: key.
+			  {
+				  key.
+				  (era at: '_code' ifAbsent: [ nil ]) } , (((era at: '_start') substrings: '-') collect: [ :each | each asInteger ]) ]
+]
+
 { #category : 'reading - dates' }
 MFSupplementalDataReader >> groupsIn: aDictionary prefix: aString [
 	"For each zone the groups (metazones) that it was in: name, begin and end in UTC. A group without an end has a nil."
@@ -145,6 +195,24 @@ MFSupplementalDataReader >> likely [
 	^ (((self supplemental: 'likelySubtags') at: 'likelySubtags') associations
 		  select: [ :each | languages includes: (each key copyUpTo: $-) ]
 		  thenCollect: [ :each | each ]) asDictionary
+]
+
+{ #category : 'reading' }
+MFSupplementalDataReader >> monthsOfUmmAlQura [
+	"The lengths of the months of the Umm al-Qura calendar, which CLDR does not have. They come from the source of ICU, which the script fetches at a pinned version. There is a number for each year, and the first day is a Julian day number. The highest of 12 bits is the first month, and says that this month has 30 days."
+
+	| text textAfter |
+	text := source / 'islamcal.cpp' readStreamEncoded: 'utf8' do: [ :stream | stream upToEnd ].
+	textAfter := [ :prefix | text copyFrom: (text findString: prefix) + prefix size to: text size ].
+	^ Dictionary new
+		  at: 'firstYear' put: (textAfter value: 'UMALQURA_YEAR_START = ') asInteger;
+		  at: 'firstDay'
+		  put: (textAfter value: 'CIVIL_EPOC = ') asInteger + (textAfter value: 'static_cast<double>(year)) + ') asInteger;
+		  at: 'years'
+		  put:
+			  ((((textAfter value: 'UMALQURA_MONTHLENGTH[] = {') copyUpTo: $}) allRegexMatches: '0x[0-9A-F]+') asArray collect: [ :each |
+					   Integer readFrom: (each allButFirst: 2) base: 16 ]);
+		  yourself
 ]
 
 { #category : 'accessing' }
@@ -249,6 +317,9 @@ MFSupplementalDataReader >> sections [
 		  at: 'decompositions' put: self decompositions;
 		  at: 'combiningClasses' put: self combiningClasses;
 		  at: 'compositionExclusions' put: self compositionExclusions;
+		  at: 'calendars' put: self calendars;
+		  at: 'japaneseEras' put: self eras;
+		  at: 'ummAlQura' put: self monthsOfUmmAlQura;
 		  yourself
 ]
 

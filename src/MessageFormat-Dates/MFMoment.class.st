@@ -18,7 +18,8 @@ Class {
 		'zone',
 		'offset',
 		'hasDate',
-		'hasTime'
+		'hasTime',
+		'calendarDate'
 	],
 	#category : 'MessageFormat-Dates-Formats',
 	#package : 'MessageFormat-Dates',
@@ -170,6 +171,13 @@ MFMoment >> asMessageMoment [
 ]
 
 { #category : 'accessing' }
+MFMoment >> calendarDate [
+	"The date that my clock shows, in the calendar of `inCalendar:`. It is the Gregorian one at first."
+
+	^ calendarDate ifNil: [ calendarDate := MFCalendar gregorian dateAtJulianDay: self julianDay ]
+]
+
+{ #category : 'accessing' }
 MFMoment >> day [
 
 	^ clock dayOfMonth
@@ -205,6 +213,15 @@ MFMoment >> hasTime: aBoolean [
 MFMoment >> hour [
 
 	^ clock hour24
+]
+
+{ #category : 'converting' }
+MFMoment >> inCalendar: aCalendar [
+	"The same moment with its date in another calendar. My `year`, `month` and `day` stay the Gregorian ones."
+
+	^ self copy
+		  setCalendarDate: (aCalendar dateAtJulianDay: self julianDay);
+		  yourself
 ]
 
 { #category : 'converting' }
@@ -295,11 +312,18 @@ MFMoment >> second [
 ]
 
 { #category : 'initialization' }
+MFMoment >> setCalendarDate: aCalendarDate [
+
+	calendarDate := aCalendarDate
+]
+
+{ #category : 'initialization' }
 MFMoment >> setClock: aDateAndTime zone: aTimeZone offset: seconds [
 
 	clock := aDateAndTime.
 	zone := aTimeZone.
-	offset := seconds
+	offset := seconds.
+	calendarDate := nil
 ]
 
 { #category : 'accessing' }

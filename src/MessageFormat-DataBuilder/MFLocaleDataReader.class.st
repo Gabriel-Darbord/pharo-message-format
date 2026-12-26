@@ -44,6 +44,41 @@ MFLocaleDataReader >> availableFormats: aDictionary [
 	^ result
 ]
 
+{ #category : 'reading' }
+MFLocaleDataReader >> calendarNamed: aName in: aDirectoryName [
+	"The only calendar in a file of the release."
+
+	^ (self at: #( 'dates' 'calendars' ) in: (self read: ('ca-{1}.json' format: { aName }) in: aDirectoryName)) values first
+]
+
+{ #category : 'reading' }
+MFLocaleDataReader >> calendarNames [
+	"The names after which the release calls its packages. The files of one package have the same names and patterns for all variants of the calendar."
+
+	^ (source directories collect: [ :each | each basename ] as: Array)
+		  select: [ :each | each beginsWith: 'cldr-cal-' ]
+		  thenCollect: [ :each | (each allButFirst: 'cldr-cal-' size) allButLast: '-full' size ]
+]
+
+{ #category : 'reading' }
+MFLocaleDataReader >> calendars [
+	"A section for each calendar, such as `calendar-hebrew`. The calendars that are not the Gregorian one share much, which CLDR calls the generic calendar. So the section `calendar-generic` says what this one changes in the Gregorian one, and the section of a calendar what it changes in the generic one."
+
+	| difference generic result |
+	difference := MFSectionDifference removal: false.
+	generic := self sectionsOfCalendar: (self calendarNamed: 'generic' in: 'cldr-dates-full').
+	result := Dictionary new.
+	result
+		at: 'calendar-generic'
+		put: (difference from: (self sectionsOfCalendar: (self calendarNamed: 'gregorian' in: 'cldr-dates-full')) to: generic).
+	self calendarNames do: [ :each |
+			result
+				at: 'calendar-' , each
+				put:
+				(difference from: generic to: (self sectionsOfCalendar: (self calendarNamed: each in: ('cldr-cal-{1}-full' format: { each })))) ].
+	^ result
+]
+
 { #category : 'reading - numbers' }
 MFLocaleDataReader >> compact: aDictionary [
 	"The key `1000-count-one` becomes `1000-one`."
@@ -124,12 +159,16 @@ MFLocaleDataReader >> currency: aDictionary [
 
 { #category : 'reading' }
 MFLocaleDataReader >> dateRanges [
+
+	^ self dateRangesIn: (self calendarNamed: 'gregorian' in: 'cldr-dates-full')
+]
+
+{ #category : 'reading' }
+MFLocaleDataReader >> dateRangesIn: aCalendar [
 	"How two dates are joined, and the patterns of a range under a skeleton and the letter of the greatest difference. The patterns called intervalFormatRanges are left out: LDML says that they serve to make examples only."
 
 	| formats patterns |
-	formats := self
-		           at: #( 'dates' 'calendars' 'gregorian' 'dateTimeFormats' 'intervalFormats' )
-		           in: (self read: 'ca-gregorian.json' in: 'cldr-dates-full').
+	formats := self at: #( 'dateTimeFormats' 'intervalFormats' ) in: aCalendar.
 	patterns := Dictionary new.
 	formats keysAndValuesDo: [ :key :value |
 			(key beginsWith: 'intervalFormat') ifFalse: [
@@ -143,35 +182,64 @@ MFLocaleDataReader >> dateRanges [
 { #category : 'reading' }
 MFLocaleDataReader >> dates [
 
-	| calendar formats |
-	calendar := self at: #( 'dates' 'calendars' 'gregorian' ) in: (self read: 'ca-gregorian.json' in: 'cldr-dates-full').
-	formats := calendar at: 'dateTimeFormats'.
-	^ Dictionary new
-		  at: 'months' put: (self contexts: (calendar at: 'months') keys: ((1 to: 12) collect: [ :each | each asString ]));
-		  at: 'days' put: (self contexts: (calendar at: 'days') keys: #( 'sun' 'mon' 'tue' 'wed' 'thu' 'fri' 'sat' ));
-		  at: 'periods' put: (self contexts: (calendar at: 'dayPeriods') keys: nil);
-		  at: 'eras' put: (self eras: (calendar at: 'eras'));
-		  at: 'date' put: (self lengths: (calendar at: 'dateFormats'));
-		  at: 'dateSkeletons' put: (self lengths: (calendar at: 'dateSkeletons'));
-		  at: 'time' put: (self lengths: (calendar at: 'timeFormats'));
-		  at: 'both' put: (self lengths: formats);
-		  at: 'atTime' put: (self lengths: (calendar at: 'dateTimeFormats-atTime' at: 'standard'));
-		  at: 'available' put: (self availableFormats: (formats at: 'availableFormats'));
-		  at: 'append' put: (formats at: 'appendItems');
-		  at: 'appendNames' put: self appendNames;
-		  yourself
+	^ self datesIn: (self calendarNamed: 'gregorian' in: 'cldr-dates-full')
 ]
 
-{ #category : 'reading - dates' }
+{ #category : 'reading' }
+MFLocaleDataReader >> datesIn: aCalendar [
+
+	| formats result |
+	formats := aCalendar at: 'dateTimeFormats'.
+	result := Dictionary new.
+	result
+		at: 'months' put: (self contexts: (aCalendar at: 'months') keys: (self monthKeysIn: aCalendar));
+		at: 'days' put: (self contexts: (aCalendar at: 'days') keys: #( 'sun' 'mon' 'tue' 'wed' 'thu' 'fri' 'sat' ));
+		at: 'periods' put: (self contexts: (aCalendar at: 'dayPeriods') keys: nil);
+		at: 'date' put: (self lengths: (aCalendar at: 'dateFormats'));
+		at: 'dateSkeletons' put: (self lengths: (aCalendar at: 'dateSkeletons'));
+		at: 'time' put: (self lengths: (aCalendar at: 'timeFormats'));
+		at: 'both' put: (self lengths: formats);
+		at: 'atTime' put: (self lengths: (aCalendar at: 'dateTimeFormats-atTime' at: 'standard'));
+		at: 'available' put: (self availableFormats: (formats at: 'availableFormats'));
+		at: 'append' put: (formats at: 'appendItems');
+		at: 'appendNames' put: self appendNames.
+	aCalendar at: 'eras' ifPresent: [ :eras | result at: 'eras' put: (self eras: eras) ].
+	aCalendar at: 'monthPatterns' ifPresent: [ :patterns | result at: 'leapMonths' put: patterns ].
+	aCalendar
+		at: 'cyclicNameSets'
+		ifPresent: [ :names |
+		result at: 'years' put: (self contexts: (names at: 'years') keys: (self numberKeysIn: (names at: 'years'))) ].
+	(self firstYearIn: aCalendar) ifNotNil: [ :first | result at: 'firstYear' put: first ].
+	^ result
+]
+
+{ #category : 'reading' }
 MFLocaleDataReader >> eras: aDictionary [
+	"The names by the number that CLDR gives an era. The first number of a calendar is not always 0."
 
 	| result |
 	result := Dictionary new.
 	#( #( 'eraNames' 'wide' ) #( 'eraAbbr' 'abbreviated' ) #( 'eraNarrow' 'narrow' ) ) do: [ :pair |
-			result at: pair second put: {
-					(aDictionary at: pair first at: '0').
-					(aDictionary at: pair first at: '1') } ].
+			result
+				at: pair second
+				put:
+				((aDictionary at: pair first) associations reject: [ :each | each key includes: $- ] thenCollect: [ :each | each ])
+					asDictionary ].
 	^ result
+]
+
+{ #category : 'reading' }
+MFLocaleDataReader >> firstYearIn: aCalendar [
+	"Japanese has a sign for the first year of an era. The formats with the numbers `jpanyear` use it before the sign for year. Answer both, or nil. The rule for `jpanyear` stands in the rules that spell out numbers."
+
+	| format |
+	format := (aCalendar at: 'dateFormats') values
+		          detect: [ :each | each isDictionary and: [ (each at: '_numbers' ifAbsent: [ '' ]) = 'y=jpanyear' ] ]
+		          ifNone: [ ^ nil ].
+	^ {
+		  ((((source / 'cldr-rbnf' / 'rbnf' / 'ja-SpelloutRules.txt' readStreamEncoded: 'utf8' do: [ :stream | stream upToEnd ]) lines
+			     detect: [ :each | each beginsWith: '1: ' ]) copyAfter: Character space) copyWithout: $;).
+		  ((format at: '_value') copyAfter: $y) first asString }
 ]
 
 { #category : 'reading - dates' }
@@ -201,6 +269,17 @@ MFLocaleDataReader >> lists [
 	^ result
 ]
 
+{ #category : 'reading' }
+MFLocaleDataReader >> monthKeysIn: aCalendar [
+	"The months 1 to 12 or 13. Behind them comes the name that the month 7 of the Hebrew calendar has in a leap year."
+
+	| keys |
+	keys := self numberKeysIn: (aCalendar at: 'months').
+	^ ((self at: #( 'months' 'format' 'wide' ) in: aCalendar) includesKey: '7-yeartype-leap')
+		  ifTrue: [ keys copyWith: '7-yeartype-leap' ]
+		  ifFalse: [ keys ]
+]
+
 { #category : 'accessing' }
 MFLocaleDataReader >> name: aString [
 
@@ -224,6 +303,13 @@ MFLocaleDataReader >> namesOfZones: aDictionary prefix: aString [
 									 aString.
 									 key })) ] ] ].
 	^ result
+]
+
+{ #category : 'reading' }
+MFLocaleDataReader >> numberKeysIn: aDictionary [
+	"The numbers under which the first width of the first context has names."
+
+	^ (1 to: (aDictionary values first values first keys count: [ :each | each isAllDigits ])) collect: [ :each | each asString ]
 ]
 
 { #category : 'reading - numbers' }
@@ -317,6 +403,16 @@ MFLocaleDataReader >> sections [
 		  at: 'units' put: self units;
 		  at: 'relativeTimes' put: self relativeTimes;
 		  at: 'lists' put: self lists;
+		  addAll: self calendars;
+		  yourself
+]
+
+{ #category : 'reading' }
+MFLocaleDataReader >> sectionsOfCalendar: aCalendar [
+
+	^ Dictionary new
+		  at: 'dates' put: (self datesIn: aCalendar);
+		  at: 'dateRanges' put: (self dateRangesIn: aCalendar);
 		  yourself
 ]
 

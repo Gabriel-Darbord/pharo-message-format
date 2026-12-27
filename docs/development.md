@@ -15,9 +15,9 @@ The tests need the files of the repository, `data/` and `test-data/` among them.
 
 | Package | What it has |
 | --- | --- |
-| `MessageFormat-Locales` | The data of CLDR, the parents of languages, plural rules |
-| `MessageFormat-Numbers` | Decimals, patterns, currencies, units, compact forms |
-| `MessageFormat-Dates` | Skeletons and patterns of dates, time zones |
+| `MessageFormat-Locales` | The data of CLDR, the parents of languages, plural rules, lists |
+| `MessageFormat-Numbers` | Decimals, patterns, currencies, units and their conversion, compact forms, ranges |
+| `MessageFormat-Dates` | Skeletons and patterns of dates, ranges, calendars, relative times, time zones |
 | `MessageFormat-Core` | The parser, the tree, the functions, and the class `MessageFormat` |
 | `MessageFormat-Catalogs` | Catalogs of messages and their check |
 | `MessageFormat-Inspector` | The panes of the inspector |
@@ -35,8 +35,9 @@ with the language `smalltalk` is compiled. When a comment such as `">>> 3"` foll
 CI runs all tests on Linux with Pharo 13 and 14, and with Pharo 15 in a workflow of its own that no change waits for.
 Pharo 15 is in development, and a change there can break something here.
 
-The comparisons with `Intl` and `messageformat` at random need Node, and are run by hand: see
-[Conformance](conformance.md).
+`MFIntlConformanceTest` compares random cases with `Intl`. CI makes the cases with a pinned Node and runs it with
+Pharo 14. Without the cases the test is skipped. The comparison with `messageformat` is run by hand. See
+[Conformance](conformance.md) for both.
 
 ## Add a reason for a difference
 

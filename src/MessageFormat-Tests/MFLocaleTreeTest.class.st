@@ -53,6 +53,13 @@ MFLocaleTreeTest >> testIdReadsAllForms [
 ]
 
 { #category : 'tests' }
+MFLocaleTreeTest >> testKeywordOfTwoParts [
+
+	self assert: ((MFLocaleId from: 'ar-u-ca-islamic-umalqura-nu-latn') keywordAt: 'ca') equals: 'islamic-umalqura'.
+	self assert: ((MFLocaleId from: 'ar-u-ca-islamic-umalqura-nu-latn') keywordAt: 'nu') equals: 'latn'
+]
+
+{ #category : 'tests' }
 MFLocaleTreeTest >> testLikelyScript [
 
 	self assertBestNames:
@@ -73,6 +80,15 @@ MFLocaleTreeTest >> testParentsOfCldr [
 	self assert: (self locale: 'en-GB') parentNames equals: #( 'en-GB' 'en-001' 'en' 'root' ).
 	self assert: (self locale: 'zh-Hant-MO') parentNames equals: #( 'zh-Hant-MO' 'zh-Hant-HK' 'zh-Hant' 'root' ).
 	self assert: (self locale: 'nb') parentNames equals: #( 'nb' 'no' 'root' )
+]
+
+{ #category : 'tests' }
+MFLocaleTreeTest >> testPrivateUse [
+	"What follows `x` belongs to a program, also when it looks like an extension."
+
+	self assert: ((MFLocaleId from: 'en-x-u-ca-hebrew') keywordAt: 'ca') isNil.
+	self assert: ((MFLocaleId from: 'en-u-ca-hebrew-x-u-rg-frzzzz') keywordAt: 'ca') equals: 'hebrew'.
+	self assert: ((MFLocaleId from: 'en-u-ca-hebrew-x-u-rg-frzzzz') keywordAt: 'rg') isNil
 ]
 
 { #category : 'tests' }

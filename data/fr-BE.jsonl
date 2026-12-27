@@ -1,1 +1,2 @@
+{"calendar-generic":{"dates":{"date":{"short":"d/MM/yy GGGGG"},"dateSkeletons":{"short":"GGGGGyyMMd"}}}}
 {"dates":{"date":{"short":"d/MM/yy"},"dateSkeletons":{"short":"yyMMd"},"time":{"full":"H 'h' mm 'min' ss 's' zzzz"}}}

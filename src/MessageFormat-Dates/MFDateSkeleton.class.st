@@ -108,6 +108,13 @@ MFDateSkeleton >> join: aBlock [
 	^ String streamContents: [ :stream | self ranks do: [ :rank | stream nextPutAll: (aBlock value: (fields at: rank)) ] ]
 ]
 
+{ #category : 'ranges' }
+MFDateSkeleton >> only: aBlock [
+	"The part of me with the fields whose ranks are fine for aBlock."
+
+	^ self class fields: (self ranks select: aBlock thenCollect: [ :rank | fields at: rank ])
+]
+
 { #category : 'printing' }
 MFDateSkeleton >> printOn: aStream [
 
@@ -116,6 +123,16 @@ MFDateSkeleton >> printOn: aStream [
 		nextPut: $(;
 		nextPutAll: text;
 		nextPut: $)
+]
+
+{ #category : 'ranges' }
+MFDateSkeleton >> rangeLengths [
+	"The lengths of my fields by the letters that the patterns of ranges have."
+
+	| result |
+	result := Dictionary new.
+	fields do: [ :each | each rangeSymbol ifNotNil: [ :symbol | result at: symbol put: each rangeLength ] ].
+	^ result
 ]
 
 { #category : 'accessing' }

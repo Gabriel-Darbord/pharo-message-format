@@ -160,6 +160,16 @@ MFDateFormatTest >> testNearestSkeleton [
 ]
 
 { #category : 'tests' }
+MFDateFormatTest >> testNumberOfAWeekday [
+	"Saturday 10 January 2026. The week starts on Sunday in the United States, on Monday in Germany, and on Saturday in Egypt."
+
+	#( 'en-US' '7' 'de' '6' 'fr-EG' '1' ) pairsDo: [ :language :number |
+			| format |
+			format := MFDateFormat locale: (self locale: language) pattern: (MFDatePattern from: 'e').
+			self assert: (format textFor: (MFMoment readFrom: '2026-01-10')) equals: number ]
+]
+
+{ #category : 'tests' }
 MFDateFormatTest >> testPatternOfTheProgram [
 
 	| format |

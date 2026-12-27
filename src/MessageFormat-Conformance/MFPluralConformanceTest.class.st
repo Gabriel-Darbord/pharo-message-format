@@ -100,3 +100,23 @@ MFPluralConformanceTest >> testOrdinals [
 		explain: 'es' because: 'CLDR 48 had only `other`. CLDR 49 has `one`.';
 		checkFile: 'ordinals.xml' rules: #ordinalRules
 ]
+
+{ #category : 'tests' }
+MFPluralConformanceTest >> testRanges [
+	"The samples are of CLDR 48. The library has the rules of CLDR 49."
+
+	| names |
+	(self testData / 'conformance' / 'icu78' / 'pluralRanges.xml') contents linesDo: [ :line |
+			(line includesSubstring: '<pluralRanges ') ifTrue: [ names := (self attribute: 'locales' in: line) substrings: ' ' ].
+			(line includesSubstring: '<pluralRange ') ifTrue: [
+					| start end |
+					start := self attribute: 'start' in: line.
+					end := self attribute: 'end' in: line.
+					names do: [ :each |
+							self
+								compare: ((self locale: each) rangeCategoryFrom: start to: end)
+								with: (self attribute: 'result' in: line)
+								for: each
+								in: [ start , ' to ' , end ] ] ] ].
+	self assertNoDifferences
+]

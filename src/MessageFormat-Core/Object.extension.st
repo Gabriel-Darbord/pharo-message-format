@@ -1,6 +1,13 @@
 Extension { #name : 'Object' }
 
 { #category : '*MessageFormat-Core' }
+Object >> asMessageElements [
+	"The elements that a message writes as a list. They need an order: the one of a set can change from one time to the next."
+
+	^ MFBadOperand signal: 'This value is no list'
+]
+
+{ #category : '*MessageFormat-Core' }
 Object >> asMessageInput [
 	"The values that a message can read, by name. A program must say which ones an object gives."
 

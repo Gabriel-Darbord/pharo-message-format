@@ -38,6 +38,36 @@ MFNumberPattern class >> from: aString [
 	^ MFNumberPatternReader new read: aString
 ]
 
+{ #category : 'accessing' }
+MFNumberPattern >> approximatePrefixFor: aSign [
+	"As `prefixFor:`, with the sign for a number that is not exact before the other sign: `~-3`."
+
+	^ (self usesNegativeFor: aSign)
+		  ifTrue: [ self signed: negativePrefix with: (self approximateSignsFor: aSign) ]
+		  ifFalse: [ (self approximateSignsFor: aSign) , prefix ]
+]
+
+{ #category : 'private' }
+MFNumberPattern >> approximateSignsFor: aSign [
+
+	| sign |
+	sign := #approximatelySign -> '~'.
+	^ aSign = 0
+		  ifTrue: [ { sign } ]
+		  ifFalse: [
+				  {
+					  sign.
+					  (self signFor: aSign) } ]
+]
+
+{ #category : 'accessing' }
+MFNumberPattern >> approximateSuffixFor: aSign [
+
+	^ (self usesNegativeFor: aSign)
+		  ifTrue: [ self signed: negativeSuffix with: (self approximateSignsFor: aSign) ]
+		  ifFalse: [ suffix ]
+]
+
 { #category : 'initialization' }
 MFNumberPattern >> beWithoutDigits [
 
@@ -184,7 +214,7 @@ MFNumberPattern >> prefixFor: aSign [
 	"The parts before the digits. aSign is -1 to show a minus, 1 to show a plus and 0 to show none."
 
 	aSign = 0 ifTrue: [ ^ prefix ].
-	(self usesNegativeFor: aSign) ifTrue: [ ^ self signed: negativePrefix with: aSign ].
+	(self usesNegativeFor: aSign) ifTrue: [ ^ self signed: negativePrefix with: { (self signFor: aSign) } ].
 	(self hasPlusSign and: [ aSign = 1 ]) ifTrue: [ ^ prefix ].
 	^ { (self signFor: aSign) } , prefix
 ]
@@ -212,13 +242,13 @@ MFNumberPattern >> signFor: aSign [
 ]
 
 { #category : 'private' }
-MFNumberPattern >> signed: someParts with: aSign [
+MFNumberPattern >> signed: someParts with: signs [
+	"The signs take the place of the minus of the negative pattern."
 
-	aSign = -1 ifTrue: [ ^ someParts ].
-	^ someParts collect: [ :each |
+	^ someParts flatCollect: [ :each |
 			  each key = #minusSign
-				  ifTrue: [ self signFor: aSign ]
-				  ifFalse: [ each ] ]
+				  ifTrue: [ signs ]
+				  ifFalse: [ { each } ] ]
 ]
 
 { #category : 'initialization' }
@@ -232,7 +262,7 @@ MFNumberPattern >> significant: aMinimum to: aMaximum [
 MFNumberPattern >> suffixFor: aSign [
 
 	^ (aSign ~= 0 and: [ self usesNegativeFor: aSign ])
-		  ifTrue: [ self signed: negativeSuffix with: aSign ]
+		  ifTrue: [ self signed: negativeSuffix with: { (self signFor: aSign) } ]
 		  ifFalse: [ suffix ]
 ]
 

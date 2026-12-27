@@ -1,2 +1,3 @@
+{"calendar-generic":{"dates":{"date":{"full":"EEEE፡ dd MMMM መዓልቲ y G"},"dateSkeletons":{"full":null}}}}
 {"currencies":{"ERN":{"symbol":"Nfk"}}}
-{"dates":{"eras":{"wide":["ዓመተ ዓለም","ዓመተ ምሕረት"]}}}
+{"dates":{"eras":{"wide":{"0":"ዓመተ ዓለም"}}}}

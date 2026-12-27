@@ -1,3 +1,7 @@
+{"calendar-dangi":{"dates":{"available":{"MEd":"E, dd/MM","MMMEd":"E, d MMM","MMMd":"d MMM","Md":"dd/MM"}}}}
+{"calendar-generic":{"dates":{"available":{"yyyyMEd":"E, G y/MM/dd","yyyyMMMEd":"E, dd MMM y G","yyyyMMMd":"dd MMM y G","yyyyMd":"G y/MM/dd"},"date":{"full":"EEEE, dd MMMM y G","long":"dd MMMM y G","medium":"dd MMM y G","short":"GGGGG y/MM/dd"},"dateSkeletons":{"full":"GyMMMMEEEEdd","long":"GyMMMMdd","medium":"GyMMMdd"}}}}
+{"calendar-islamic":{"dates":{"date":{"full":"EEEE, d MMMM y G","long":"d MMMM y G","medium":"d MMM y G","short":"dd/MM/y GGGGG"}}}}
+{"calendar-japanese":{"dates":{"date":{"full":"EEEE, d MMMM y G","long":"d MMMM y G","medium":"d MMM y G","short":"dd/MM/y GGGGG"},"dateSkeletons":{"full":"GyMMMMEEEEd","long":"GyMMMMd","medium":"GyMMMd"}}}}
 {"currencies":{"ZAR":{"symbol":"R"}}}
 {"dates":{"available":{"MEd":"E, MM/dd","MMMEd":"E, dd MMM","MMMd":"dd MMM","Md":"MM/dd","yMEd":"E, y/MM/dd","yMMMEd":"E, dd MMM y","yMMMd":"dd MMM y","yMd":"y/MM/dd"},"date":{"full":"EEEE, dd MMMM y","long":"dd MMMM y","medium":"dd MMM y","short":"y/MM/dd"},"dateSkeletons":{"full":"yMMMMEEEEdd","long":"yMMMMdd","medium":"yMMMdd"},"time":{"full":"HH:mm:ss zzzz","long":"HH:mm:ss z","medium":"HH:mm:ss","short":"HH:mm"}}}
 {"numbers":{"latn":{"currency":{"standard-alpha":"¤#,##0.00"},"symbols":{"decimal":",","group":" "}}}}

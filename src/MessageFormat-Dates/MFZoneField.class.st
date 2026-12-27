@@ -39,6 +39,24 @@ MFZoneField >> isNumeric [
 	^ false
 ]
 
+{ #category : 'ranges' }
+MFZoneField >> rangeLength [
+
+	^ length
+]
+
+{ #category : 'ranges' }
+MFZoneField >> rangeSymbol [
+
+	^ $v
+]
+
+{ #category : 'ranges' }
+MFZoneField >> rangeSymbolFor: aField [
+
+	^ aField symbol
+]
+
 { #category : 'comparing' }
 MFZoneField >> symbolDistance [
 

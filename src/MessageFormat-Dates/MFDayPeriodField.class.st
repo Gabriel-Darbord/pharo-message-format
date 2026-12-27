@@ -39,6 +39,21 @@ MFDayPeriodField >> isNumeric [
 	^ false
 ]
 
+{ #category : 'ranges' }
+MFDayPeriodField >> rangeSymbol [
+	"A skeleton names only the finer parts of the day. `h` alone stands for AM and PM too."
+
+	^ symbol = $B ifTrue: [ symbol ]
+]
+
+{ #category : 'ranges' }
+MFDayPeriodField >> rangeSymbolFor: aField [
+
+	^ symbol = $a
+		  ifTrue: [ aField symbol ]
+		  ifFalse: [ symbol ]
+]
+
 { #category : 'comparing' }
 MFDayPeriodField >> symbolDistance [
 	"`b` is nearer to `a` than to `B`."

@@ -1,1 +1,1 @@
-{"numbers":{"latn":{"percent":"#,##0 %","symbols":{"decimal":",","group":".","superscriptingExponent":"·"}}}}
+{"numbers":{"arab":{"percent":"#,##0%","symbols":{"superscriptingExponent":"×"}},"arabext":{"symbols":{"superscriptingExponent":"×"}},"latn":{"percent":"#,##0 %","symbols":{"decimal":",","group":".","superscriptingExponent":"·"}}}}

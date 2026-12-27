@@ -46,6 +46,22 @@ MFHourField >> keepsLengthFor: aField in: aSkeletonOrNil [
 	^ true
 ]
 
+{ #category : 'ranges' }
+MFHourField >> rangeSymbol [
+
+	^ self isTwelveHours
+		  ifTrue: [ $h ]
+		  ifFalse: [ $H ]
+]
+
+{ #category : 'ranges' }
+MFHourField >> rangeSymbolFor: aField [
+
+	^ ('Kk' includes: aField symbol)
+		  ifTrue: [ aField symbol ]
+		  ifFalse: [ symbol ]
+]
+
 { #category : 'comparing' }
 MFHourField >> symbolDistance [
 

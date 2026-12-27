@@ -43,11 +43,14 @@ MFDayPeriods >> nameAt: aHour isExact: aBoolean [
 
 { #category : 'initialization' }
 MFDayPeriods >> setLocale: aLocale [
+	"The rules of a language serve all its scripts, so the language comes before the root."
 
 	| all name |
 	names := ((aLocale sectionAt: 'dates') at: 'periods') at: 'format'.
 	all := aLocale data supplementalAt: 'periods'.
-	name := (aLocale parentNames copyWith: aLocale fullId language) detect: [ :each | all includesKey: each ] ifNone: [ nil ].
+	name := ((aLocale parentNames copyWithout: 'root') copyWith: aLocale fullId language)
+		        detect: [ :each | all includesKey: each ]
+		        ifNone: [ 'root' ].
 	rules := all at: name ifAbsent: [ Dictionary new ]
 ]
 

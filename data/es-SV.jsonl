@@ -1,2 +1,3 @@
 {"currencies":{"USD":{"symbol":"$"}}}
 {"dates":{"periods":{"format":{"abbreviated":{"am":"a. m.","pm":"p. m."},"narrow":{"am":"a. m.","pm":"p. m."},"wide":{"am":"a. m.","pm":"p. m."}},"stand-alone":{"abbreviated":{"am":"a. m.","pm":"p. m."},"narrow":{"am":"a. m.","pm":"p. m."},"wide":{"am":"a. m.","pm":"p. m."}}}}}
+{"relativeTimes":{"long":{"day":{"-2":"antier"}},"narrow":{"day":{"-2":"antier"}},"short":{"day":{"-2":"antier"}}}}

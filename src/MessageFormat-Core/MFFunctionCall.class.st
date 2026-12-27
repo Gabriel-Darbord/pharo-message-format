@@ -104,6 +104,17 @@ MFFunctionCall >> numberOperand [
 	^ operand asNumberValue
 ]
 
+{ #category : 'options' }
+MFFunctionCall >> numberingSystemIfAbsent: aBlock [
+	"The option `pharo:numberingSystem`, which the functions for numbers have. A name that the data does not know is reported."
+
+	| system |
+	system := self textAt: 'pharo:numberingSystem' ifAbsent: [ ^ aBlock value ].
+	(self locale data digitsOf: system) ifNotNil: [ ^ system ].
+	self badOption: 'pharo:numberingSystem' reason: ('`{1}` is not known' format: { system }).
+	^ aBlock value
+]
+
 { #category : 'accessing' }
 MFFunctionCall >> operand [
 	"The MFValue before the function, or nil in `{:my:now}`."
@@ -138,6 +149,17 @@ MFFunctionCall >> setReference: aFunctionReference operand: aValue formatting: a
 	reference := aFunctionReference.
 	operand := aValue.
 	formatting := aFormatting
+]
+
+{ #category : 'options' }
+MFFunctionCall >> textAt: aName among: allowed ifAbsent: aBlock [
+	"The value of an option that is one of the allowed texts. Another one is reported, and the block gives the value."
+
+	| text |
+	text := self textAt: aName ifAbsent: [ ^ aBlock value ].
+	(allowed includes: text) ifTrue: [ ^ text ].
+	self badOption: aName reason: ('`{1}` is not allowed' format: { text }).
+	^ aBlock value
 ]
 
 { #category : 'options' }

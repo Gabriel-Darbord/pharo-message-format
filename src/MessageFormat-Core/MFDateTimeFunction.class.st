@@ -12,7 +12,7 @@ These may come from a variable, and the next function keeps them:
 
 - `timeZone`: a name such as `Europe/Paris`, `UTC`, or `input` for the zone of the operand
 - `hour12`: `true` or `false`
-- `calendar`: I know only `gregory`; another one is reported, and the date is written in the Gregorian calendar.
+- `calendar`: a name such as `hebrew` or `islamic-umalqura`, see `MFCalendar names`. Its names must be loaded with `MFLocaleData current loadCalendar: 'hebrew'`. A calendar that is not loaded or not known is reported, and the date is written in the Gregorian calendar.
 
 ```
 (MessageFormat locale: 'de' source: '{|2026-01-02T15:04:05| :datetime dateLength=long}') format
@@ -51,13 +51,33 @@ MFDateTimeFunction >> allowedValues [
 ]
 
 { #category : 'private' }
-MFDateTimeFunction >> checkCalendar: aCall [
-	"The date is still written, because the Gregorian calendar is known in all countries."
+MFDateTimeFunction >> calendarFor: aCall settings: settings [
+	"The one of the option, of the function before, or of the name of the language."
 
-	| text |
-	text := aCall textAt: 'calendar' ifAbsent: [ ^ self ].
-	(#( 'gregory' 'gregorian' ) includes: text) ifFalse: [
-		aCall report: (MFUnsupportedOperation reason: ('The calendar `{1}` is not supported, only gregory' format: { text })) ]
+	^ self
+		  calendarFrom: [
+				  (aCall hasOption: 'calendar')
+					  ifTrue: [ settings at: 'calendar' put: (MFCalendar named: (aCall textAt: 'calendar' ifAbsent: [ '' ])) ]
+					  ifFalse: [ settings at: 'calendar' ifAbsent: [ MFCalendar for: aCall locale ] ] ]
+		  in: aCall locale
+		  onProblem: [ :error |
+				  aCall report: error.
+				  settings at: 'calendar' put: MFCalendar gregorian ]
+]
+
+{ #category : 'private' }
+MFDateTimeFunction >> calendarFrom: aBlock in: aLocale onProblem: anotherBlock [
+	"The calendar that aBlock answers. The date is still written when it cannot serve, because the Gregorian calendar is known in all countries. The other block has the error to report."
+
+	^ [
+		  | calendar |
+		  calendar := aBlock value.
+		  calendar checkDataOf: aLocale.
+		  calendar ]
+		  on: MFUnsupportedCalendar , MFMissingData
+		  do: [ :error |
+				  anotherBlock value: (MFUnsupportedOperation reason: error messageText).
+				  MFCalendar gregorian ]
 ]
 
 { #category : 'accessing' }
@@ -95,6 +115,21 @@ MFDateTimeFunction >> newOptions [
 		  yourself
 ]
 
+{ #category : 'resolving' }
+MFDateTimeFunction >> rangeFrom: aDateValue of: operand for: aCall [
+	"The end of a range comes from the option `pharo:to`, or from an operand that is a range. Without an end the date stands alone."
+
+	| end |
+	end := aCall options
+		       at: 'pharo:to'
+		       ifAbsent: [ ^ operand end ifNil: [ aDateValue ] ifNotNil: [ :last | aDateValue rangeTo: last ] ].
+	^ [ aDateValue rangeTo: end ]
+		  on: MFBadOperand
+		  do: [ :error |
+				  aCall badOption: 'pharo:to' reason: error reason.
+				  aDateValue ]
+]
+
 { #category : 'private' }
 MFDateTimeFunction >> readHoursInto: settings from: aCall [
 
@@ -118,7 +153,7 @@ MFDateTimeFunction >> readOptions: options from: aCall [
 { #category : 'resolving' }
 MFDateTimeFunction >> resolve: aCall [
 
-	| operand options settings moment |
+	| operand options settings moment value |
 	operand := aCall operand ifNil: [ ^ MFBadOperand signal: 'The function needs a date or a time' ].
 	operand := operand asDateValueIn: aCall context.
 	(self acceptsMoment: operand moment) ifFalse: [ ^ MFBadOperand signal: 'A time alone has no date' ].
@@ -126,15 +161,16 @@ MFDateTimeFunction >> resolve: aCall [
 	options := self newOptions.
 	self readOptions: options from: aCall.
 	self readHoursInto: settings from: aCall.
-	self checkCalendar: aCall.
+	options calendar: (self calendarFor: aCall settings: settings).
 	moment := self momentOf: operand settings: settings for: aCall.
-	^ (self
-		   valueOf: moment
-		   options: options
-		   settings: settings
-		   in: aCall context)
-		  original: operand unwrap;
-		  yourself
+	value := (self
+		          valueOf: moment
+		          options: options
+		          settings: settings
+		          in: aCall context)
+		         original: operand unwrap;
+		         yourself.
+	^ self rangeFrom: value of: operand for: aCall
 ]
 
 { #category : 'accessing' }
@@ -165,11 +201,18 @@ MFDateTimeFunction >> valueOf: aName among: allowed in: aCall [
 MFDateTimeFunction >> valueOf: aMoment in: aContext [
 	"The value of a date of the program that has no function in the message."
 
-	^ self
-		  valueOf: aMoment
-		  options: self newOptions
-		  settings: Dictionary new
-		  in: aContext
+	| options problem value |
+	options := self newOptions.
+	options calendar:
+		(self calendarFrom: [ MFCalendar for: aContext locale ] in: aContext locale onProblem: [ :error | problem := error ]).
+	value := self
+		         valueOf: aMoment
+		         options: options
+		         settings: Dictionary new
+		         in: aContext.
+	^ value
+		  problem: problem;
+		  yourself
 ]
 
 { #category : 'converting' }

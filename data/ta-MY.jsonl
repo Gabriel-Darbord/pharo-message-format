@@ -1,3 +1,3 @@
 {"currencies":{"MYR":{"symbol":"RM"},"SGD":{"symbol":"S$"}}}
-{"numbers":{"latn":{"decimal":"#,##0.###","percent":"#,##0%"},"tamldec":{"decimal":"#,##0.###","percent":"#,##0%"}}}
+{"numbers":{"arab":{"percent":null},"latn":{"decimal":"#,##0.###","percent":"#,##0%"},"tamldec":{"decimal":"#,##0.###","percent":"#,##0%"}}}
 {"zones":{"groups":{"India":{"short":null},"Malaysia":{"short":{"standard":"MYT"}},"Singapore":{"short":{"standard":"SGT"}}}}}

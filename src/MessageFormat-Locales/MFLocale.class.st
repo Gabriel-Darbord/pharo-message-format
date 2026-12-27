@@ -103,6 +103,13 @@ MFLocale >> parentNames [
 	^ data tree chainOf: record name
 ]
 
+{ #category : 'plurals' }
+MFLocale >> pluralRanges [
+	"The plural categories of ranges that CLDR names, by a key such as `one-two`."
+
+	^ self at: 'pluralRanges' ifAbsentPut: [ self sharedAt: 'pluralRanges' ]
+]
+
 { #category : 'printing' }
 MFLocale >> printOn: aStream [
 
@@ -113,17 +120,28 @@ MFLocale >> printOn: aStream [
 		nextPut: $)
 ]
 
+{ #category : 'plurals' }
+MFLocale >> rangeCategoryFrom: aCategory to: anotherCategory [
+	"The plural category of a range such as `1-2 days`, for the ones of its two numbers. LDML takes the one of the second number when CLDR names none."
+
+	^ self pluralRanges
+		  at: ('{1}-{2}' format: {
+					   aCategory.
+					   anotherCategory })
+		  ifAbsent: [ anotherCategory ]
+]
+
+{ #category : 'private' }
+MFLocale >> record [
+
+	^ record
+]
+
 { #category : 'private' }
 MFLocale >> rulesIn: aSection [
 	"Few locales have rules of their own, as `pt-PT` has. A language can have rules and no other data."
 
-	^ self at: aSection ifAbsentPut: [
-			  | all name |
-			  all := data supplementalAt: aSection.
-			  name := self parentNames , {
-				          (data tree canonicalize: id) language.
-				          'root' } detect: [ :each | each ~= 'root' and: [ all includesKey: each ] ] ifNone: [ 'root' ].
-			  MFPluralRules from: (all at: name ifAbsent: [ Dictionary new ]) ]
+	^ self at: aSection ifAbsentPut: [ MFPluralRules from: (self sharedAt: aSection) ]
 ]
 
 { #category : 'accessing' }
@@ -133,6 +151,22 @@ MFLocale >> sectionAt: aName [
 	^ record sectionAt: aName
 ]
 
+{ #category : 'accessing' }
+MFLocale >> sectionAt: aName in: aCalendar [
+	"The section `dates` or `dateRanges` for a calendar, such as `hebrew`. All calendars but the Gregorian one share the changes of the calendar that CLDR calls generic."
+
+	aCalendar = 'gregorian' ifTrue: [ ^ self sectionAt: aName ].
+	^ self
+		  at: {
+				  #calendar.
+				  aCalendar.
+				  aName }
+		  ifAbsentPut: [
+				  data checkCalendar: aCalendar.
+				  #( 'generic' ) , { aCalendar } inject: (self sectionAt: aName) into: [ :section :each |
+					  record merge: ((self sectionAt: 'calendar-' , each) at: aName ifAbsent: [ Dictionary new ]) into: section removal: false ] ]
+]
+
 { #category : 'initialization' }
 MFLocale >> setId: aLocaleId record: aRecord data: aLocaleData [
 
@@ -140,4 +174,16 @@ MFLocale >> setId: aLocaleId record: aRecord data: aLocaleData [
 	record := aRecord.
 	data := aLocaleData.
 	values := Dictionary new
+]
+
+{ #category : 'private' }
+MFLocale >> sharedAt: aSection [
+	"What a section for all languages says about me, the nearest of my parents or my language. A dictionary, which is empty when it says nothing."
+
+	| all name |
+	all := data supplementalAt: aSection.
+	name := self parentNames , {
+		        (data tree canonicalize: id) language.
+		        'root' } detect: [ :each | each ~= 'root' and: [ all includesKey: each ] ] ifNone: [ 'root' ].
+	^ all at: name ifAbsent: [ Dictionary new ]
 ]

@@ -45,7 +45,9 @@ MFFunctionRegistry class >> newStandard [
 		MFOffsetFunction.
 		MFDateTimeFunction.
 		MFDateFunction.
-		MFTimeFunction } do: [ :each | registry basicAt: each standardName put: each new ].
+		MFTimeFunction.
+		MFListFunction.
+		MFRelativeTimeFunction } do: [ :each | registry basicAt: each standardName put: each new ].
 	^ registry
 ]
 

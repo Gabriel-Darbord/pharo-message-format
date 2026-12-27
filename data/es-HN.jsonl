@@ -1,2 +1,4 @@
+{"calendar-generic":{"dates":{"date":{"full":"EEEE dd 'de' MMMM 'de' y G","long":"dd 'de' MMMM 'de' y G"},"dateSkeletons":{"full":"GyMMMMEEEEdd","long":"GyMMMMdd"}}}}
+{"calendar-japanese":{"dates":{"date":{"full":"EEEE, d 'de' MMMM 'de' y G","long":"d 'de' MMMM 'de' y G"}}}}
 {"currencies":{"HNL":{"symbol":"L"}}}
 {"dates":{"date":{"full":"EEEE dd 'de' MMMM 'de' y","long":"dd 'de' MMMM 'de' y"},"dateSkeletons":{"full":"yMMMMEEEEdd","long":"yMMMMdd"},"periods":{"format":{"abbreviated":{"am":"a. m.","pm":"p. m."},"narrow":{"am":"a. m.","pm":"p. m."},"wide":{"am":"a. m.","pm":"p. m."}},"stand-alone":{"abbreviated":{"am":"a. m.","pm":"p. m."},"narrow":{"am":"a. m.","pm":"p. m."},"wide":{"am":"a. m.","pm":"p. m."}}}}}

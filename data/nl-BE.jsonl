@@ -1,1 +1,13 @@
+{"calendar-buddhist":{"dates":{"date":{"short":"dd-MM-yy GGGGG"}}}}
+{"calendar-coptic":{"dates":{"date":{"short":"dd-MM-yy GGGGG"}}}}
+{"calendar-dangi":{"dates":{"available":{"MEd":"E d-M","Md":"d-M"}}}}
+{"calendar-ethiopic":{"dates":{"date":{"short":"dd-MM-yy GGGGG"}}}}
+{"calendar-generic":{"dateRanges":{"patterns":{"yM":{"M":"MM/y – MM/y G","y":"MM/y – MM/y G"},"yMEd":{"M":"E d/MM/y – E d/MM/y G","d":"E d/MM/y – E d/MM/y G","y":"E d/MM/y – E d/MM/y G"},"yMd":{"M":"d/MM/y – d/MM/y G","d":"d/MM/y – d/MM/y G","y":"d/MM/y – d/MM/y G"}}},"dates":{"available":{"yyyyM":"M/y GGGGG","yyyyMEd":"E d/M/y GGGGG","yyyyMd":"d/M/y GGGGG"},"date":{"short":"d/MM/yy GGGGG"},"dateSkeletons":{"short":"GGGGGyyMMd"}}}}
+{"calendar-hebrew":{"dates":{"date":{"short":"dd-MM-yy GGGGG"}}}}
+{"calendar-indian":{"dates":{"date":{"short":"dd-MM-yy GGGGG"}}}}
+{"calendar-islamic":{"dates":{"date":{"short":"dd-MM-yy GGGGG"}}}}
+{"calendar-japanese":{"dates":{"date":{"short":"dd-MM-yy GGGGG"}}}}
+{"calendar-persian":{"dates":{"date":{"short":"dd-MM-yy GGGGG"}}}}
+{"calendar-roc":{"dates":{"date":{"short":"dd-MM-yy GGGGG"}}}}
+{"dateRanges":{"patterns":{"MEd":{"M":"E d/MM – E d/MM","d":"E d/MM – E d/MM"},"Md":{"M":"d/MM – d/MM","d":"d/MM – d/MM"},"yM":{"M":"MM/y – MM/y","y":"MM/y – MM/y"},"yMEd":{"M":"E d/MM/y – E d/MM/y","d":"E d/MM/y – E d/MM/y","y":"E d/MM/y – E d/MM/y"},"yMd":{"M":"d/MM/y – d/MM/y","d":"d/MM/y – d/MM/y","y":"d/MM/y – d/MM/y"}}}}
 {"dates":{"available":{"MEd":"E d/M","Md":"d/M","yM":"M/y","yMEd":"E d/M/y","yMd":"d/M/y"},"date":{"short":"d/MM/y"},"dateSkeletons":{"short":"yMMd"}}}

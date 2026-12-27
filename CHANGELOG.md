@@ -10,3 +10,16 @@
 - Marks of the writing direction around values.
 - Catalogs of messages in files, with a check of the translations.
 - Panes of the inspector for a message, for catalogs and for the place of an error.
+- Relative times such as `yesterday` and `in 3 hours`, in three widths, and the choice of their unit from two dates. In a
+  message the function `:pharo:relativeTime` writes them.
+- Lists with `and`, with `or` and of units, in three widths, with the rules of LDML for Spanish and Hebrew. In a message the
+  function `:pharo:list` writes them.
+- Ranges of numbers, percents, currencies, units, dates and times. What both ends share is written once, and a range has
+  its own plural form. In a message the option `pharo:to` gives the end.
+- Dates in 14 other calendars, such as the Japanese, the Hebrew, the Persian, the Islamic and the Chinese one, converted
+  in both directions. The names are loaded with `MFLocaleData current loadCalendar: 'hebrew'`. In a message the option
+  `calendar` chooses one.
+- Amounts converted to the unit that fits the reader, such as miles or kilometers for a road, and feet and inches for the
+  height of a person. The conversions are exact. In a message the option `usage` asks for it.
+- The signs and patterns that a language has for digits it does not use by default, such as Persian with the digits of
+  Arabic.

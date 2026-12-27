@@ -1,5 +1,5 @@
 "
-I measure how long it takes to read and to format messages and to load languages, and what the data weighs in the image. The page `docs/benchmarks.md` holds a result of mine. This writes its two tables again, in a few minutes:
+I measure how long it takes to read and to format messages and to load languages, and what the data weighs in the image. The page `docs/benchmarks.md` holds a result of mine. This writes its three tables again, in a few minutes:
 
 ```smalltalk
 MFLocaleData current load: 'fr'.
@@ -16,7 +16,8 @@ Class {
 	#instVars : [
 		'repetitions',
 		'messageRows',
-		'dataRows'
+		'dataRows',
+		'partRows'
 	],
 	#category : 'MessageFormat-Conformance',
 	#package : 'MessageFormat-Conformance'
@@ -35,6 +36,7 @@ MFBenchmark >> initialize [
 	super initialize.
 	messageRows := OrderedCollection new.
 	dataRows := OrderedCollection new.
+	partRows := OrderedCollection new.
 	repetitions := 100000
 ]
 
@@ -78,6 +80,23 @@ MFBenchmark >> measureMessages [
 	self messages do: [ :each | self measure: each first source: each second values: each third asDictionary ]
 ]
 
+{ #category : 'measuring' }
+MFBenchmark >> measureParts [
+	"All calendars are loaded, to know what each of them adds."
+
+	| data sizes |
+	data := MFLocaleData on: MFLocaleData defaultDirectory.
+	data loadAllCalendars.
+	sizes := {
+		         [ data load: 'en' ].
+		         [ data load: 'fr' ].
+		         [ data loadAll ] } collect: [ :each |
+			         each value.
+			         self parts collect: [ :part | (data sizeInBytesOf: part value) / 1024 ] ].
+	self parts withIndexDo: [ :part :index |
+		partRows add: { part key } , (sizes collect: [ :each | (each at: index) printShowingDecimalPlaces: 1 ]) ]
+]
+
 { #category : 'accessing' }
 MFBenchmark >> messageRows [
 	"For each message its name, the milliseconds to read it, and the ones to format it, for all repetitions."
@@ -114,6 +133,29 @@ MFBenchmark >> messages [
 ]
 
 { #category : 'accessing' }
+MFBenchmark >> partRows [
+	"For each part of the data its name, and the KiB that it has in the image for English alone, for English and French, and for all languages."
+
+	^ partRows
+]
+
+{ #category : 'accessing' }
+MFBenchmark >> parts [
+	"The names of parts of the data, each with its sections. A calendar is there only when a program loads it."
+
+	^ {
+		  ('Relative times' -> #( 'relativeTimes' )).
+		  ('Lists' -> #( 'lists' )).
+		  ('Ranges' -> #( 'dateRanges' 'pluralRanges' )).
+		  ('Conversion of units' -> #( 'unitConversions' 'unitPreferences' 'unitUsageAliases' )).
+		  ('Rules of the calendars' -> #( 'calendars' 'japaneseEras' 'ummAlQura' 'firstWeekdays' )).
+		  ('Patterns that all calendars share, when one is loaded' -> #( 'calendar-generic' )) }
+	  ,
+		  (#( 'buddhist' 'chinese' 'coptic' 'dangi' 'ethiopic' 'hebrew' 'indian' 'islamic' 'japanese' 'persian' 'roc' ) collect: [ :each |
+			   ('The calendar `{1}`, when it is loaded' format: { each }) -> { ('calendar-' , each) } ])
+]
+
+{ #category : 'accessing' }
 MFBenchmark >> repetitions: anInteger [
 	"How often to format each message. The page has the times for 100,000."
 
@@ -125,7 +167,8 @@ MFBenchmark >> run [
 
 	self
 		measureMessages;
-		measureData
+		measureData;
+		measureParts
 ]
 
 { #category : 'writing' }
@@ -140,7 +183,9 @@ MFBenchmark >> tables [
 						  ('Format {1} times (ms)' format: { repetitions }) }
 				  on: stream.
 			  stream lf.
-			  self writeRows: dataRows titles: #( 'Load' 'Time (ms)' 'Locales in the image' 'Weight in the image (KiB)' ) on: stream ]
+			  self writeRows: dataRows titles: #( 'Load' 'Time (ms)' 'Locales in the image' 'Weight in the image (KiB)' ) on: stream.
+			  stream lf.
+			  self writeRows: partRows titles: #( 'Part' 'English (KiB)' 'English and French (KiB)' 'All languages (KiB)' ) on: stream ]
 ]
 
 { #category : 'measuring' }

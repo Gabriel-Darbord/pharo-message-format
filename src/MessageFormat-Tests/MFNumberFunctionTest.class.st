@@ -192,10 +192,42 @@ MFNumberFunctionTest >> testOrdinal [
 ]
 
 { #category : 'tests' }
+MFNumberFunctionTest >> testOrdinalOfAnInfiniteRange [
+	"Infinity has no digits, so no rule finds its category."
+
+	self
+		assert: '.input {$a :number select=ordinal} .match $a one {{one}} * {{other}}'
+		with: { ('a' -> (MFRange from: 1 to: Float infinity)) }
+		writes: 'other'
+]
+
+{ #category : 'tests' }
 MFNumberFunctionTest >> testPercent [
 
 	self assert: '{0.256 :percent} {0.256 :percent maximumFractionDigits=1}' writes: '26% 25.6%'.
 	self assert: '.local $n = {0.01 :percent} .match $n 1 {{exact}} * {{other}}' writes: 'exact'
+]
+
+{ #category : 'tests' }
+MFNumberFunctionTest >> testRangeWithAnotherUnit [
+	"5 meters are no end of a range of dollars, and also none of a range of plain numbers."
+
+	{
+		('{3 :currency currency=USD pharo:to=$meters}' -> '$3.00').
+		('{3 :unit unit=meter pharo:to=$dollars}' -> '3 m').
+		('{3 :unit unit=foot pharo:to=$meters}' -> '3 ft').
+		('{3 :number pharo:to=$meters}' -> '3') } do: [ :each |
+			self
+				assert: each key
+				with: {
+						('meters' -> (MFMeasure number: 5 unit: 'meter')).
+						('dollars' -> (MFAmount number: 5 currency: 'USD')) }
+				writes: each value
+				errors: #( 'bad-option' ) ].
+	self
+		assert: '{3 :unit unit=meter pharo:to=$meters}'
+		with: { ('meters' -> (MFMeasure number: 5 unit: 'meter')) }
+		writes: (self unescaped: '3\u20135 m')
 ]
 
 { #category : 'tests' }
@@ -220,11 +252,6 @@ MFNumberFunctionTest >> testUnit [
 		assert: '{3 :unit unit=parrot}'
 		with: #(  )
 		writes: '{|3|}'
-		errors: #( 'unsupported-operation' ).
-	self
-		assert: '{3 :unit unit=meter usage=road}'
-		with: #(  )
-		writes: '3 m'
 		errors: #( 'unsupported-operation' )
 ]
 
@@ -232,6 +259,42 @@ MFNumberFunctionTest >> testUnit [
 MFNumberFunctionTest >> testUnknownOptionHasNoEffect [
 
 	self assert: '{1.5 :number color=red}' writes: '1.5'
+]
+
+{ #category : 'tests' }
+MFNumberFunctionTest >> testUsage [
+
+	self assert: '{3 :unit unit=kilometer usage=road}' writes: '1.9 mi'.
+	self
+		assert: '.local $v = {123.5 :unit unit=meter usage=road maximumFractionDigits=0} {{You have {$v} to go.}}'
+		writes: 'You have 405 ft to go.'.
+	self
+		assert: '{$height :unit usage=person-height unitDisplay=long}'
+		with: { ('height' -> (MFMeasure number: 170 unit: 'centimeter')) }
+		writes: '5 feet, 6.9 inches'.
+	locale := 'en-GB-u-ms-metric'.
+	self assert: '{3 :unit unit=mile usage=road pharo:to=5}' writes: (self unescaped: '4.8\u20138 km')
+]
+
+{ #category : 'tests' }
+MFNumberFunctionTest >> testUsageThatDoesNotFit [
+	"The unit stays when it is not converted."
+
+	self
+		assert: '{3 :unit unit=meter usage=fluid}'
+		with: #(  )
+		writes: '3 m'
+		errors: #( 'unsupported-operation' ).
+	self
+		assert: '{3 :unit unit=meter usage=parrot}'
+		with: #(  )
+		writes: '3 m'
+		errors: #( 'bad-option' ).
+	self
+		assert: '{3 :unit usage=road}'
+		with: #(  )
+		writes: '{|3|}'
+		errors: #( 'bad-operand' )
 ]
 
 { #category : 'tests' }

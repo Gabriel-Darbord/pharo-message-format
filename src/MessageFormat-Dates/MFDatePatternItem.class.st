@@ -22,6 +22,12 @@ MFDatePatternItem >> isField [
 	^ false
 ]
 
+{ #category : 'testing' }
+MFDatePatternItem >> isPlaceholder: anInteger [
+
+	^ false
+]
+
 { #category : 'accessing' }
 MFDatePatternItem >> kind [
 	"The type of the part that I write."
@@ -41,6 +47,13 @@ MFDatePatternItem >> replacedIn: patterns [
 	"The items that stand in my place when a pattern joins others."
 
 	^ { self }
+]
+
+{ #category : 'ranges' }
+MFDatePatternItem >> stretchedFrom: someLengths to: aSkeleton [
+	"Texts stay as they are. A field can become longer."
+
+	^ self
 ]
 
 { #category : 'writing' }

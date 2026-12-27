@@ -68,6 +68,18 @@ MFPrecision >> coefficientOf: aDecimal places: places [
 	^ (mode divide: numerator by: denominator negative: aDecimal isNegative) * increment
 ]
 
+{ #category : 'converting' }
+MFPrecision >> exactFor: aMagnitude [
+	"A copy that writes all digits of a number, and that still adds the zeros for my least numbers of digits. A number that never ends, such as a third, stops after 100 digits."
+
+	| places |
+	places := (0 to: 100) detect: [ :each | (aMagnitude * (10 raisedTo: each)) isInteger ] ifNone: [ 100 ].
+	^ self copy
+		  increment: 1;
+		  widenTo: places order: (MFDecimal from: aMagnitude) order;
+		  yourself
+]
+
 { #category : 'accessing' }
 MFPrecision >> increment: anInteger [
 
@@ -166,4 +178,11 @@ MFPrecision >> stripsZeros: aBoolean [
 	"Whether 1.00 is written as 1."
 
 	stripsZeros := aBoolean
+]
+
+{ #category : 'private' }
+MFPrecision >> widenTo: places order: anInteger [
+
+	maximumFraction ifNotNil: [ :limit | maximumFraction := limit max: places ].
+	maximumSignificant ifNotNil: [ :limit | maximumSignificant := limit max: places + anInteger + 1 ]
 ]

@@ -42,3 +42,10 @@ MFTestCase >> runCase [
 	MFLocaleData current: self data.
 	[ super runCase ] ensure: [ MFLocaleData current: before ]
 ]
+
+{ #category : 'accessing' }
+MFTestCase >> unescaped: aString [
+	"The text with its escapes read as in JSON: `\u05D5` is the Hebrew letter vav. It makes characters visible that look the same or that nobody sees."
+
+	^ STONJSON fromString: '"' , aString , '"'
+]

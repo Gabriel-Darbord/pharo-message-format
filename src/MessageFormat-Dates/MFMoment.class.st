@@ -18,7 +18,8 @@ Class {
 		'zone',
 		'offset',
 		'hasDate',
-		'hasTime'
+		'hasTime',
+		'calendarDate'
 	],
 	#category : 'MessageFormat-Dates-Formats',
 	#package : 'MessageFormat-Dates',
@@ -163,6 +164,19 @@ MFMoment >> asDateOrTime [
 	^ clock - (offset ifNil: [ 0 ]) seconds offset: (offset ifNil: [ 0 ]) seconds
 ]
 
+{ #category : 'converting' }
+MFMoment >> asMessageMoment [
+
+	^ self
+]
+
+{ #category : 'accessing' }
+MFMoment >> calendarDate [
+	"The date that my clock shows, in the calendar of `inCalendar:`. It is the Gregorian one at first."
+
+	^ calendarDate ifNil: [ calendarDate := MFCalendar gregorian dateAtJulianDay: self julianDay ]
+]
+
 { #category : 'accessing' }
 MFMoment >> day [
 
@@ -202,6 +216,15 @@ MFMoment >> hour [
 ]
 
 { #category : 'converting' }
+MFMoment >> inCalendar: aCalendar [
+	"The same moment with its date in another calendar. My `year`, `month` and `day` stay the Gregorian ones."
+
+	^ self copy
+		  setCalendarDate: (aCalendar dateAtJulianDay: self julianDay);
+		  yourself
+]
+
+{ #category : 'converting' }
 MFMoment >> inZone: aTimeZone [
 	"The same moment in another zone. A time that the clocks of the zone skip in spring becomes the one that they show then. A time without a date stays as it is: its distance from UTC is not known."
 
@@ -234,6 +257,13 @@ MFMoment >> isDaylight [
 MFMoment >> isFloating [
 
 	^ zone isNil
+]
+
+{ #category : 'accessing' }
+MFMoment >> julianDay [
+	"The number of the day that my clock shows, counted without years and months. Two dates are as many days apart as their numbers."
+
+	^ clock asDate julianDayNumber
 ]
 
 { #category : 'accessing' }
@@ -282,11 +312,18 @@ MFMoment >> second [
 ]
 
 { #category : 'initialization' }
+MFMoment >> setCalendarDate: aCalendarDate [
+
+	calendarDate := aCalendarDate
+]
+
+{ #category : 'initialization' }
 MFMoment >> setClock: aDateAndTime zone: aTimeZone offset: seconds [
 
 	clock := aDateAndTime.
 	zone := aTimeZone.
-	offset := seconds
+	offset := seconds.
+	calendarDate := nil
 ]
 
 { #category : 'accessing' }

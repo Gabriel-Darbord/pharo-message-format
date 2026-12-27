@@ -34,6 +34,20 @@ MFPrecisionTest >> testCompact [
 ]
 
 { #category : 'tests' }
+MFPrecisionTest >> testExactForOneNumber [
+	"All digits stay, and the least numbers of digits still count."
+
+	| precision |
+	precision := (MFPrecision fraction: 1 to: 2)
+		             increment: 50;
+		             yourself.
+	self assert: (precision exactFor: 12345 / 1000) printString equals: precision printString.
+	self assert: ((precision exactFor: 12345 / 1000) round: 12345 / 1000 negative: false) printString equals: '12.345'.
+	self assert: ((precision exactFor: 40) round: 40 negative: false) printString equals: '40.0'.
+	self assert: (((MFPrecision significant: 1 to: 1) exactFor: 720) round: 720 negative: false) printString equals: '720'
+]
+
+{ #category : 'tests' }
 MFPrecisionTest >> testFraction [
 
 	self

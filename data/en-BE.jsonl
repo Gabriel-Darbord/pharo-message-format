@@ -1,2 +1,6 @@
+{"calendar-dangi":{"dates":{"available":{"Md":"dd/MM"}}}}
+{"calendar-generic":{"dates":{"available":{"MEd":"E, dd/MM","yyyyMEd":"E, d/M/y G","yyyyMd":"d/M/y G"},"date":{"medium":"dd MMM y G"},"dateSkeletons":{"medium":"GyMMMdd"}}}}
+{"calendar-islamic":{"dates":{"date":{"medium":"d MMM y G"}}}}
+{"calendar-japanese":{"dates":{"date":{"medium":"d MMM y G"},"dateSkeletons":{"medium":"GyMMMd"}}}}
 {"dates":{"available":{"MEd":"E, d/M","Md":"d/M","yMEd":"E, d/M/y","yMd":"d/M/y"},"date":{"medium":"dd MMM y","short":"dd/MM/yy"},"dateSkeletons":{"medium":"yMMMdd","short":"yyMMdd"}}}
 {"numbers":{"latn":{"symbols":{"decimal":",","group":"."}}}}

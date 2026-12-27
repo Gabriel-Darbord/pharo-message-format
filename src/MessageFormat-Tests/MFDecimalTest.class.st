@@ -57,6 +57,18 @@ MFDecimalTest >> testRefuseOtherText [
 ]
 
 { #category : 'tests' }
+MFDecimalTest >> testSameSign [
+
+	| zero negativeZero |
+	zero := MFDecimal from: 0.
+	negativeZero := MFDecimal readFrom: '-0'.
+	self assert: (negativeZero hasSameSignAs: zero).
+	self assert: ((MFDecimal from: 3) hasSameSignAs: zero).
+	self deny: ((MFDecimal from: 3) hasSameSignAs: negativeZero).
+	self deny: ((MFDecimal from: Float infinity) hasSameSignAs: (MFDecimal from: Float infinity negated))
+]
+
+{ #category : 'tests' }
 MFDecimalTest >> testScaledDecimalIsExact [
 
 	self assert: (MFDecimal from: 0.10s2) magnitude equals: 1 / 10.

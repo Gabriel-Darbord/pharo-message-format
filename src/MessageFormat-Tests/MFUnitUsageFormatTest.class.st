@@ -111,6 +111,16 @@ MFUnitUsageFormatTest >> testLastUnitIsRoundedOnce [
 ]
 
 { #category : 'tests' }
+MFUnitUsageFormatTest >> testRangeWithoutSign [
+	"Both ends look the same, and they are not the same amount."
+
+	| format |
+	format := (self format: 'meter' for: 'person-height' in: 'en') signDisplay: #never.
+	self assert: (format formatFrom: -1.8 to: 1.8) equals: (self unescaped: '5 ft, 11 in \u2013 5 ft, 11 in').
+	self assert: (format formatFrom: 1.8 to: 1.8) equals: '5 ft, 11 in'
+]
+
+{ #category : 'tests' }
 MFUnitUsageFormatTest >> testRanges [
 	"The larger end chooses the unit."
 

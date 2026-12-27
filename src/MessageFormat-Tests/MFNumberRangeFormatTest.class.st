@@ -79,3 +79,31 @@ MFNumberRangeFormatTest >> testWordThatSaysTheNumber [
 	self assert: (hebrew formatFrom: -2 to: 2) equals: (self unescaped: '\u200E-2 \u2013 2 \u05D9\u05DE\u05D9\u05DD').
 	self assert: (hebrew formatFrom: 2 to: 2) equals: (hebrew format: 2)
 ]
+
+{ #category : 'tests' }
+MFNumberRangeFormatTest >> testZeroWithSign [
+
+	| format |
+	format := (MFNumberFormat locale: 'en') maximumFractionDigits: 0.
+	self assert: (format formatFrom: -0.4 to: 0.4) equals: (self unescaped: '-0 \u2013 0').
+	self assert: (format formatFrom: -0.4 to: -0.3) equals: '~-0'
+]
+
+{ #category : 'tests' }
+MFNumberRangeFormatTest >> testZeroWithoutSign [
+	"A sign that is not written still makes a range of two numbers, as in ICU. Only -0 and 0 are the same number."
+
+	| zeros |
+	zeros := self unescaped: '0\u20130'.
+	#( #never #exceptZero #negative ) do: [ :each |
+			| format |
+			format := (MFNumberFormat locale: 'en')
+				          maximumFractionDigits: 0;
+				          signDisplay: each.
+			self assert: (format formatFrom: -0.4 to: 0.4) equals: zeros.
+			self assert: (format formatFrom: -0.4 to: 0) equals: zeros.
+			self assert: (format formatFrom: -0.0 to: 0.4) equals: zeros.
+			self assert: (format formatFrom: -0.0 to: 0) equals: '~0'.
+			self assert: (format formatFrom: -0.4 to: -0.3) equals: '~0'.
+			self assert: (format formatFrom: 0 to: 0.4) equals: '~0' ]
+]

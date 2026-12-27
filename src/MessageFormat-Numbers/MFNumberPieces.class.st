@@ -9,7 +9,7 @@ Class {
 		'digits',
 		'suffix',
 		'number',
-		'isNegative'
+		'decimal'
 	],
 	#category : 'MessageFormat-Numbers-Formatting',
 	#package : 'MessageFormat-Numbers',
@@ -32,6 +32,20 @@ MFNumberPieces >> affixSize [
 ]
 
 { #category : 'accessing' }
+MFNumberPieces >> decimal [
+	"The number before the rounding."
+
+	^ decimal
+]
+
+{ #category : 'initialization' }
+MFNumberPieces >> decimal: aDecimal roundedTo: aRoundedNumberOrNil [
+
+	decimal := aDecimal.
+	number := aRoundedNumberOrNil
+]
+
+{ #category : 'accessing' }
 MFNumberPieces >> digits [
 
 	^ digits
@@ -49,25 +63,12 @@ MFNumberPieces >> hasSameAffixesAs: aNumberPieces [
 	^ prefix = aNumberPieces prefix and: [ suffix = aNumberPieces suffix ]
 ]
 
-{ #category : 'accessing' }
-MFNumberPieces >> isNegative [
-	"Whether the number is below zero, also when no sign says so."
-
-	^ isNegative
-]
-
 { #category : 'comparing' }
 MFNumberPieces >> isWrittenAs: aNumberPieces [
-	"Whether both numbers are the same after rounding. -3 and 3 are not, also when their signs are not written."
+	"Whether both numbers are the same after rounding. -3 and 3 are not, and neither are -0.4 and 0.4, also when their signs are not written."
 
 	^ digits = aNumberPieces digits and: [
-		  (self hasSameAffixesAs: aNumberPieces) and: [ isNegative = aNumberPieces isNegative or: [ self isZero ] ] ]
-]
-
-{ #category : 'testing' }
-MFNumberPieces >> isZero [
-
-	^ number isNotNil and: [ number isZero ]
+		  (self hasSameAffixesAs: aNumberPieces) and: [ decimal hasSameSignAs: aNumberPieces decimal ] ]
 ]
 
 { #category : 'accessing' }
@@ -75,13 +76,6 @@ MFNumberPieces >> number [
 	"The digits that were kept, or nil for a number that has none, such as infinity."
 
 	^ number
-]
-
-{ #category : 'initialization' }
-MFNumberPieces >> number: aRoundedNumberOrNil isNegative: aBoolean [
-
-	number := aRoundedNumberOrNil.
-	isNegative := aBoolean
 ]
 
 { #category : 'accessing' }

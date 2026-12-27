@@ -35,7 +35,7 @@ MFUnitUsageFormat >> convert: aDecimal with: aPreference [
 	target := aPreference units first.
 	(aDecimal isFinite or: [ aDecimal special = #infinity and: [ self sourceUnit isInverseOf: target ] ]) ifFalse: [ ^ aDecimal ].
 	number := self sourceUnit convert: aDecimal asNumber to: target.
-	^ (number isZero and: [ aDecimal isFinite and: [ aDecimal magnitude isZero ] ])
+	^ (number isZero and: [ aDecimal isZero ])
 		  ifTrue: [ aDecimal ]
 		  ifFalse: [ MFDecimal from: number ]
 ]
@@ -140,7 +140,7 @@ MFUnitUsageFormat >> mixedPartsFrom: aDecimal to: anotherDecimal with: aPreferen
 	| start end |
 	start := self format: aDecimal with: aPreference.
 	end := self format: anotherDecimal with: aPreference.
-	start text = end text ifTrue: [ ^ start parts ].
+	(start text = end text and: [ aDecimal hasSameSignAs: anotherDecimal ]) ifTrue: [ ^ start parts ].
 	^ (MFNumberRangeFormat on: format) join: start parts with: end parts isSpaced: true
 ]
 

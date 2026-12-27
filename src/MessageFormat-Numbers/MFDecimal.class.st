@@ -136,6 +136,13 @@ MFDecimal >> asNumber [
 ]
 
 { #category : 'comparing' }
+MFDecimal >> hasSameSignAs: aDecimal [
+	"-0 and 0 are the same number, so they have the same sign. -0 and 0.4 do not."
+
+	^ negative = aDecimal isNegative or: [ self isZero and: [ aDecimal isZero ] ]
+]
+
+{ #category : 'comparing' }
 MFDecimal >> hash [
 
 	^ (negative hash bitXor: magnitude hash) bitXor: special hash
@@ -158,6 +165,13 @@ MFDecimal >> isNegative [
 	"Also true for -0."
 
 	^ negative
+]
+
+{ #category : 'testing' }
+MFDecimal >> isZero [
+	"Also true for -0."
+
+	^ special isNil and: [ magnitude isZero ]
 ]
 
 { #category : 'accessing' }

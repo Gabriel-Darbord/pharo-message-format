@@ -147,6 +147,9 @@ then ICU. This page names what was open, and what the library does.
   the second number. ICU takes `other`.
 - Two numbers that look the same are written once, with the sign "~" of the language, and with
   the plural form of one number.
+- Two numbers with different signs stay two numbers, also when `signDisplay` hides the signs, as
+  in ICU: -3 to 3 is `3–3`, and -0.4 to 0.4 without fraction digits is `0–0`. Only -0 and 0
+  themselves are the same number.
 - A sign that stands in both numbers is shared when it has more than one character, as in ICU:
   `USD 3.00–5.00`, but `$3.00 – $5.00`. The spaces around the sign of a range are the ones of
   ICU too.

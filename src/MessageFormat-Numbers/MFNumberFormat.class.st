@@ -503,7 +503,7 @@ MFNumberFormat >> piecesFor: aDecimal with: aBlock [
 				          ifFalse: [ #(  ) ] ].
 	affixes := (aBlock value: numberPattern value: sign) collect: [ :each | self affix: each ].
 	^ (MFNumberPieces prefix: affixes first digits: digits suffix: affixes second)
-		  number: number isNegative: scaled isNegative;
+		  decimal: scaled roundedTo: number;
 		  yourself
 ]
 

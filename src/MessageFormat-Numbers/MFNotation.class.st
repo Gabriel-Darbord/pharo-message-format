@@ -9,6 +9,13 @@ Class {
 	#tag : 'Notations'
 }
 
+{ #category : 'reading' }
+MFNotation >> addPatternsOf: aFormat to: aLayout [
+	"What can stand around the digits in a text of the format."
+
+	aLayout addPattern: aFormat pattern
+]
+
 { #category : 'accessing' }
 MFNotation >> defaultGrouping [
 

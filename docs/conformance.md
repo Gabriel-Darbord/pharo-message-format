@@ -160,6 +160,14 @@ leaves differences without a reason.
 rounded number, exactly. An amount is also read without saying its currency. Its symbol can then belong to several currencies,
 which is an error, but it is never read as another currency.
 
+Only this test reads compact numbers and units at random, because ICU4J does not parse them. Three kinds of texts are not
+read back, or not as the same number:
+
+- The word of a unit hides the number, as in the Hebrew for one kilometer, and CLDR has it for half a kilometer too.
+- The short words of Bengali are the same for ten million and for a hundred thousand million. Such a text has two meanings,
+  and is an error.
+- Traditional Chinese writes a decade as `50 年`, which are also 50 years.
+
 ## The units of CLDR
 
 `MFUnitConformanceTest` reads the files that CLDR 49.1 ships in
@@ -208,12 +216,12 @@ reason, and no changed text without an entry:
 | calendars, calendar-ranges | 5 | 21,000 | 0 |
 | relative-times | 51 | 60,000 | 0 |
 | lists | 52 | 60,000 | 0 |
-| number-ranges | 53 | 59,995 | 0 |
+| number-ranges | 53 | 59,993 | 0 |
 | date-ranges | 54 | 40,000 | 0 |
 | calendars | 55 | 60,000 | 0 |
 | calendar-ranges | 56 | 40,000 | 0 |
-| digits | 57 | 99,660 | 0 |
-| messages | 63 | 119,989 | 0 |
+| digits | 57 | 59,729 | 0 |
+| messages | 63 | 59,992 | 0 |
 
 They cover 563 locales of 183 languages. `Intl.ListFormat` has fewer: 491 locales of 136 languages.
 
@@ -243,19 +251,16 @@ A reason must not hide a fault of the library:
 
 | Reason | Cases |
 | --- | --- |
-| V8 writes a plain space in the place of U+202F | 1,058 |
-| ICU has no metazones before 1970, and writes the distance from UTC in the place of their names | 119 |
-| V8 asks ICU for an hour with one digit. Only the patterns of availableFormats for this skeleton keep their two digits, and a time with seconds and a zone comes from timeFormats | 84 |
-| ICU writes all currencies with the pattern and signs that the currency of the region has of its own | 81 |
-| ICU writes the unit percent as :percent does, not with the pattern of the unit | 11 |
-| ICU searches plural rules by cutting the name, not by the parents of CLDR | 11 |
-| ICU keeps signs with the pattern that a currency has of its own, and writes the symbol beside the name then | 6 |
-| ICU tries the plural rule of many before the one of one, and a negative exponent fits both | 4 |
-| ICU takes the names of sr-Cyrl-ME from sr-Latn-ME | 3 |
+| V8 writes a plain space in the place of U+202F | 1,076 |
+| ICU has no metazones before 1970, and writes the distance from UTC in the place of their names | 117 |
+| ICU writes all currencies with the pattern and signs that the currency of the region has of its own | 82 |
+| V8 asks ICU for an hour with one digit. Only the patterns of availableFormats for this skeleton keep their two digits, and a time with seconds and a zone comes from timeFormats | 59 |
+| ICU tries the plural rule of many before the one of one, and a negative exponent fits both | 9 |
+| ICU searches plural rules by cutting the name, not by the parents of CLDR | 8 |
+| ICU writes the unit percent as :percent does, not with the pattern of the unit | 5 |
+| ICU keeps signs with the pattern that a currency has of its own, and writes the symbol beside the name then | 3 |
 | The files of ICU for fr-ML lack its dateTimeFormats, which join a date and a time with a comma | 2 |
-| JavaScript counts from 12 to 11 when twelve hours are asked for, CLDR from 0 to 11 in Japanese | 1 |
-| ICU always writes the name of a currency after the amount in Burmese | 1 |
-| The files of ICU lack the long compact forms that a language gets from the root | 1 |
+| ICU chooses the word after a compact number from the whole number, not from its rounded digits | 2 |
 
 #### Relative times
 
@@ -274,17 +279,15 @@ A reason must not hide a fault of the library:
 
 | Reason | Cases |
 | --- | --- |
-| CLDR names no plural category for this pair in pluralRanges. LDML then takes the one of the second number, and ICU takes other | 206 |
-| ICU writes all currencies with the pattern and signs that the currency of the region has of its own | 107 |
-| ICU writes the unit percent as :percent does, not with the pattern of the unit | 62 |
-| Several of these habits of ICU and V8 together, see MFIntlLocale | 26 |
-| V8 writes a range in the default digits of the language when the digits latn are asked for | 13 |
-| ICU keeps signs with the pattern that a currency has of its own, and writes the symbol beside the name then | 9 |
-| ICU searches plural rules by cutting the name, not by the parents of CLDR | 9 |
-| ICU takes the names of sr-Cyrl-ME from sr-Latn-ME | 4 |
-| The files of ICU lack the long compact forms that a language gets from the root | 1 |
-| ICU chooses the word after a compact number from the whole number, not from its rounded digits | 1 |
-| Two numbers with the same digits are written once, with the plural of one number. Intl.PluralRules answers the one of the pair in pluralRanges | 1 |
+| CLDR names no plural category for this pair in pluralRanges. LDML then takes the one of the second number, and ICU takes other | 213 |
+| ICU writes all currencies with the pattern and signs that the currency of the region has of its own | 108 |
+| ICU writes the unit percent as :percent does, not with the pattern of the unit | 56 |
+| Several of these habits of ICU and V8 together, see MFIntlLocale | 25 |
+| V8 writes a range in the default digits of the language when the digits latn are asked for | 25 |
+| ICU keeps signs with the pattern that a currency has of its own, and writes the symbol beside the name then | 16 |
+| ICU searches plural rules by cutting the name, not by the parents of CLDR | 8 |
+| ICU chooses the word after a compact number from the whole number, not from its rounded digits | 3 |
+| ICU writes a sign or a compact form that both numbers of a range share before the unit, and the one of a single number after it | 1 |
 
 #### Ranges of dates
 
@@ -352,18 +355,16 @@ A reason must not hide a fault of the library:
 
 | Reason | Cases |
 | --- | --- |
-| ICU writes all currencies with the pattern and signs that the currency of the region has of its own | 167 |
-| ICU writes the unit percent as :percent does, not with the pattern of the unit | 40 |
-| CLDR names no plural category for this pair in pluralRanges. LDML then takes the one of the second number, and ICU takes other | 18 |
-| ICU searches plural rules by cutting the name, not by the parents of CLDR | 11 |
-| V8 writes a range in the default digits of the language when the digits latn are asked for | 10 |
-| ICU keeps signs with the pattern that a currency has of its own, and writes the symbol beside the name then | 7 |
-| ICU tries the plural rule of many before the one of one, and a negative exponent fits both | 5 |
-| ICU takes the names of sr-Cyrl-ME from sr-Latn-ME | 4 |
+| ICU writes all currencies with the pattern and signs that the currency of the region has of its own | 156 |
+| ICU writes the unit percent as :percent does, not with the pattern of the unit | 36 |
+| CLDR names no plural category for this pair in pluralRanges. LDML then takes the one of the second number, and ICU takes other | 19 |
+| ICU keeps signs with the pattern that a currency has of its own, and writes the symbol beside the name then | 14 |
+| V8 writes a range in the default digits of the language when the digits latn are asked for | 13 |
+| ICU tries the plural rule of many before the one of one, and a negative exponent fits both | 6 |
+| ICU searches plural rules by cutting the name, not by the parents of CLDR | 6 |
 | ICU chooses the word after a compact number from the whole number, not from its rounded digits | 4 |
-| ICU always writes the name of a currency after the amount in Burmese | 3 |
-| ICU has one unitPattern of currencyFormats for all numbering systems of a language | 2 |
-| JavaScript drops the rounding of compact forms when roundingPriority stands alone | 1 |
+| ICU has one unitPattern of currencyFormats for all numbering systems of a language | 3 |
+| ICU always writes the name of a currency after the amount in Burmese | 1 |
 
 #### The entries of CLDR behind them
 
@@ -407,8 +408,12 @@ search for a word, a leap month taken for the month before it, and the list of P
 Reasons that only other seeds found:
 
 - ICU chooses the plural of a number over 2^53 from a float.
-- ICU writes a sign or a compact form that both numbers of a range share before the unit, and the one of a single number after
-  it.
+- The files of ICU lack the long compact forms that a language gets from the root.
+- JavaScript drops the rounding of compact forms when `roundingPriority` stands alone.
+- Two numbers with the same digits are written once, with the plural of one number. `Intl.PluralRules` answers the one of
+  the pair in `pluralRanges`.
+- ICU writes a range with the form of a unit that has no place for a number: in Nepali, 0 to 1 miles is the word for mile
+  alone. This library takes the form `other`, which has both numbers.
 
 The comments of `MFIntlDateRangeFormat` and `MFIntlCalendar` explain the habits of ICU in ranges of dates and in calendars,
 with the entries of CLDR.
@@ -422,14 +427,14 @@ explains is a failure. There is none:
 
 | Subject | Changed texts | Entries | The most frequent ones |
 | --- | --- | --- | --- |
-| messages | 551 | 103 | `numbers.latn.symbols.group` 71, `dates.available.H` 42, `numbers.system` 39 |
+| messages | 538 | 99 | `numbers.latn.symbols.group` 60, `dates.available.H` 39, `numbers.system` 39 |
 | relative-times | 278 | 79 | `numbers.latn.symbols.group` 81, `numbers.system` 31, `relativeTimes.narrow.second.future.other` 15 |
 | lists | 67 | 28 | `lists.or.narrow.end` 11, `lists.unit.long.end` 10, `lists.unit.short.end` 10 |
-| number-ranges | 250 | 48 | `numbers.latn.symbols.group` 103, `currencies.CHF.narrow` 35, `numbers.latn.range` 26 |
+| number-ranges | 247 | 46 | `numbers.latn.symbols.group` 96, `currencies.CHF.narrow` 33, `numbers.system` 28 |
 | date-ranges | 1,827 | 141 | `dateRanges.fallback` 338, `dates.available.H` 146, `dates.available.yMd` 118 |
 | calendars | 801 | 125 | `calendar-generic.dates.available.yyyyMd` 52, `zones.gmt` 50, `calendar-generic.dates.append` 40 |
 | calendar-ranges | 1,110 | 195 | `calendar-generic.dates.available.yyyyMd` 147, `zones.gmt` 74, `calendar-generic.dateRanges.fallback` 64 |
-| digits | 315 | 60 | `numbers.latn.symbols.group` 121, `currencies.CHF.narrow` 64, `numbers.latn.symbols.decimal` 30 |
+| digits | 302 | 64 | `numbers.latn.symbols.group` 116, `currencies.CHF.narrow` 50, `numbers.latn.symbols.decimal` 21 |
 
 The job of CI writes all entries in its summary, each with its languages and with the old and the new text of one case. The
 file is `reports/lists-releases.md` for the lists, and so on.

@@ -11,7 +11,7 @@ French and `12,34,567.891` in Hindi.
 The developer writes a message once, translators translate it, and the program
 gives the values. It also writes relative times ("3 days ago"), lists, ranges,
 dates in the calendars of other cultures, and amounts in the units that a country
-uses. It reads the numbers and amounts that people type in their language. The
+uses. It reads the numbers, amounts and measures that people type in their language. The
 messages are in the syntax of
 [Unicode MessageFormat 2](https://www.unicode.org/reports/tr35/tr35-messageFormat.html),
 the standard of part 9 of LDML 48.2. All of it comes from the data of

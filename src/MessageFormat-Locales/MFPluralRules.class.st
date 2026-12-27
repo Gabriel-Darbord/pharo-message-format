@@ -48,6 +48,15 @@ MFPluralRules >> categoryOf: someOperands [
 	^ 'other'
 ]
 
+{ #category : 'accessing' }
+MFPluralRules >> onlyIntegerIn: aCategory [
+	"The integer that has this category when no other one has it, or nil. In English this is 1 for `one`; in French 0 and 1 share the category."
+
+	| found |
+	found := (0 to: 111) select: [ :each | (self categoryOf: (MFPluralOperands integer: each fraction: '' exponent: 0)) = aCategory ].
+	^ found size = 1 ifTrue: [ found first ]
+]
+
 { #category : 'initialization' }
 MFPluralRules >> readRules: aDictionary [
 	"Each category has alternatives, and each alternative relations that must all be true."

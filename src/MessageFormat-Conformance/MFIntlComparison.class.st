@@ -86,7 +86,9 @@ MFIntlComparison >> changed: aCase with: symbols [
 				at: 'minimumSignificantDigits' put: 1;
 				at: 'maximumSignificantDigits' put: 21;
 				at: 'minimumFractionDigits' put: 0;
-				at: 'maximumFractionDigits' put: 3 ].
+				at: 'maximumFractionDigits' put: ((self singleKindOf: aCase) = 'percent'
+						 ifTrue: [ 0 ]
+						 ifFalse: [ 3 ]) ].
 	^ other
 ]
 
@@ -284,10 +286,10 @@ MFIntlComparison >> hasCompactFormOfLanguage: aCase [
 
 { #category : 'explaining' }
 MFIntlComparison >> hasDefaultDigits: aCase [
-	"JavaScript then takes from 1 to 21 significant digits and up to 3 digits of a fraction as if they were asked for."
+	"JavaScript then takes from 1 to 21 significant digits as if they were asked for, and up to 3 digits of a fraction, or none in a percentage."
 
 	<reason: 'JavaScript drops the rounding of compact forms when roundingPriority stands alone' kinds:
-	#( 'number' 'cardinal' 'ordinal' )>
+	#( 'number' 'percent' 'cardinal' 'ordinal' )>
 	^ self is: aCase writtenWith: #significant
 ]
 
@@ -513,6 +515,13 @@ MFIntlComparison >> hasManyBeforeOne: aCase [
 	^ self is: aCase writtenWith: #many
 ]
 
+{ #category : 'private' }
+MFIntlComparison >> hasNameOutsideNumbers: aCase [
+	"Whether a word stands beside both numbers of a range: a unit, a percent sign or the name of a currency."
+
+	^ (self isRange: aCase) and: [ (#( 'unit' 'percent' ) includes: (self singleKindOf: aCase)) or: [ self isCurrencyName: aCase ] ]
+]
+
 { #category : 'explaining' }
 MFIntlComparison >> hasNoLongForm: aCase [
 
@@ -660,11 +669,11 @@ MFIntlComparison >> hasPluralBeforeRounding: aCase [
 
 { #category : 'explaining' }
 MFIntlComparison >> hasPrefixOutsideUnit: aCase [
-	"In Swahili `lita -12`, but `-lita 12-3` with the digits `arab`, whose pattern for ranges lets both numbers share the sign. In Sinhala the compact form of a million stands before the number, and changes places with the unit."
+	"In Swahili `lita -12`, but `-lita 12-3` with the digits `arab`, whose pattern for ranges lets both numbers share the sign. In Sinhala the compact form of a million stands before the number, and changes places with the unit. In the Swahili of Kenya the word for percent does so too, and in Anii the name of a currency."
 
 	<reason:
 	'ICU writes a sign or a compact form that both numbers of a range share before the unit, and the one of a single number after it'
-	kinds: #( 'unitRange' )>
+	kinds: #( 'unitRange' 'percentRange' 'currencyRange' )>
 	^ self is: aCase writtenWith: #outside
 ]
 
@@ -734,6 +743,16 @@ MFIntlComparison >> hasWordForFraction: aCase [
 		         at: 'value' put: number rounded printString;
 		         yourself.
 	^ (self textFor: whole) = (aCase at: 'text')
+]
+
+{ #category : 'explaining' }
+MFIntlComparison >> hasWordWithoutNumbers: aCase [
+	"In Nepali the long form for one mile is the word alone, and CLDR gives this form to the pair of 0 and 1."
+
+	<reason:
+	'ICU writes a range with the form of a unit that has no place for a number, and both numbers are lost. This library takes the form other then'
+	kinds: #( 'unitRange' )>
+	^ self is: aCase writtenWith: #hidden
 ]
 
 { #category : 'initialization' }
@@ -958,7 +977,8 @@ MFIntlComparison >> numberHabitsOf: aCase [
 			  (options at: 'pharo:compactDisplay' ifAbsent: [ nil ]) = 'long' ifTrue: [ stream nextPut: #longForms ].
 			  ((#( 'cardinal' 'ordinal' ) includes: kind) and: [ self hasOtherCompactForms: aCase ]) ifTrue: [ stream nextPut: #language ].
 			  ((aCase at: 'kind') = 'cardinalRange' and: [ self isPairOfEquals: aCase ]) ifTrue: [ stream nextPut: #pair ].
-			  (isRange and: [ kind = 'unit' ]) ifTrue: [ stream nextPut: #outside ] ]
+			  (self hasNameOutsideNumbers: aCase) ifTrue: [ stream nextPut: #outside ].
+			  (isRange and: [ kind = 'unit' ]) ifTrue: [ stream nextPut: #hidden ] ]
 ]
 
 { #category : 'private' }
@@ -1061,6 +1081,7 @@ MFIntlComparison >> text: aString of: aCase with: symbols [
 
 	(symbols includes: #pair) ifTrue: [ ^ (self localeOf: aCase) rangeCategoryFrom: aString to: aString ].
 	(symbols includes: #outside) ifTrue: [ ^ self withOuterPrefix: aString of: aCase ].
+	(symbols includes: #hidden) ifTrue: [ ^ self withoutNumbers: aString of: aCase ].
 	^ ((self isRange: aCase) not and: [ (symbols includesAny: #( signs regionSigns )) and: [ self isCurrencyName: aCase ] ])
 		  ifTrue: [ self withEarlyName: aString of: aCase ]
 		  ifFalse: [ aString ]
@@ -1117,7 +1138,9 @@ MFIntlComparison >> withOuterPrefix: aString of: aCase [
 	| plain options range start prefix |
 	plain := aCase copy.
 	options := (aCase at: 'options') copy.
-	#( 'unit' 'unitDisplay' ) do: [ :each | options removeKey: each ifAbsent: [  ] ].
+	#( 'unit' 'unitDisplay' 'currency' 'currencyDisplay' ) do: [ :each | options removeKey: each ifAbsent: [ ] ].
+	(self singleKindOf: aCase) = 'percent' ifTrue: [
+		plain at: 'value' put: ((aCase at: 'value') collect: [ :each | ((MFDecimal readFrom: each) * 100) plainText ]) ].
 	plain
 		at: 'kind' put: 'numberRange';
 		at: 'options' put: options.
@@ -1126,6 +1149,21 @@ MFIntlComparison >> withOuterPrefix: aString of: aCase [
 	prefix := range first: (range findFirst: [ :each | self isDigit: each ]) - 1.
 	start = 0 ifTrue: [ ^ aString ].
 	^ prefix , (aString first: start - 1) , (aString allButFirst: start - 1 + prefix size)
+]
+
+{ #category : 'habits' }
+MFIntlComparison >> withoutNumbers: aString of: aCase [
+	"The text of the second number, when it is a word without a digit."
+
+	| single text |
+	single := aCase copy.
+	single
+		at: 'kind' put: (self singleKindOf: aCase);
+		at: 'value' put: (aCase at: 'value') last.
+	text := self textFor: single.
+	^ (text anySatisfy: [ :each | self isDigit: each ])
+		  ifTrue: [ aString ]
+		  ifFalse: [ text ]
 ]
 
 { #category : 'habits' }

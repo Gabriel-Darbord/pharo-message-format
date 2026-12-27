@@ -30,6 +30,13 @@ Class {
 	#tag : 'Formatting'
 }
 
+{ #category : 'private - reading' }
+MFUnitFormat >> addNamesTo: aLayout [
+
+	aLayout addNames: (MFReadingNames unitsOf: locale display: display foldsCase: aLayout foldsCase).
+	unit ifNotNil: [ aLayout addNames: (self ownNamesFoldingCase: aLayout foldsCase) ]
+]
+
 { #category : 'private' }
 MFUnitFormat >> basicPrecision [
 
@@ -51,6 +58,13 @@ MFUnitFormat >> display: aString [
 
 	display := aString.
 	self forgetPattern
+]
+
+{ #category : 'private - reading' }
+MFUnitFormat >> expectedName [
+	"Two names of the same unit, such as `foodcalorie` and `kilocalorie`, are read as one."
+
+	^ unit ifNotNil: [ self table writtenNameFor: unit ]
 ]
 
 { #category : 'private' }
@@ -98,6 +112,13 @@ MFUnitFormat >> form: aCategory of: aDictionary [
 MFUnitFormat >> formatDecimal: aDecimal [
 
 	^ usage ifNil: [ super formatDecimal: aDecimal ] ifNotNil: [ self fittedFormat formatDecimal: aDecimal ]
+]
+
+{ #category : 'private - reading' }
+MFUnitFormat >> forms [
+	"The text around the number for each plural category."
+
+	^ (locale cardinalRules categories collect: [ :each | each -> (self wrapperFor: each) ]) asDictionary
 ]
 
 { #category : 'private' }
@@ -162,6 +183,36 @@ MFUnitFormat >> makeWrapperFor: aCategory [
 		  with: top
 ]
 
+{ #category : 'private - reading' }
+MFUnitFormat >> nameKind [
+
+	^ 'unit'
+]
+
+{ #category : 'private - reading' }
+MFUnitFormat >> ownNamesFoldingCase: aBoolean [
+	"The names of my unit in each width. A unit such as `liter-per-hour` can have names only when both parts are put together."
+
+	| names |
+	names := MFReadingNames foldsCase: aBoolean.
+	{
+		display.
+		'narrow'.
+		'short'.
+		'long' } withIndexDo: [ :width :index |
+			| format |
+			format := self copy
+				          display: width;
+				          yourself.
+			(index = 1 or: [ format isKnown ]) ifTrue: [
+					names
+						addUnit: self expectedName
+						forms: format forms
+						rank: (index min: 2)
+						rules: locale cardinalRules ] ].
+	^ names
+]
+
 { #category : 'formatting' }
 MFUnitFormat >> partsFrom: aDecimal to: anotherDecimal [
 
@@ -182,6 +233,37 @@ MFUnitFormat >> perParts [
 	^ {
 		  top.
 		  bottom }
+]
+
+{ #category : 'reading' }
+MFUnitFormat >> readDecimal: aString [
+	"A number without its unit says too little when nobody knows which unit it is."
+
+	unit ifNil: [ MFError signal: 'Say which unit the text must have with unit:, or read it with readMeasure:' ].
+	^ super readDecimal: aString
+]
+
+{ #category : 'reading' }
+MFUnitFormat >> readMeasure: aString [
+	"The number and its unit. Without a unit of my own I take each one that the language has a name for, as long as the text can mean one only."
+
+	| meaning |
+	meaning := self reader meaningOf: aString.
+	^ MFMeasure number: (self decimalOf: meaning) asNumber unit: (unit ifNil: [ meaning name ])
+]
+
+{ #category : 'private' }
+MFUnitFormat >> reader [
+	"With a usage the text has the unit that fits the number, and not mine."
+
+	usage ifNotNil: [ MFError signal: 'A format with a usage does not read numbers' ].
+	^ super reader
+]
+
+{ #category : 'private - reading' }
+MFUnitFormat >> readsNames [
+
+	^ true
 ]
 
 { #category : 'settings' }

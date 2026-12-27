@@ -146,6 +146,70 @@ MFReadNumberTest >> testCapitalLetters [
 ]
 
 { #category : 'tests' }
+MFReadNumberTest >> testCompact [
+	"The words of both widths count, and a number without a word."
+
+	| format |
+	format := (self numbers: 'de') compact: 'short'.
+	self assert: format reads: '1,2 Mio.' as: 1200000.
+	self assert: format reads: '-1,2 Millionen' as: -1200000.
+	self assert: format reads: '1.234.567,5' as: 2469135 / 2.
+	self
+		assert: format
+		refuses: '1,2 Moi.'
+		at: 5
+		kind: #unexpected.
+	self
+		assert: (self numbers: 'de')
+		refuses: '1,2 Mio.'
+		at: 5
+		kind: #unexpected
+]
+
+{ #category : 'tests' }
+MFReadNumberTest >> testCompactAmounts [
+
+	| format |
+	format := (self currency: 'EUR' in: 'en') compact: 'short'.
+	#( '\u20AC1.2M' '1.2M \u20AC' '1.2 million euros' 'EUR 1.2m' '\u20AC1,200,000' ) do: [ :text |
+		self assert: format reads: (self unescaped: text) as: 1200000 ]
+]
+
+{ #category : 'tests' }
+MFReadNumberTest >> testCompactPercents [
+
+	self assert: ((MFPercentFormat locale: 'en') compact: 'short') reads: '1.3K%' as: 13.
+	self assert: ((MFPercentFormat locale: 'en') compact: 'short') reads: '40 %' as: 2 / 5.
+	self assert: ((MFPercentFormat locale: 'sw') compact: 'short') reads: 'asilimia 40' as: 2 / 5.
+	self
+		assert: ((MFPercentFormat locale: 'en') compact: 'short')
+		refuses: '40'
+		at: 3
+		kind: #sign
+]
+
+{ #category : 'tests' }
+MFReadNumberTest >> testCompactWordAlone [
+
+	| format |
+	format := (self numbers: 'fr') compact: 'long'.
+	self assert: format reads: 'mille' as: 1000.
+	self assert: format reads: '-mille' as: -1000.
+	self assert: format reads: '2 mille' as: 2000
+]
+
+{ #category : 'tests' }
+MFReadNumberTest >> testCompactWordsWithTwoMeanings [
+	"CLDR has the same short word of Bengali for ten million and for a hundred thousand million."
+
+	self
+		assert: ((self numbers: 'bn') compact: 'short')
+		refuses: (self unescaped: '5 \u0995\u09CB')
+		at: 1
+		kind: #ambiguous
+]
+
+{ #category : 'tests' }
 MFReadNumberTest >> testCurrencyForms [
 
 	#( '\u20AC5' '5\u20AC' '5 EUR' 'EUR5' '5 euros' '1 euro' )
@@ -299,6 +363,34 @@ MFReadNumberTest >> testInfinity [
 ]
 
 { #category : 'tests' }
+MFReadNumberTest >> testMeasureWithTwoMeanings [
+
+	#( '7 mb' 'At 3: this can be 7 megabit or 7 megabyte.' '5 c' 'At 3: this can be 5 century or 5 cup.' ) pairsDo: [
+			:text
+			:description |
+			| error |
+			error := [ (MFUnitFormat locale: 'en') readMeasure: text ]
+				         on: MFReadError
+				         do: [ :signaled | signaled ].
+			self assert: error kind equals: #ambiguous.
+			self assert: error description equals: description ]
+]
+
+{ #category : 'tests' }
+MFReadNumberTest >> testMeasures [
+
+	| data |
+	data := #( #( 'en' '3 km' 3 'kilometer' ) #( 'fr' '90 km/h' 90 'kilometer-per-hour' ) #( 'ru' '5 kg' 5 'kilogram' )
+	           #( 'en' '20\u00B0C' 20 'celsius' ) #( 'ar' '\u064A\u0648\u0645\u0627\u0646' 2 'day' )
+	           #( 'en' '7 MB' 7 'megabyte' ) #( 'en' '7 Mb' 7 'megabit' ) #( 'en' '300 Cal' 300 'kilocalorie' ) ).
+	data do: [ :each |
+			| measure |
+			measure := (MFUnitFormat locale: each first) readMeasure: (self unescaped: each second).
+			self assert: measure number equals: each third.
+			self assert: measure unit equals: each fourth ]
+]
+
+{ #category : 'tests' }
 MFReadNumberTest >> testNoNumber [
 
 	self
@@ -410,4 +502,62 @@ MFReadNumberTest >> testSpaces [
 		at: 2
 		kind: #group.
 	self assert: (self numbers: 'de-CH') reads: '1''234' as: 1234
+]
+
+{ #category : 'tests' }
+MFReadNumberTest >> testUnitIsMissing [
+
+	self
+		should: [ (MFUnitFormat locale: 'en') read: '3 km' ]
+		raise: MFError
+		whoseDescriptionIncludes: 'readMeasure:'
+		description: 'The unit would be lost'.
+	self
+		should: [
+				(MFUnitFormat locale: 'en')
+					unit: 'kilometer';
+					usage: 'road';
+					read: '3 mi' ]
+		raise: MFError
+		whoseDescriptionIncludes: 'usage'
+		description: 'The text has another unit than the format'
+]
+
+{ #category : 'tests' }
+MFReadNumberTest >> testUnitOfTwoParts [
+	"No language has a name for this unit, but for both of its parts."
+
+	self
+		assert: ((MFUnitFormat locale: 'en')
+				 unit: 'liter-per-hour';
+				 yourself)
+		reads: '3 L/h'
+		as: 3
+]
+
+{ #category : 'tests' }
+MFReadNumberTest >> testUnits [
+
+	| format |
+	format := (MFUnitFormat locale: 'en')
+		          unit: 'kilometer';
+		          yourself.
+	#( '3 km' '3km' '3 kilometers' '3 KM' '3 kilometer' ) do: [ :text | self assert: format reads: text as: 3 ].
+	self assert: format reads: '-1,234.5 km' as: -2469 / 2.
+	self
+		assert: format
+		refuses: '3 m'
+		at: 3
+		kind: #other.
+	self
+		assert: format
+		refuses: '3'
+		at: 2
+		kind: #name.
+	self
+		assert: format
+		refuses: '3 kmm'
+		at: 3
+		kind: #name.
+	self assert: (format copy compact: 'short') reads: '1.2K km' as: 1200
 ]

@@ -25,5 +25,6 @@
   Arabic.
 - Numbers, percents and amounts read as people type them in their language: `(MFNumberFormat locale: 'fr') read:
   '1 234,5'`. The answer is exact. An `MFReadError` has the place and the reason, also when a text has two meanings.
+- Compact numbers and units read in the same way, such as `1,2 Mio.` and `3 km`.
 - Names and keys in the normal form C of Unicode 18, by the package pharo-unicode-segmentation. The baseline loads its
   group `Normalization`.

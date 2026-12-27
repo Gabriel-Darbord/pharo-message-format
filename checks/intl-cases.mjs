@@ -141,6 +141,7 @@ const makers = {
   percent(locale) {
     const options = numberOptions()
     delete options.minimumIntegerDigits
+    if (chance(0.2)) options['pharo:notation'] = pick(['compact', 'scientific', 'engineering'])
     if (hasSystem()) options['pharo:numberingSystem'] = system()
     return number(locale, options, { ...forIntl(options), style: 'percent' })
   },

@@ -11,7 +11,14 @@ I can also be converted:
 
 ```
 ((MFMeasure number: 1 unit: 'mile') asUnit: 'meter') number
-"""">>> (201168/125)""""
+"">>> (201168/125)""
+```
+
+A unit format also reads me from a text:
+
+```
+((MFUnitFormat locale: 'en') readMeasure: '3.5 km') unit
+"">>> 'kilometer'""
 ```
 "
 Class {

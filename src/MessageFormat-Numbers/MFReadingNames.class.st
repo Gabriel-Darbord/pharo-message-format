@@ -32,7 +32,10 @@ MFReadingNames class >> currenciesOf: aLocale display: aSymbol foldsCase: aBoole
 				  | names |
 				  names := self foldsCase: aBoolean.
 				  (aLocale data supplementalAt: 'currencyCodes') do: [ :code | names addText: code name: code rank: 1 ].
-				  (aLocale sectionAt: 'currencies') keysAndValuesDo: [ :code :data | names addCurrency: code data: data display: aSymbol ].
+				  (aLocale sectionAt: 'currencies') keysAndValuesDo: [ :code :data |
+						  names
+							  addCurrency: code data: data display: aSymbol;
+							  addCurrency: code data: data joinedWith: (self wordsBeforeCurrenciesOf: aLocale) ].
 				  aLocale parentNames allButFirst do: [ :parent |
 						  ((aLocale data recordNamed: parent) sectionAt: 'currencies') keysAndValuesDo: [ :code :data |
 							  names addOtherTextsOf: code data: data ] ].
@@ -56,6 +59,35 @@ MFReadingNames class >> none [
 		  yourself
 ]
 
+{ #category : 'instance creation' }
+MFReadingNames class >> unitsOf: aLocale display: aWidth foldsCase: aBoolean [
+	"All units with a name in the language, in each width, and the names of its parents: people write `km` in every language. The locale keeps them, because they are many."
+
+	^ aLocale
+		  at: {
+				  #unitNames.
+				  aWidth.
+				  aBoolean }
+		  ifAbsentPut: [
+				  | names |
+				  names := self foldsCase: aBoolean.
+				  names addUnitsIn: (aLocale sectionAt: 'units') display: aWidth of: aLocale.
+				  aLocale parentNames allButFirst do: [ :parent |
+					  names addUnitsIn: ((aLocale data recordNamed: parent) sectionAt: 'units') display: nil of: aLocale ].
+				  names ]
+]
+
+{ #category : 'private' }
+MFReadingNames class >> wordsBeforeCurrenciesOf: aLocale [
+	"What some languages write between a number and the name of a currency, such as the `de` of Romanian: `20 de euro`."
+
+	| forms |
+	forms := (MFNumberSymbols locale: aLocale system: nil) at: #( 'currency' 'names' ) ifAbsent: [ ^ #(  ) ].
+	^ (forms values asSet collect: [ :each |
+			   ((each copyReplaceAll: '{0}' with: '') copyReplaceAll: '{1}' with: '') trimBoth: [ :character |
+				   character isSeparator or: [ character = Character nbsp ] ] ]) reject: [ :each | each isEmpty ]
+]
+
 { #category : 'adding' }
 MFReadingNames >> addCurrency: aCode data: aDictionary display: aSymbol [
 	"A name has one meaning in the language. A symbol has the first rank when the format writes it."
@@ -63,6 +95,21 @@ MFReadingNames >> addCurrency: aCode data: aDictionary display: aSymbol [
 	self
 		textsIn: aDictionary
 		do: [ :key :text | self addText: text name: aCode rank: (self rankOf: key in: aDictionary display: aSymbol) ]
+]
+
+{ #category : 'adding' }
+MFReadingNames >> addCurrency: aCode data: aDictionary joinedWith: someWords [
+	"The names with a word before them. A symbol has none."
+
+	someWords do: [ :word |
+			self textsIn: aDictionary do: [ :key :text |
+					(#( 'symbol' 'narrow' ) includes: key) ifFalse: [
+							self
+								addText: (' ' join: {
+											 word.
+											 text })
+								name: aCode
+								rank: 1 ] ] ]
 ]
 
 { #category : 'adding' }
@@ -82,6 +129,40 @@ MFReadingNames >> addText: aString name: aName rank: anInteger [
 		putName: aName
 		rank: anInteger
 		in: ((texts at: text first ifAbsentPut: [ Dictionary new ]) at: text ifAbsentPut: [ Dictionary new ])
+]
+
+{ #category : 'adding' }
+MFReadingNames >> addUnit: aName forms: aDictionary rank: anInteger rules: somePluralRules [
+	"The forms are by plural category. A form without a place for the number says the number itself, when only one has this category: in Arabic the word for `two days` has no digit."
+
+	aDictionary keysAndValuesDo: [ :category :text |
+			(text includesSubstring: '{0}')
+				ifTrue: [ category = 'per' ifFalse: [ self addWrapper: text name: aName rank: anInteger ] ]
+				ifFalse: [
+						(somePluralRules onlyIntegerIn: category) ifNotNil: [ :number |
+								self
+									addWord: text
+									value: number
+									name: aName
+									rank: anInteger ] ] ]
+]
+
+{ #category : 'adding' }
+MFReadingNames >> addUnitsIn: aSection display: aWidthOrNil of: aLocale [
+	"The section has the units by width. The names of the given width have the first rank. Some units are the same under two names, such as `foodcalorie` and `kilocalorie`: both are read as the one that most languages have."
+
+	| table |
+	table := MFUnitTable on: aLocale data.
+	aSection keysAndValuesDo: [ :width :units |
+			units keysAndValuesDo: [ :name :forms |
+					forms isDictionary ifTrue: [
+							self
+								addUnit: (table writtenNameFor: name)
+								forms: forms
+								rank: (width = aWidthOrNil
+										 ifTrue: [ 1 ]
+										 ifFalse: [ 2 ])
+								rules: aLocale cardinalRules ] ] ]
 ]
 
 { #category : 'adding' }

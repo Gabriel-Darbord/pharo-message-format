@@ -58,12 +58,12 @@ MFIntlConformanceTest >> compare: aName [
 
 { #category : 'private' }
 MFIntlConformanceTest >> compareSome: aName with: aComparison [
-	"One case of ten, with the data that Node has, until there are enough differences."
+	"One case of eleven, with the data that Node has, until there are enough differences. The kinds of the cases come in turn, five or twelve of them, and with one case of ten a kind could be missing."
 
 	(self cases: aName) readStreamDo: [ :stream |
 			[ stream atEnd or: [ aComparison differences size >= 3 ] ] whileFalse: [
 					aComparison compare: (STONJSON fromString: stream nextLine).
-					9 timesRepeat: [ stream atEnd ifFalse: [ stream nextLine ] ] ] ].
+					10 timesRepeat: [ stream atEnd ifFalse: [ stream nextLine ] ] ] ].
 	^ aComparison
 ]
 
@@ -249,7 +249,7 @@ MFIntlConformanceTest >> testNumberRanges [
 
 { #category : 'tests' }
 MFIntlConformanceTest >> testPlantedFaults [
-	"A fault in the library itself must leave differences without a reason among the random cases, here in one case of ten."
+	"A fault in the library itself must leave differences without a reason among the random cases, here in one case of eleven."
 
 	| root |
 	root := (self data supplementalAt: 'plurals') at: 'root'.

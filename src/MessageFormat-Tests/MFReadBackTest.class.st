@@ -33,6 +33,14 @@ MFReadBackTest >> assertNoFailures [
 	self assert: failures isEmpty description: [ String lf join: (failures first: (30 min: failures size)) ]
 ]
 
+{ #category : 'private' }
+MFReadBackTest >> compact: aFormat [
+
+	^ aFormat
+		  compact: (self one: #( 'short' 'long' ));
+		  yourself
+]
+
 { #category : 'accessing' }
 MFReadBackTest >> defaultTimeLimit [
 	"The first number in a language reads the names of its currencies or units."
@@ -52,6 +60,22 @@ MFReadBackTest >> format: aClass [
 	self perhaps ifTrue: [ format minimumIntegerDigits: (random nextInteger: 7) ].
 	self perhaps ifTrue: [ format maximumFractionDigits: (random nextInteger: 7) - 1 ].
 	^ format
+]
+
+{ #category : 'private' }
+MFReadBackTest >> hasTwoMeanings: aFormat [
+	"The short words of Bengali in CLDR are the same for ten million and for a hundred thousand million."
+
+	^ aFormat compactPatterns isNotNil and: [ aFormat locale id language = 'bn' ]
+]
+
+{ #category : 'private' }
+MFReadBackTest >> isLost: aNumber in: aFormattedNumber by: aFormat [
+	"Whether the word of a unit hides the number and stands for another one. In Hebrew the category of `one kilometer` has also 0.5, and no word says that a number is negative."
+
+	| category |
+	category := aFormat categoryOf: aFormattedNumber number.
+	^ (aFormat wrapperHidesNumber: category) and: [ (aFormat locale cardinalRules onlyIntegerIn: category) ~= aNumber ]
 ]
 
 { #category : 'private' }
@@ -90,7 +114,11 @@ MFReadBackTest >> readBack: aFormat scale: aScale [
 	| written expected actual |
 	written := aFormat formatDecimal: (MFDecimal from: self anyNumber).
 	expected := self numberIn: written scale: aScale.
-	actual := aFormat read: written text ifError: [ :error | error description ].
+	(self isLost: expected in: written by: aFormat) ifTrue: [ ^ self ].
+	actual := aFormat read: written text ifError: [ :error |
+			          (error kind = #ambiguous and: [ self hasTwoMeanings: aFormat ])
+				          ifTrue: [ expected ]
+				          ifFalse: [ error description ] ].
 	actual = expected ifFalse: [
 			failures add: ('{1} {2}: {3} instead of {4}' format: {
 						 aFormat.
@@ -137,6 +165,33 @@ MFReadBackTest >> testAmounts [
 ]
 
 { #category : 'tests' }
+MFReadBackTest >> testCompactCurrencies [
+
+	3000 timesRepeat: [
+			| format |
+			format := self compact: (self format: MFCurrencyFormat).
+			format
+				currency: (self one: (format locale sectionAt: 'currencies') keys sorted);
+				display: (self one: #( #symbol #narrowSymbol #code #name #never )).
+			self readBack: format ].
+	self assertNoFailures
+]
+
+{ #category : 'tests' }
+MFReadBackTest >> testCompactNumbers [
+
+	3000 timesRepeat: [ self readBack: (self compact: (self format: MFNumberFormat)) ].
+	self assertNoFailures
+]
+
+{ #category : 'tests' }
+MFReadBackTest >> testCompactPercents [
+
+	2000 timesRepeat: [ self readBack: (self compact: (self format: MFPercentFormat)) scale: 100 ].
+	self assertNoFailures
+]
+
+{ #category : 'tests' }
 MFReadBackTest >> testCurrencies [
 	"With the currency known."
 
@@ -148,6 +203,35 @@ MFReadBackTest >> testCurrencies [
 				display: (self one: #( #symbol #narrowSymbol #code #name #never ));
 				isAccounting: self perhaps.
 			self readBack: format ].
+	self assertNoFailures
+]
+
+{ #category : 'tests' }
+MFReadBackTest >> testMeasures [
+	"Without a unit given before. A text can have two meanings, and is then an error, but never another unit."
+
+	| table |
+	table := MFUnitTable on: self data.
+	3000 timesRepeat: [
+			| format unit text read |
+			format := self format: MFUnitFormat.
+			format display: (self one: #( 'narrow' 'short' 'long' )).
+			unit := self one: self unitNames.
+			text := format copy
+				        unit: unit;
+				        format: 5.
+			read := [ (format readMeasure: text) unit ]
+				        on: MFReadError
+				        do: [ :error |
+						        error kind = #ambiguous
+							        ifTrue: [ unit ]
+							        ifFalse: [ error description ] ].
+			(table writtenNameFor: read) = (table writtenNameFor: unit) ifFalse: [
+					failures add: ('{1} {2}: {3} instead of {4}' format: {
+								 format.
+								 text printString.
+								 read.
+								 unit }) ] ].
 	self assertNoFailures
 ]
 
@@ -177,4 +261,34 @@ MFReadBackTest >> testScientific [
 					 yourself).
 			self readBack: format ].
 	self assertNoFailures
+]
+
+{ #category : 'tests' }
+MFReadBackTest >> testUnits [
+	"With the unit known."
+
+	3000 timesRepeat: [ self readBack: self unitFormat ].
+	self assertNoFailures
+]
+
+{ #category : 'private' }
+MFReadBackTest >> unitFormat [
+	"For any unit that has a name, and some that have none of their own."
+
+	| format |
+	format := self format: MFUnitFormat.
+	self perhaps ifTrue: [ self compact: format ].
+	^ format
+		  display: (self one: #( 'narrow' 'short' 'long' ));
+		  unit: (self one: self unitNames , #( 'liter-per-hour' 'gram-per-square-meter' 'mile-per-day' ));
+		  yourself
+]
+
+{ #category : 'private' }
+MFReadBackTest >> unitNames [
+	"The ones that English has a name for. Not the decade: traditional Chinese writes five of them as `50` with the sign for years, and this is read as 50 years."
+
+	^ ((((self locale: 'en') sectionAt: 'units') at: 'long') associations
+		   select: [ :each | each value isDictionary and: [ each key ~= 'decade' ] ]
+		   thenCollect: [ :each | each key ]) sorted
 ]

@@ -66,6 +66,13 @@ MFNumberFormat class >> pattern: aString locale: aNameOrLocale [
 ]
 
 { #category : 'private - reading' }
+MFNumberFormat >> addNamesTo: aLayout [
+	"What stands around the number with its sign: nothing."
+
+	aLayout addNames: MFReadingNames none
+]
+
+{ #category : 'private - reading' }
 MFNumberFormat >> addSignsTo: aNumberSigns [
 
 	aNumberSigns
@@ -176,6 +183,13 @@ MFNumberFormat >> compactPatterns [
 	^ self symbols compactPatternsAt: { notation width }
 ]
 
+{ #category : 'private - reading' }
+MFNumberFormat >> decimalOf: aNumberMeaning [
+	"The number before my scale: 25% is a quarter."
+
+	^ aNumberMeaning decimal * (1 / scale)
+]
+
 { #category : 'private' }
 MFNumberFormat >> decimalSign [
 
@@ -220,9 +234,8 @@ MFNumberFormat >> expectedName [
 MFNumberFormat >> fillLayout: aLayout [
 	"Say what a text of mine can look like."
 
-	aLayout
-		addNames: MFReadingNames none;
-		addPattern: self pattern
+	self addNamesTo: aLayout.
+	notation addPatternsOf: self to: aLayout
 ]
 
 { #category : 'private' }
@@ -590,7 +603,7 @@ MFNumberFormat >> read: aString ifError: aBlock [
 MFNumberFormat >> readDecimal: aString [
 	"As read:, with the sign of -0."
 
-	^ (self reader meaningOf: aString) decimal * (1 / scale)
+	^ self decimalOf: (self reader meaningOf: aString)
 ]
 
 { #category : 'private - reading' }

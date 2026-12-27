@@ -25,6 +25,19 @@ Class {
 }
 
 { #category : 'private - reading' }
+MFCurrencyFormat >> addNamesTo: aLayout [
+	"A text of mine can have any form of the currency. With the display #never it has none."
+
+	super addNamesTo: aLayout.
+	display = #never ifTrue: [ ^ self ].
+	aLayout addCurrencyNames: (MFReadingNames currenciesOf: locale display: display foldsCase: aLayout foldsCase).
+	currency ifNotNil: [
+			aLayout addCurrencyNames: ((MFReadingNames foldsCase: aLayout foldsCase)
+					 addText: currency name: currency rank: 1;
+					 yourself) ]
+]
+
+{ #category : 'private - reading' }
 MFCurrencyFormat >> addSignsTo: aNumberSigns [
 	"Also the signs of the other numbers of the language, because most people know only them."
 
@@ -37,7 +50,7 @@ MFCurrencyFormat >> amountIn: aString [
 
 	| meaning |
 	meaning := self reader meaningOf: aString.
-	^ MFAmount number: meaning decimal asNumber / scale currency: (meaning name ifNil: [ currency ])
+	^ MFAmount number: (self decimalOf: meaning) asNumber currency: (meaning name ifNil: [ currency ])
 ]
 
 { #category : 'reading' }
@@ -108,19 +121,6 @@ MFCurrencyFormat >> display: aSymbol [
 MFCurrencyFormat >> expectedName [
 
 	^ self readsNames ifTrue: [ currency ]
-]
-
-{ #category : 'private - reading' }
-MFCurrencyFormat >> fillLayout: aLayout [
-	"A text of mine can have any form of the currency, and my own pattern says where it stands. With the display #never it has none."
-
-	display = #never ifFalse: [
-			aLayout addCurrencyNames: (MFReadingNames currenciesOf: locale display: display foldsCase: aLayout foldsCase).
-			currency ifNotNil: [
-					aLayout addCurrencyNames: ((MFReadingNames foldsCase: aLayout foldsCase)
-							 addText: currency name: currency rank: 1;
-							 yourself) ] ].
-	super fillLayout: aLayout
 ]
 
 { #category : 'private' }

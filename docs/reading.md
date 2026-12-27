@@ -36,6 +36,52 @@ the names of the language count, and also the symbols that the parents of the
 language have, such as `US$` in English. A format with `display: #never` reads
 the number alone.
 
+## Compact numbers
+
+A format in the compact form reads the words of the language, short or long, and
+also a number without a word:
+
+```smalltalk
+MFLocaleData current load: 'de'.
+format := (MFNumberFormat locale: 'de') compact: 'short'; yourself.
+format read: '1,2 Mio.'.
+">>> 1200000"
+format read: '1,2 Millionen'.
+">>> 1200000"
+format read: '1.200.000'.
+">>> 1200000"
+```
+
+Percentages and amounts can have this form too: `€1.2M`. Other formats do not
+know the words: `1.2M` is an error for them.
+
+## Units
+
+`read:` needs a format that knows its unit. `readMeasure:` takes each unit that
+the language has a name for, and answers an `MFMeasure` with the number and the
+unit of CLDR:
+
+```smalltalk
+(MFUnitFormat locale: 'en') unit: 'kilometer'; read: '3.5 km'.
+">>> (7/2)"
+
+measure := (MFUnitFormat locale: 'en') readMeasure: '90 kilometers per hour'.
+measure number.
+">>> 90"
+measure unit.
+">>> 'kilometer-per-hour'"
+```
+
+- The names of all three widths count, and the international ones such as `km` in
+  a language with another script.
+- A unit is not converted: a format for kilometers refuses `3 m`. The message
+  `asUnit:` of the measure converts it.
+- A word can say the number too, as `يومان` in Arabic, which is two days.
+- A unit that CLDR has under two names has one answer: `300 Cal` in English are 300
+  of the unit `kilocalorie`.
+- A format with a `usage` does not read, because its texts can have another unit, or
+  two of them.
+
 ## When it is no number
 
 A text that is not a number in the language signals an `MFReadError`. A text with
@@ -52,6 +98,11 @@ number in English, and it is not 123 either.
 	on: MFReadError
 	do: [ :error | error description ].
 ">>> 'At 3: this can be 5 DKK or 5 ISK.'"
+
+[ (MFUnitFormat locale: 'en') readMeasure: '5 mb' ]
+	on: MFReadError
+	do: [ :error | error description ].
+">>> 'At 3: this can be 5 megabit or 5 megabyte.'"
 
 (MFNumberFormat locale: 'en') read: 'twelve' ifError: [ nil ].
 ">>> nil"
@@ -89,7 +140,9 @@ These rules are the same for all languages:
 - The currency and the percent sign can stand on the other side, with a space or
   without.
 - Capital and small letters are the same when the text has no meaning otherwise:
-  `5 eur`.
+  `5 eur`. `5 Mb` and `5 MB` are two units, and `5 mb` could be both.
+- A text that the format itself writes wins over another meaning: `5 m` are meters
+  in the short form of English, and `m` stands for minutes only in the narrow form.
 - Parentheses for a negative amount need `isAccounting: true`.
 - Infinity and `NaN` are errors. An exponent can be 1000 at most.
 

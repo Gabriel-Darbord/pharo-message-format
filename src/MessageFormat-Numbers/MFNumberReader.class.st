@@ -30,6 +30,13 @@ MFNumberReader >> exactLayout [
 	^ exactLayout ifNil: [ exactLayout := MFNumberLayout for: format foldsCase: false ]
 ]
 
+{ #category : 'testing' }
+MFNumberReader >> isSure: aNumberMeaning [
+	"A text that the format does not write itself can be a mistake in the capital letters: `3 mb` is written for millibars, and also for megabytes by people in a hurry. When the program expects a unit or currency, it is the right one here."
+
+	^ aNumberMeaning rank = 1 or: [ format expectedName isNotNil ]
+]
+
 { #category : 'private' }
 MFNumberReader >> looseLayout [
 
@@ -40,9 +47,11 @@ MFNumberReader >> looseLayout [
 MFNumberReader >> meaningOf: aString [
 	"The one meaning of the text. Signal an MFReadError when there is none, or more than one."
 
-	| reading |
+	| reading meaning |
 	reading := MFNumberReading read: aString with: self exactLayout.
-	reading meanings ifNotEmpty: [ :meanings | ^ self only: (self nearestOf: meanings) in: reading ].
+	reading meanings ifNotEmpty: [ :meanings |
+			meaning := self only: (self nearestOf: meanings) in: reading.
+			(self isSure: meaning) ifTrue: [ ^ meaning ] ].
 	reading := MFNumberReading read: aString with: self looseLayout.
 	reading meanings ifEmpty: [ ^ reading error signal ].
 	^ self only: reading meanings in: reading

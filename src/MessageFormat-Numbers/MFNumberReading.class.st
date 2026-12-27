@@ -35,7 +35,7 @@ MFNumberReading >> addMeaningsOf: aDecimal shape: aShape step: aStep ranks: rank
 					 decimal: aDecimal
 					 name: name
 					 rank: (rank max: aShape rank)
-					 place: (aStep names ifNil: [ aStep position ] ifNotNil: [ aStep place ])) ]
+					 place: (aStep names ifNil: [ self placeAround: aStep position ] ifNotNil: [ aStep place ])) ]
 ]
 
 { #category : 'private' }
@@ -152,6 +152,17 @@ MFNumberReading >> noteRestAt: anInteger [
 MFNumberReading >> numbersAt: anInteger [
 
 	^ numbers at: anInteger ifAbsentPut: [ self findNumbersAt: anInteger ]
+]
+
+{ #category : 'private' }
+MFNumberReading >> placeAround: anInteger [
+	"Where the text around a number that ends there begins: after it, or when nothing follows, before it."
+
+	| position |
+	position := text skipSpacesFrom: anInteger.
+	^ position > text size
+		  ifTrue: [ text skipSpacesFrom: 1 ]
+		  ifFalse: [ position ]
 ]
 
 { #category : 'reading' }

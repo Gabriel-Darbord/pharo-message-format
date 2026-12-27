@@ -81,6 +81,14 @@ then ICU. This page names what was open, and what the library does.
   writes some.
 - An exponent over 1000 is an error, as in a message.
 - An amount without a currency is an error, unless the display is `#never`.
+- Only a format in the compact form reads words such as `Mio.`: `5 M` can also be a
+  mistake for `5 m`.
+- `5 mb` is an error when the program does not say which unit it expects, although `mb`
+  are millibars in the narrow form of English. A name that the format does not write
+  itself must have one meaning without a look at the capital letters.
+- The word of a unit that hides the number, as in the Hebrew for one kilometer, means the
+  only integer of its plural category. CLDR writes the same word for half a kilometer.
+- A unit is read without the usage of the format. Feet and inches in one text are not read.
 - Brackets, as in `[1.5E3]`, are not read. CLDR has them in the scientific pattern of a few
   languages of India, and neither this library nor `Intl` writes them.
 

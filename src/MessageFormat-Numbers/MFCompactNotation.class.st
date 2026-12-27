@@ -12,6 +12,19 @@ Class {
 	#tag : 'Notations'
 }
 
+{ #category : 'reading' }
+MFCompactNotation >> addPatternsOf: aFormat to: aLayout [
+	"A number without a word counts too. The words of the other width have the second rank."
+
+	| own |
+	super addPatternsOf: aFormat to: aLayout.
+	own := aFormat compactPatterns.
+	own ifNotNil: [ own addTo: aLayout rank: 1 ].
+	#( 'short' 'long' ) do: [ :each |
+			(aFormat symbols compactPatternsAt: { each }) ifNotNil: [ :patterns |
+				patterns == own ifFalse: [ patterns addTo: aLayout rank: 2 ] ] ]
+]
+
 { #category : 'accessing' }
 MFCompactNotation >> defaultGrouping [
 	"As ICU and ECMAScript: 1234T, and 12,345T."

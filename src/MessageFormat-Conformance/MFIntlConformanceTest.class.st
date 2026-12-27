@@ -207,6 +207,22 @@ MFIntlConformanceTest >> testMessages [
 ]
 
 { #category : 'tests' }
+MFIntlConformanceTest >> testMissingYears [
+	"English of India has `MMMEEEEd` in the generic calendar of CLDR 48 without `yMMMEEEEd`. For `MMMMEEEEd` ICU then writes two dates of different years without a year. With `MMM` it finds the pattern of `MMMEEEEd` itself, and a text without a year has no reason."
+
+	#( #( 'MMMMEEEEd' 0 ) #( 'MMMEEEEd' 1 ) ) do: [ :each |
+			| comparison case |
+			case := STONJSON fromString:
+				        '{"kind":"calendarRange","locale":"en-IN","value":["1949-05-22T07:21:07Z","1951-03-22T13:05:36Z"],"options":{"timeZone":"UTC","calendar":"coptic"},"text":"Sunday, 14 Bashans\u2009\u2013\u2009Thursday, 13 Baramhat"}'.
+			(case at: 'options') at: 'skeleton' put: each first.
+			comparison := MFIntlComparison new
+				              data: self data;
+				              yourself.
+			comparison compare: case.
+			self assert: comparison differences size equals: each second ]
+]
+
+{ #category : 'tests' }
 MFIntlConformanceTest >> testNumberRanges [
 
 	self compare: 'number-ranges'

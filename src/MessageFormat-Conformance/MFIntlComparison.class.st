@@ -342,7 +342,7 @@ MFIntlComparison >> hasHabitOfDigits: aCase [
 MFIntlComparison >> hasHabitOfEras: aCase [
 
 	<reason:
-	'ICU finds no pattern in intervalFormats for two eras when a month was asked for without a year, or when no skeleton has the lengths asked for, and writes no eras'
+	'ICU finds no pattern in intervalFormats for two eras, or for two years, when CLDR has none with the era or the year added to the nearest skeleton, and writes neither'
 	kinds: #( 'calendarRange' )>
 	^ self isDate: aCase writtenWith: #( eras )
 ]
@@ -684,11 +684,13 @@ MFIntlComparison >> hasSignsOfRegion: aCase [
 
 { #category : 'explaining' }
 MFIntlComparison >> hasWeekYear: aCase [
+	"In a range ICU also searches with this letter, and `intervalFormats` has no skeleton with it."
 
 	<reason:
-	'CLDR has the letter Y, the year of a week, in patterns of the generic calendar in Burmese, and ICU counts these years as the Gregorian calendar does'
-	kinds: #( 'calendar' 'calendarRange' )>
-	^ self isDate: aCase writtenWithOwn: #weekYears
+	'CLDR 48 has the letter Y, the year of a week, in some patterns without a week. ICU writes this year, and LDML has y for the year of the date'
+	kinds: #( 'date' )>
+	^ ((self ownDateHabitsOf: aCase) includes: #weekYears) and: [
+		  #( #( weekYears ) #( weekYears letters ) ) anySatisfy: [ :each | self isDate: aCase writtenWith: each ] ]
 ]
 
 { #category : 'explaining' }
@@ -931,16 +933,17 @@ MFIntlComparison >> numbersOf: aCase [
 
 { #category : 'habits' }
 MFIntlComparison >> ownDateHabitsOf: aCase [
+	"The letter `Y` stands in patterns of six languages in CLDR 48 that `Intl` can ask for."
 
-	| locale |
-	locale := (self localeOf: aCase) id.
-	^ Array streamContents: [ :stream |
-			  #( #( 'dangi' shortMonths ) #( 'persian' leapYears ) #( 'ethioaa' oldEras ) ) do: [ :each |
-				  (self calendarOf: aCase) name = each first ifTrue: [ stream nextPut: each last ] ].
-			  #( #( 'my' weekYears ) #( 'ja' midnight ) #( 'fr-ML' parentJoins ) #( 'sr-Cyrl-ME' latinNames ) ) do: [ :each |
-					  ({
-						   locale language.
-						   locale name } includes: each first) ifTrue: [ stream nextPut: each last ] ] ]
+	| names |
+	names := {
+		         (self calendarOf: aCase) name.
+		         (self localeOf: aCase) id language.
+		         (self localeOf: aCase) id name }.
+	^ #( #( #( 'dangi' ) shortMonths ) #( #( 'persian' ) leapYears ) #( #( 'ethioaa' ) oldEras ) #( #( 'my' 'te' 'gd' 'ksh' 'sc' 'de-CH' )
+	        weekYears ) #( #( 'ja' ) midnight ) #( #( 'fr-ML' ) parentJoins ) #( #( 'sr-Cyrl-ME' ) latinNames ) )
+		  select: [ :each | each first includesAny: names ]
+		  thenCollect: [ :each | each last ]
 ]
 
 { #category : 'explaining' }

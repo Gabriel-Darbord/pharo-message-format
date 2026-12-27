@@ -126,10 +126,20 @@ says 48.0. The library ships CLDR 49.1. So each case is written twice:
 CI runs 21,000 cases of each subject with the seed 1. Other seeds were run by hand. No difference is without a
 reason, and no changed text without an entry:
 
-| Subject | Seed | Cases | Without a reason or an entry |
+| Subject | Seed | Cases of each | Without a reason or an entry |
 | --- | --- | --- | --- |
 | each of the eight | 1 | 21,000 | 0 |
 | each of the eight | 2 | 21,000 | 0 |
+| date-ranges, calendar-ranges | 4 | 21,000 | 0 |
+| calendars, calendar-ranges | 5 | 21,000 | 0 |
+| relative-times | 51 | 60,000 | 0 |
+| lists | 52 | 60,000 | 0 |
+| number-ranges | 53 | 59,995 | 0 |
+| date-ranges | 54 | 40,000 | 0 |
+| calendars | 55 | 60,000 | 0 |
+| calendar-ranges | 56 | 40,000 | 0 |
+| digits | 57 | 99,660 | 0 |
+| messages | 63 | 119,989 | 0 |
 
 They cover 563 locales of 183 languages. `Intl.ListFormat` has fewer: 491 locales of 136 languages.
 
@@ -246,10 +256,10 @@ such cases, such as a wrong plural form in a range, and they are found.
 | The root of ICU has a copy of timeFormats in the generic calendar, where CLDR has an alias to the ones of the Gregorian calendar | 35 |
 | CLDR 48 has other eras for ethiopic-amete-alem than for ethiopic in two languages. CLDR 49 has the same, and the data are built from the ones of ethiopic | 21 |
 | ICU has one table for the four dateFormats of a calendar. When a parent of the language has one of its own there, ICU takes the other ones from this parent too | 12 |
-| ICU finds no pattern in intervalFormats for two eras when a month was asked for without a year, or when no skeleton has the lengths asked for, and writes no eras | 11 |
+| ICU finds no pattern in intervalFormats for two eras, or for two years, when CLDR has none with the era or the year added to the nearest skeleton, and writes neither | 11 |
 | ICU keeps the short weekday of a pattern in intervalFormats when a long one is asked for | 4 |
+| CLDR 48 has the letter Y, the year of a week, in some patterns without a week. ICU writes this year, and LDML has y for the year of the date | 2 |
 | ICU keeps one pattern for a and B in intervalFormats, and names the finer parts of the day when the language has B there or in the pattern h of availableFormats | 2 |
-| CLDR has the letter Y, the year of a week, in patterns of the generic calendar in Burmese, and ICU counts these years as the Gregorian calendar does | 2 |
 | The root of ICU has no alias for dateTimeFormats with the type atTime in the calendars other than the Gregorian one, and takes dateTimeFormats without a type when the language has none with it in the Gregorian calendar either | 2 |
 | ICU takes a leap month for the month before it, because both have the same number | 1 |
 | ICU takes the names of sr-Cyrl-ME from sr-Latn-ME | 1 |
@@ -306,7 +316,8 @@ way:
 | `dateFormats` of `ethiopic` in `zh` | Only the full one. `zh-Hans-HK` has the short one of `generic` | ICU has one table for the four, and takes the short one of `zh` |
 | `months` of `dangi` and `chinese` in the root | The short ones of `dangi` are the short ones of `chinese`, which are its long ones | ICU goes to the long ones of `dangi` |
 | `eras` of `ethiopic-amete-alem` in `ff` and `sc` | Other letters than in `ethiopic` for the era 0 in CLDR 48, and the same in CLDR 49 | ICU keeps the ones of CLDR 48 here, and this library takes the ones of `ethiopic` |
-| `availableFormats` of `generic` with the letter `Y` | The year of the week, which only the Gregorian calendar has | ICU writes the Gregorian year in the place of the year of the calendar |
+| `availableFormats` with the letter `Y`, in `my` and `te` of `generic`, and in `gd`, `sc`, `ksh` and `de-CH` | The year of the week, by mistake: the patterns have no week, and CLDR 49 has `y` there | ICU writes the year of the week, so 30 December 2024 is in 2025. In calendars with the months of the Gregorian one it writes the Gregorian year |
+| `intervalFormats` of `generic` in `en-IN` and `hi-Latn` | `MMMEEEEd` without `yMMMEEEEd` in CLDR 48. CLDR 49 has both | ICU writes `MMMMEEEEd` for two years without a year. LDML takes the nearest pattern with a year |
 | `calendar-chinese` | It has no `eras` | ICU treats a cycle of 60 years as an era |
 
 The other reasons have no entry of CLDR, because they come from the computation: a float over 2^53, the digits before the

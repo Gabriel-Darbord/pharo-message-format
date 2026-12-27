@@ -9,9 +9,9 @@ I write ranges of dates with some habits of ICU 78 and V8 that LDML does not ask
 - `seconds`: ICU adds the day, the month, the year or the era that differs to a time only when `intervalFormats` has a skeleton for this time. The skeletons there have no seconds, so two dates with seconds can look the same: `09:24:57 - 01:55:44` for two days. LDML asks for the missing fields, and so MFDateRangeFormat writes them.
 - `digits`: a date and two times with seconds lose the two digits that were asked for in a day, a month, an hour or a minute. The skeletons of `intervalFormats` have no seconds, and ICU then searches `availableFormats` with a skeleton without lengths. Years, seconds and a month that stands alone keep theirs.
 - `hours`: V8 asks ICU for an hour with the digits that were asked for, see MFIntlDatePatternFinder.
-- `weekYears`: in CLDR 48 Burmese has the letter `Y`, the year of a week, in a pattern of the generic calendar, see MFIntlWeekYearField.
+- `weekYears`: in CLDR 48 six languages have the letter `Y`, the year of a week, in a pattern without a week, see MFIntlWeekYearField.
 - `midnight`: Japanese counts from 0 to 11 with `K`, and JavaScript from 12 to 11.
-- `eras`: when a month was asked for without a year, ICU finds no pattern in `intervalFormats` for two eras, and writes neither the years nor the eras. It is the same for `yyMMMM` when the nearest skeleton is `yMMMM`, because there is no `GyMMMM`, and ICU searches another one only when the lengths are the same.
+- `eras`: when a month was asked for without a year, ICU finds no pattern in `intervalFormats` for two eras, and writes neither the years nor the eras. It is the same for `yyMMMM` when the nearest skeleton is `yMMMM`, because there is no `GyMMMM`, and ICU searches another one only when the lengths are the same. So it is for two years with `MMMMEEEEd` in English of India and in Hindi in Latin letters: they have `MMMEEEEd` in the generic calendar without `yMMMEEEEd`.
 - `yearCycles`: ICU takes the cycles of 60 years of the Chinese calendar for eras. CLDR has no era in it, so for me 1983 and 1984 differ in the year only.
 - `leapMonths`: ICU compares the numbers of two months, and a leap month has the number of the month before it. A range between both is then written like one inside a month.
 - `splits`: a pattern of `intervalFormats` has both dates, and the second one starts at the field that comes again. ICU compares the letters. Persian has `LLL` for the first month and `MMM` for the second one in the generic calendar, so ICU finds no second date, and V8 writes the first one alone.
@@ -93,22 +93,11 @@ MFIntlDateRangeFormat >> addedLettersAt: aLetter [
 { #category : 'private' }
 MFIntlDateRangeFormat >> datePatternAt: aLetter [
 
-	((habits includes: #letters) and: [ 'Lc' includesAny: skeleton text ]) ifTrue: [ ^ nil ].
-	(self hasNoErasFor: aLetter) ifTrue: [ ^ nil ].
+	((habits includes: #letters) and: [ 'LcY' includesAny: skeleton text ]) ifTrue: [ ^ nil ].
+	(self lacksPatternAt: aLetter) ifTrue: [ ^ nil ].
 	^ (habits includes: #weekday)
 		  ifTrue: [ self withShortWeekdayAt: aLetter ]
 		  ifFalse: [ super datePatternAt: aLetter ]
-]
-
-{ #category : 'private' }
-MFIntlDateRangeFormat >> hasNoErasFor: aLetter [
-
-	(aLetter = $G and: [ habits includes: #eras ]) ifFalse: [ ^ false ].
-	(skeleton rangeLengths includesKey: $y) ifFalse: [ ^ true ].
-	^ (patterns entryFor: skeleton)
-		  ifNil: [ false ]
-		  ifNotNil: [ :entry |
-		  (entry distanceTo: skeleton rangeLengths) > 0 and: [ (patterns hasLongerSkeletonWith: $G than: skeleton) not ] ]
 ]
 
 { #category : 'private' }
@@ -121,6 +110,19 @@ MFIntlDateRangeFormat >> isSplitByLetters: aPattern [
 ]
 
 { #category : 'private' }
+MFIntlDateRangeFormat >> lacksPatternAt: aLetter [
+	"Whether ICU does not find the pattern of a field that was not asked for."
+
+	| lengths |
+	lengths := skeleton rangeLengths.
+	((habits includes: #eras) not or: [ ('GyM' includes: aLetter) not or: [ lengths includesKey: aLetter ] ]) ifTrue: [ ^ false ].
+	(aLetter = $G and: [ (lengths includesKey: $y) not ]) ifTrue: [ ^ true ].
+	^ (patterns entryFor: skeleton)
+		  ifNil: [ false ]
+		  ifNotNil: [ :entry | (entry distanceTo: lengths) > 0 and: [ (patterns hasLongerSkeletonWith: aLetter than: skeleton) not ] ]
+]
+
+{ #category : 'private' }
 MFIntlDateRangeFormat >> namesDayPeriods [
 	"Whether ICU names the finer parts of the day also when both times have the same half of the day."
 
@@ -129,16 +131,16 @@ MFIntlDateRangeFormat >> namesDayPeriods [
 
 { #category : 'private' }
 MFIntlDateRangeFormat >> patternFor: aString [
-	"ICU gives a year the letter Y when this was asked for."
+	"ICU gives a year the letter Y when this was asked for. In its table of letters any number of Y is nearer to `yyyy` than to `y`, so it finds the pattern of `yyyyM` before the one of `yM`."
 
-	| pattern |
-	pattern := super patternFor: aString.
-	((habits includes: #weekYears) and: [ aString includes: $Y ]) ifTrue: [
-			pattern := MFDatePattern items: (pattern items collect: [ :each |
-						            (each isField and: [ each symbol = $y ])
-							            ifTrue: [ MFDateField symbol: $Y length: each length ]
-							            ifFalse: [ each ] ]) ].
-	^ self adapted: pattern
+	| length pattern |
+	((habits includes: #weekYears) and: [ aString includes: $Y ]) ifFalse: [ ^ self adapted: (super patternFor: aString) ].
+	length := aString occurrencesOf: $Y.
+	pattern := super patternFor: 'yyyy' , (aString copyWithoutAll: 'yY').
+	^ self adapted: (MFDatePattern items: (pattern items collect: [ :each |
+					    (each isField and: [ each symbol = $y ])
+						    ifTrue: [ MFDateField symbol: $Y length: length ]
+						    ifFalse: [ each ] ]))
 ]
 
 { #category : 'initialization' }
@@ -160,10 +162,7 @@ MFIntlDateRangeFormat >> setLocale: aLocale skeleton: aString calendar: aCalenda
 
 	super setLocale: aLocale skeleton: aString calendar: aCalendar.
 	(habits includes: #again) ifTrue: [
-			single := MFDateFormat
-				          locale: locale
-				          pattern: (self adapted: (MFDateFormat locale: locale skeleton: skeleton text calendar: calendar) pattern)
-				          calendar: calendar ]
+		single := MFDateFormat locale: locale pattern: (self patternFor: skeleton text) calendar: calendar ]
 ]
 
 { #category : 'private' }

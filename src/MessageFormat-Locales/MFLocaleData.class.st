@@ -142,7 +142,7 @@ MFLocaleData >> directory: aFileReference [
 	self flush
 ]
 
-{ #category : 'accessing' }
+{ #category : 'releasing' }
 MFLocaleData >> flush [
 	"Forget what was read from the sections. They are read again when a message needs them."
 

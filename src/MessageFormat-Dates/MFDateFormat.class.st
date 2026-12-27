@@ -89,12 +89,16 @@ MFDateFormat >> nameOfEra: aString width: aWidth [
 ]
 
 { #category : 'writing' }
-MFDateFormat >> nameOfFirstYear [
-	"The word for the first year of an era, or nil when it is a number like all others. Japanese has one before the sign for a year."
+MFDateFormat >> nameOfYear: anInteger [
+	"The year of an era as Japanese writes it before the sign for a year: a word for the first one, and plain digits for the others, never `05`. Answer nil when the year is a number like all others."
 
 	^ (self namesAt: #(  ))
 		  at: 'firstYear'
-		  ifPresent: [ :words | (pattern text includesSubstring: words second) ifTrue: [ words first ] ]
+		  ifPresent: [ :words |
+				  (pattern text includesSubstring: words second) ifTrue: [
+						  anInteger = 1
+							  ifTrue: [ words first ]
+							  ifFalse: [ anInteger printString ] ] ]
 		  ifAbsent: [ nil ]
 ]
 

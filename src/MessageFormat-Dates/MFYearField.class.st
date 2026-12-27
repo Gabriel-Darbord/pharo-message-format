@@ -57,10 +57,10 @@ MFYearField >> textFor: aMoment in: aFormat [
 
 	| year |
 	year := aMoment calendarDate yearOfEra.
-	year = 1 ifTrue: [ aFormat nameOfFirstYear ifNotNil: [ :name | ^ name ] ].
-	^ aFormat
-		  digits: (length = 2
-				   ifTrue: [ year \\ 100 ]
-				   ifFalse: [ year ])
-		  width: length
+	^ (aFormat nameOfYear: year) ifNil: [
+			  aFormat
+				  digits: (length = 2
+						   ifTrue: [ year \\ 100 ]
+						   ifFalse: [ year ])
+				  width: length ]
 ]

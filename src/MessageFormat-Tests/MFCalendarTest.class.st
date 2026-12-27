@@ -128,6 +128,30 @@ MFCalendarTest >> testJapaneseEras [
 ]
 
 { #category : 'tests' }
+MFCalendarTest >> testJapaneseYearHasNoZero [
+	"Before the sign for a year, the year has no zero in front and keeps the digits of Latin, as the numbers `jpanyear` of CLDR say."
+
+	self
+		assert: 'yyMMMMd'
+		of: '2023-03-02'
+		in: 'ja'
+		calendar: 'japanese'
+		writes: '\u4EE4\u548C5\u5E743\u67082\u65E5'.
+	self
+		assert: 'yyMMMMd'
+		of: '2023-03-02'
+		in: 'ja-u-nu-arab'
+		calendar: 'japanese'
+		writes: '\u4EE4\u548C5\u5E74\u0663\u6708\u0662\u65E5'.
+	self
+		assert: 'yyMd'
+		of: '2023-03-02'
+		in: 'ja'
+		calendar: 'japanese'
+		writes: 'R05/3/2'
+]
+
+{ #category : 'tests' }
 MFCalendarTest >> testOneDateInEachCalendar [
 
 	#( #( 'buddhist' 2569 7 1 ) #( 'japanese' 2026 7 1 ) #( 'roc' 115 7 1 ) #( 'persian' 1405 4 10 ) #( 'hebrew' 5786 10 16 )

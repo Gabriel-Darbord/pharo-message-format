@@ -30,7 +30,7 @@ MFLocaleRecord >> addSections: aDictionary [
 	self flush
 ]
 
-{ #category : 'accessing' }
+{ #category : 'releasing' }
 MFLocaleRecord >> flush [
 	"Forget what I read. The compressed sections stay."
 

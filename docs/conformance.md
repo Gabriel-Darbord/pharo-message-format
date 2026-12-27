@@ -133,6 +133,8 @@ CI runs 21,000 cases of each subject with the seed 1. Other seeds were run by ha
 | calendars | 55 | 60,000 | 0 |
 | calendar-ranges | 56 | 40,000 | 0 |
 | digits | 57 | 99,664 | 0 |
+| date-ranges, calendar-ranges | 4 | 21,000 | 0 |
+| calendars, calendar-ranges | 5 | 21,000 | 0 |
 
 They cover 563 locales of 183 languages. `Intl.ListFormat` has fewer: 491 locales of 136 languages.
 
@@ -235,11 +237,11 @@ recognised: our side writes the text again with the habit of ICU, and it must th
 | ICU has no zone names before 1970 | 330 |
 | ICU searches intervalFormats with the letters L, c and Y of a month, weekday or year in the pattern of one date, and CLDR has M, E and y there | 195 |
 | ICU takes the cycles of 60 years of the Chinese calendar for eras, and CLDR has no era in it | 144 |
+| Several habits of ICU and V8 in ranges of dates together, see MFIntlDateRangeFormat | 142 |
 | The root of ICU has a copy of timeFormats in the generic calendar, where CLDR has an alias to the ones of the Gregorian calendar | 142 |
 | ICU forgets the two digits asked for in a date with two times when no skeleton in intervalFormats fits the times, such as with seconds | 141 |
-| Several habits of ICU and V8 in ranges of dates together, see MFIntlDateRangeFormat | 119 |
-| ICU has one table for the four dateFormats of a calendar. When a parent of the language has one of its own there, ICU takes the other ones from this parent too | 36 |
 | CLDR 48 has other letters for the era 0 of ethiopic-amete-alem than for the same era of ethiopic, and CLDR 49 the same | 26 |
+| ICU has one table for the four dateFormats of a calendar. When a parent of the language has one of its own there, ICU takes the other ones from this parent too | 13 |
 | ICU finds no pattern in intervalFormats for two eras when a month was asked for without a year, or when no skeleton has the lengths asked for, and writes no eras | 11 |
 | Several gaps in the files of ICU for the calendars other than the Gregorian one, see MFIntlCalendar | 10 |
 | ICU takes the names of sr-Cyrl-ME from sr-Latn-ME | 8 |
@@ -299,6 +301,7 @@ some entries, or reads them in another way:
 | `intervalFormats/yMMM` of `generic` in `fa` | `LLL تا MMM y G`, with two letters for a month | ICU looks for the same letter to find the second month, and V8 then writes the first date alone |
 | `dateTimeFormats` with `type="atTime"` in the root | An alias from each calendar to `generic`, and from there to `gregorian` | The root of ICU lacks this alias |
 | `timeFormats` of `generic` in the root | An alias to the ones of `gregorian` | The root of ICU has a copy |
+| `dateFormats` of `ethiopic` in `zh` | Only the full one. `zh-Hans-HK` has the short one of `generic` | ICU has one table for the four, and takes the short one of `zh` |
 | `months` of `dangi` and `chinese` in the root | The short ones of `dangi` are the short ones of `chinese`, which are its long ones | ICU goes to the long ones of `dangi` |
 | `eras` of `ethiopic-amete-alem` in `ff` and `sc` | Other letters than in `ethiopic` for the era 0 in CLDR 48, and the same in CLDR 49 | ICU keeps the ones of CLDR 48 here, and this library takes the ones of `ethiopic` |
 | `availableFormats` of `generic` with the letter `Y` | The year of the week, which only the Gregorian calendar has | ICU writes the Gregorian year in the place of the year of the calendar |
@@ -313,9 +316,6 @@ Reasons that only other seeds found:
 - ICU writes the symbol beside the name when the currency has a pattern of its own.
 - ICU writes a sign or a compact form that both numbers of a range share before the unit, and the one of a single number after
   it.
-- ICU has one table for the four `dateFormats` of a calendar. When a parent of the language has one of its own there, ICU takes
-  the other ones from this parent too. In CLDR 48.2 `zh` has only the full one for `ethiopic`, so ICU takes the short one of
-  `zh` in `zh-Hans-HK`, and CLDR the one of `generic` in `zh-Hans-HK`.
 - ICU finds the second date of a pattern in `intervalFormats` by a letter that comes again. A pattern with `L` for the first
   month and `M` for the second one has none, and V8 then writes the first date alone.
 

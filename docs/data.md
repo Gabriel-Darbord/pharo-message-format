@@ -78,10 +78,14 @@ MFLocaleData defaultDirectory: '/path/to/data' asFileReference
 [cldr-json](https://github.com/unicode-org/cldr-json) and the Unicode character
 database. cldr-json leaves out what a language has for digits that it does not
 use, which patterns a calendar has itself, and the units. These come from the XML of
-[CLDR](https://github.com/unicode-org/cldr) itself. Two tables are only in the source
-of [ICU](https://github.com/unicode-org/icu): the lengths of the months of the Umm
-al-Qura calendar, and the scale of Beaufort. Fetch all, at a version whose checksum the
-script knows:
+[CLDR](https://github.com/unicode-org/cldr) itself, and the scale of Beaufort from its
+tools, at the same release.
+
+One table is not in CLDR: the lengths of the months of the Umm al-Qura calendar. It comes
+from the source of [ICU](https://github.com/unicode-org/icu), at a pinned version. Only the
+builder reads it, and no part of ICU is needed to write a date.
+
+Fetch all, at a version whose checksum the script knows:
 
 ```bash
 scripts/fetch-cldr.sh /path/to/release 49.1.0

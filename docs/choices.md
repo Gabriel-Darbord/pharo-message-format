@@ -109,7 +109,9 @@ then ICU. This page names what was open, and what the library does.
 - The Persian calendar has the rule of 33 years for all years. ICU has a list of single years
   after 1501 AP, from 2123 on, that leave this rule.
 - Umm al-Qura has the table of ICU for the years 1300 to 1600 AH. Other years are the ones
-  of `islamic-civil`.
+  of `islamic-civil`. CLDR has the name of this calendar and no table, and no rule can
+  compute it, so this is the only data that do not come from Unicode's CLDR or character
+  database.
 - The positions of the sun and the moon, for the Chinese and the Korean calendar, are
   computed as ICU does it.
 

@@ -5,10 +5,10 @@ CLDR writes factors as expressions such as `ft_to_m*5280`. I compute them, and k
 
 ```
 (MFUnitsReader new source: '<unitConstant constant=""ft_to_m"" value=""0.3048""/>') fractionTextFor: 'ft_to_m/12'
-"""""">>> '127/5000'""""""
+"">>> '127/5000'""
 ```
 
-The Beaufort scale has no factor, and CLDR only says that it is special. Its table is in the source of ICU.
+The Beaufort scale has no factor, and `units.xml` only says that it is special. Its table is in the source of `UnitConverter`, a class of the tools of CLDR.
 "
 Class {
 	#name : 'MFUnitsReader',
@@ -39,12 +39,14 @@ MFUnitsReader >> attributesIn: aString [
 
 { #category : 'reading' }
 MFUnitsReader >> beaufort [
-	"The least wind of each degree, in meters per second. The last value closes the highest degree."
+	"The least wind of each degree, in meters per second. The last value closes the highest degree. A line is `Rational.of(""0.3""), // 1`."
 
 	| stream |
 	stream := scaleSource readStream.
-	stream upToAll: 'minMetersPerSecForBeaufort[] = {'.
-	^ (stream upTo: $}) lines collect: [ :each | (each copyUpTo: $/) trimBoth ] thenSelect: [ :each | each isNotEmpty ]
+	stream upToAll: 'minMetersPerSecForBeaufort = {'.
+	^ (stream upTo: $}) lines
+		  select: [ :each | each includesSubstring: 'Rational.of' ]
+		  thenCollect: [ :each | (each copyAfter: $") copyUpTo: $" ]
 ]
 
 { #category : 'private' }
@@ -71,8 +73,7 @@ MFUnitsReader >> conversions [
 		  at: 'quantities' put: self quantities;
 		  at: 'aliases' put: (self valuesOf: 'unitAlias' at: 'type' to: 'replacement');
 		  at: 'names' put: self names;
-		  at: 'scales'
-		  put: (Dictionary with: 'beaufort' -> (self beaufort collect: [ :each | self fractionTextFor: (each copyWithout: $,) ]));
+		  at: 'scales' put: (Dictionary with: 'beaufort' -> (self beaufort collect: [ :each | self fractionTextFor: each ]));
 		  yourself
 ]
 
@@ -183,7 +184,7 @@ MFUnitsReader >> rootSource: aString [
 
 { #category : 'accessing' }
 MFUnitsReader >> scaleSource: aString [
-	"The text of `units_converter.cpp` of ICU."
+	"The text of `UnitConverter.java` of the tools of CLDR."
 
 	scaleSource := aString
 ]

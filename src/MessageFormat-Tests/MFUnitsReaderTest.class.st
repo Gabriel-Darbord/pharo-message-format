@@ -18,6 +18,23 @@ MFUnitsReaderTest >> readerOn: aString [
 ]
 
 { #category : 'tests' }
+MFUnitsReaderTest >> testBeaufort [
+	"The table is in the source of a tool of CLDR."
+
+	| reader |
+	reader := MFUnitsReader new
+		          scaleSource: 'private static final Rational[] minMetersPerSecForBeaufort = {
+            // minimum m/s values for each Bft value
+            Rational.of("0.0"), // 0 Bft
+            Rational.of("0.3"), // 1
+            Rational.of("61.4"), // artificial end
+        };
+        Rational.of("7")';
+		          yourself.
+	self assert: reader beaufort asArray equals: #( '0.0' '0.3' '61.4' )
+]
+
+{ #category : 'tests' }
 MFUnitsReaderTest >> testExpressions [
 	"The product comes before the division."
 

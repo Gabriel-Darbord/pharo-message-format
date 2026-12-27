@@ -387,7 +387,7 @@ MFSupplementalDataReader >> unitsReader [
 	^ MFUnitsReader new
 		  source: (self textOf: 'common/supplemental/units.xml');
 		  rootSource: (self textOf: 'common/main/root.xml');
-		  scaleSource: (self textOf: 'units_converter.cpp');
+		  scaleSource: (self textOf: 'UnitConverter.java');
 		  yourself
 ]
 

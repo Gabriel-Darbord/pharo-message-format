@@ -1,7 +1,9 @@
 "
-I compare random cases with the answers of `Intl` in Node, and fail when a difference has no reason in MFIntlComparison.
+I compare random cases with the answers of `Intl` in Node, and fail when a difference has no reason.
 
-The cases are made by `checks/intl.sh`, see MFIntlFiles and `docs/conformance.md`. Without them my tests are skipped. Each of them writes a table of the cases and reasons in the directory `reports`, beside the cases.
+Two things can make a difference. ICU can do something else with the same data: MFIntlComparison knows these reasons, and gets the data of the release that Node has. And the library ships a newer release: MFReleaseComparison finds the entries of CLDR behind each text that changed.
+
+The cases are made by `checks/intl.sh`, see MFIntlFiles and `docs/conformance.md`. Without them my tests are skipped. Each of them writes two tables in the directory `reports`, beside the cases: `lists.md` has the reasons, and `lists-releases.md` the entries.
 "
 Class {
 	#name : 'MFIntlConformanceTest',
@@ -12,8 +14,11 @@ Class {
 
 { #category : 'accessing' }
 MFIntlConformanceTest class >> resources [
+	"MFAllLanguages has the release of CLDR that the library ships, and MFIntlFiles the one that Node has."
 
-	^ { MFIntlFiles }
+	^ {
+		  MFAllLanguages.
+		  MFIntlFiles }
 ]
 
 { #category : 'private' }
@@ -40,13 +45,14 @@ MFIntlConformanceTest >> cases: aName [
 { #category : 'private' }
 MFIntlConformanceTest >> compare: aName [
 
-	| comparison |
-	comparison := MFIntlComparison new
-		              data: self data;
-		              yourself.
+	| comparison intl |
+	comparison := MFReleaseComparison older: self data newer: MFAllLanguages current data.
 	comparison compareFile: (self cases: aName).
-	self denyEmpty: comparison counts.
-	self report: comparison to: aName.
+	intl := comparison intl.
+	self denyEmpty: intl counts.
+	self report: intl to: aName.
+	self reportReleases: comparison to: aName.
+	self assertNoDifferences: intl differences.
 	self assertNoDifferences: comparison differences
 ]
 
@@ -63,28 +69,85 @@ MFIntlConformanceTest >> defaultTimeLimit [
 ]
 
 { #category : 'private' }
+MFIntlConformanceTest >> nameOfEntry: aPath [
+
+	^ String streamContents: [ :stream |
+			  stream nextPut: $`.
+			  aPath do: [ :key | stream << key asString ] separatedBy: [ stream nextPut: $. ].
+			  stream nextPut: $` ]
+]
+
+{ #category : 'private' }
 MFIntlConformanceTest >> report: aComparison to: aName [
 	"The kinds of the cases, and how many differences each reason has."
 
-	| file |
-	file := MFIntlFiles current directory / 'reports' / (aName , '.md').
-	file parent ensureCreateDirectory.
-	file ensureDelete.
-	file writeStreamDo: [ :stream |
-			(stream << '| ' << aName)
-				<< ' | Cases |';
-				lf;
-				<< '| --- | --- |';
-				lf.
+	self writeReport: aName do: [ :stream |
+			self
+				writeRow: {
+						aName.
+						'Cases' }
+				on: stream.
+			self writeRow: #( '---' '---' ) on: stream.
 			aComparison counts sortedCounts
 			, ((aComparison explained associations collect: [ :each | each value size -> each key ]) sorted: [ :a :b | a key >= b key ])
 				do: [ :each |
-						(stream << '| ' << each value << ' | ' << each key asString)
-							<< ' |';
-							lf ].
-			(stream << '| No reason | ' << aComparison differences size asString)
-				<< ' |';
-				lf ]
+						self
+							writeRow: {
+									each value.
+									each key }
+							on: stream ].
+			self
+				writeRow: {
+						'No reason'.
+						aComparison differences size }
+				on: stream ]
+]
+
+{ #category : 'private' }
+MFIntlConformanceTest >> reportReleases: aComparison to: aName [
+	"The entries that differ between the two releases and change the text of a case, with the locales of these cases and the texts of the first one. A case whose text needs several entries counts for each."
+
+	self writeReport: aName , '-releases' do: [ :stream |
+			self
+				writeRow: {
+						(aName , ': entry').
+						'Cases'.
+						'Locales'.
+						'First case'.
+						'Older text'.
+						'Newer text' }
+				on: stream.
+			self writeRow: #( '---' '---' '---' '---' '---' '---' ) on: stream.
+			(aComparison explained associations sorted: [ :each | each value size ] descending) do: [ :each |
+					| first |
+					first := each value first.
+					self
+						writeRow: {
+								(self nameOfEntry: each key).
+								each value size.
+								(', ' join: (each value collect: [ :case | case at: 'locale' ] as: Set) sorted).
+								(first at: 'locale').
+								(first at: 'ours' ifAbsent: [ first at: 'text' ]).
+								(first at: 'newer') }
+						on: stream ].
+			self
+				writeRow: {
+						'All entries together'.
+						(aComparison explained values flatCollect: [ :cases | cases ] as: IdentitySet) size.
+						''.
+						''.
+						''.
+						'' }
+				on: stream.
+			self
+				writeRow: {
+						'No entry'.
+						aComparison differences size.
+						''.
+						''.
+						''.
+						'' }
+				on: stream ]
 ]
 
 { #category : 'running' }
@@ -99,7 +162,9 @@ MFIntlConformanceTest >> testCalendarDays [
 	"Each day from 1900 to 2100 in each calendar, and back."
 
 	| comparison |
-	comparison := MFCalendarComparison new.
+	comparison := MFCalendarComparison new
+		              data: self data;
+		              yourself.
 	comparison compareFile: (self cases: 'days').
 	self denyEmpty: comparison counts.
 	self assertNoDifferences: comparison differences
@@ -151,4 +216,24 @@ MFIntlConformanceTest >> testNumberRanges [
 MFIntlConformanceTest >> testRelativeTimes [
 
 	self compare: 'relative-times'
+]
+
+{ #category : 'private' }
+MFIntlConformanceTest >> writeReport: aName do: aBlock [
+
+	| file |
+	file := MFIntlFiles current directory / 'reports' / (aName , '.md').
+	file parent ensureCreateDirectory.
+	file ensureDelete.
+	file writeStreamDo: aBlock
+]
+
+{ #category : 'private' }
+MFIntlConformanceTest >> writeRow: anArray on: aStream [
+
+	aStream << '| '.
+	anArray do: [ :each | aStream << each asString ] separatedBy: [ aStream << ' | ' ].
+	aStream
+		<< ' |';
+		lf
 ]

@@ -3,9 +3,13 @@ I compare my calendars with the ones of `Intl`, day by day. The program `checks/
 
 For each day I convert the Gregorian date to the calendar, compare the era, the year, the month and the day, and convert the result back. The days that differ are in `differences`.
 
+Node writes the eras with their short English names, so I need the data of English with its calendars. The Chinese and the Dangi calendar have no eras.
+
 ```
 | comparison |
-comparison := MFCalendarComparison new.
+comparison := MFCalendarComparison new
+	data: MFAllLanguages current data;
+	yourself.
 comparison compareLine: '{""calendar"":""hebrew"",""start"":""2024-02-10"",""era"":""AM"",""year"":""5784"",""number"":""6"",""day"":1,""days"":30}'.
 comparison counts size
 "">>> 30""
@@ -17,7 +21,9 @@ Class {
 	#instVars : [
 		'calendars',
 		'counts',
-		'differences'
+		'differences',
+		'locale',
+		'eras'
 	],
 	#category : 'MessageFormat-Conformance',
 	#package : 'MessageFormat-Conformance'
@@ -39,6 +45,7 @@ MFCalendarComparison >> compareDay: aJulianDay to: aMonth day: aDay [
 	back := calendar year: date year monthCode: date month code day: date day.
 	(back julianDay = aJulianDay and: [
 			 (self fieldsOf: date) = {
+				 (aMonth at: 'era' ifAbsent: [ nil ]).
 				 (aMonth at: 'year').
 				 (aMonth at: 'number').
 				 aDay } ]) ifFalse: [
@@ -72,6 +79,13 @@ MFCalendarComparison >> counts [
 	^ counts
 ]
 
+{ #category : 'accessing' }
+MFCalendarComparison >> data: aLocaleData [
+	"The names of the eras come from there."
+
+	locale := aLocaleData localeNamed: 'en'
+]
+
 { #category : 'private' }
 MFCalendarComparison >> dateFrom: aString [
 
@@ -85,25 +99,35 @@ MFCalendarComparison >> differences [
 	^ differences
 ]
 
+{ #category : 'private' }
+MFCalendarComparison >> eraOf: aCalendarDate [
+	"The short English name, or nil in a calendar without eras."
+
+	^ aCalendarDate era ifNotNil: [ :key | (self erasOf: aCalendarDate calendar) at: key ]
+]
+
+{ #category : 'private' }
+MFCalendarComparison >> erasOf: aCalendar [
+
+	^ eras at: aCalendar name ifAbsentPut: [ ((aCalendar sectionAt: 'dates' in: locale) at: 'eras') at: 'abbreviated' ]
+]
+
 { #category : 'comparing' }
 MFCalendarComparison >> fieldsOf: aCalendarDate [
-	"The year, the month and the day as `Intl` writes them in English. In the Chinese and the Dangi calendar it has the related Gregorian year, and `bis` for a leap month. The Hebrew leap month has a number of its own."
+	"The era, the year, the month and the day as `Intl` writes them in English. In the Chinese and the Dangi calendar it has the related Gregorian year, and `bis` for a leap month. The Hebrew leap month has a number of its own."
 
-	| month |
+	| month isChinese |
 	month := aCalendarDate month.
-	^ (#( 'chinese' 'dangi' ) includes: aCalendarDate calendar name)
-		  ifTrue: [
-				  {
-					  aCalendarDate year asString.
-					  (month isLeap
-						   ifTrue: [ month number asString , 'bis' ]
-						   ifFalse: [ month number asString ]).
-					  aCalendarDate day } ]
-		  ifFalse: [
-				  {
-					  aCalendarDate yearOfEra asString.
-					  month number asString.
-					  aCalendarDate day } ]
+	isChinese := #( 'chinese' 'dangi' ) includes: aCalendarDate calendar name.
+	^ {
+		  (self eraOf: aCalendarDate).
+		  (isChinese
+			   ifTrue: [ aCalendarDate year ]
+			   ifFalse: [ aCalendarDate yearOfEra ]) asString.
+		  (isChinese & month isLeap
+			   ifTrue: [ month number asString , 'bis' ]
+			   ifFalse: [ month number asString ]).
+		  aCalendarDate day }
 ]
 
 { #category : 'initialization' }
@@ -111,6 +135,7 @@ MFCalendarComparison >> initialize [
 
 	super initialize.
 	calendars := Dictionary new.
+	eras := Dictionary new.
 	counts := Bag new.
 	differences := OrderedCollection new
 ]

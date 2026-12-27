@@ -105,8 +105,12 @@ from the place of the sign. The test compares these texts without them.
 languages that both have. `MFIntlComparison` reads the cases. The same seed gives the same cases.
 
 Node 26.0.0 has ICU 78.3 and the time zones 2026a. The data in ICU 78.3 are the ones of CLDR 48.2, although Node itself
-says 48.0. So our side runs with data that the builder of this repository makes from CLDR 48.2, and a difference never
-comes from the release.
+says 48.0. The library ships CLDR 49.1. So each case is written twice:
+
+- With data that the builder of this repository makes from CLDR 48.2. A difference from `Intl` is then a habit of ICU or
+  V8, and has [a reason](#the-reasons-of-the-differences).
+- With the data that the library ships. A difference from the first text then comes from the release, and has
+  [an entry of CLDR](#the-changes-between-the-two-releases).
 
 | Subject | What is asked for |
 | --- | --- |
@@ -119,49 +123,45 @@ comes from the release.
 | calendar-ranges | `formatRange` with each of them |
 | digits | Numbers, ranges and relative times in the digits of another numbering system |
 
-CI runs 21,000 cases of each subject with the seed 1. Other seeds were run by hand. No difference is without a reason:
+CI runs 21,000 cases of each subject with the seed 1. Other seeds were run by hand. No difference is without a
+reason, and no changed text without an entry:
 
-| Subject | Seed | Cases | Differences without a reason |
+| Subject | Seed | Cases | Without a reason or an entry |
 | --- | --- | --- | --- |
 | each of the eight | 1 | 21,000 | 0 |
 | each of the eight | 2 | 21,000 | 0 |
-| messages | 63 | 119,990 | 0 |
-| relative-times | 51 | 60,000 | 0 |
-| lists | 52 | 60,000 | 0 |
-| number-ranges | 53 | 59,994 | 0 |
-| date-ranges | 54 | 40,000 | 0 |
-| calendars | 55 | 60,000 | 0 |
-| calendar-ranges | 56 | 40,000 | 0 |
-| digits | 57 | 99,664 | 0 |
-| date-ranges, calendar-ranges | 4 | 21,000 | 0 |
-| calendars, calendar-ranges | 5 | 21,000 | 0 |
 
 They cover 563 locales of 183 languages. `Intl.ListFormat` has fewer: 491 locales of 136 languages.
 
 ### Each day from 1900 to 2100
 
 `checks/calendar-days.mjs` writes the 73,414 days of these years in each of the 14 calendars, as `Intl` names them.
-`MFCalendarComparison` converts each day to the calendar and back. All 1,027,796 agree in both directions.
+`MFCalendarComparison` converts each day to the calendar and back, and compares the era, the year, the month and the day.
+All 1,027,796 agree in both directions.
 
 ### The reasons of the differences
 
 These are the reasons for the cases of CI, and how often each one comes. The job of CI writes the same tables in its
 summary. Each reason is a method of `MFIntlComparison` with the pragma `reason:kinds:`, which says how the difference is
-recognised: our side writes the text again with the habit of ICU, and it must then be the text of `Intl`.
+recognised: our side writes the text again with the habit of ICU, and it must then be the text of `Intl`, sign by sign.
+Three habits can come together with each other reason of a date and are then not counted: V8's plain space in the place of
+U+202F, its hour with one digit, and the offset of ICU before 1970. `MFRandomComparisonTest` plants faults in
+such cases, such as a wrong plural form in a range, and they are found.
 
 #### Messages
 
 | Reason | Cases |
 | --- | --- |
-| V8 writes a plain space in the place of U+202F | 1,057 |
-| ICU has no zone names before 1970 | 203 |
-| ICU keeps signs with the pattern that a currency has of its own | 82 |
+| V8 writes a plain space in the place of U+202F | 1,058 |
+| ICU has no metazones before 1970, and writes the distance from UTC in the place of their names | 119 |
+| V8 asks ICU for an hour with one digit. Only the patterns of availableFormats for this skeleton keep their two digits, and a time with seconds and a zone comes from timeFormats | 84 |
+| ICU writes all currencies with the pattern and signs that the currency of the region has of its own | 81 |
 | ICU writes the unit percent as :percent does, not with the pattern of the unit | 11 |
 | ICU searches plural rules by cutting the name, not by the parents of CLDR | 11 |
-| ICU writes all currencies in pt-CV with the signs of the escudo | 5 |
+| ICU keeps signs with the pattern that a currency has of its own, and writes the symbol beside the name then | 6 |
 | ICU tries the plural rule of many before the one of one, and a negative exponent fits both | 4 |
 | ICU takes the names of sr-Cyrl-ME from sr-Latn-ME | 3 |
-| The files of ICU for fr-ML lack the pattern that joins a date and a time | 3 |
+| The files of ICU for fr-ML lack its dateTimeFormats, which join a date and a time with a comma | 2 |
 | JavaScript counts from 12 to 11 when twelve hours are asked for, CLDR from 0 to 11 in Japanese | 1 |
 | ICU always writes the name of a currency after the amount in Burmese | 1 |
 | The files of ICU lack the long compact forms that a language gets from the root | 1 |
@@ -183,46 +183,48 @@ recognised: our side writes the text again with the habit of ICU, and it must th
 
 | Reason | Cases |
 | --- | --- |
-| CLDR names no plural category for this pair in pluralRanges. LDML then takes the one of the second number, and ICU takes other | 207 |
-| ICU keeps signs with the pattern that a currency has of its own | 111 |
-| ICU writes the unit percent as :percent does, not with the pattern of the unit | 61 |
-| Two numbers with the same digits are written once, with the plural of one number. Intl.PluralRules answers the one of the pair in pluralRanges | 27 |
-| V8 writes a range in the default digits of the language when the digits latn are asked for | 14 |
+| CLDR names no plural category for this pair in pluralRanges. LDML then takes the one of the second number, and ICU takes other | 206 |
+| ICU writes all currencies with the pattern and signs that the currency of the region has of its own | 107 |
+| ICU writes the unit percent as :percent does, not with the pattern of the unit | 62 |
+| Several of these habits of ICU and V8 together, see MFIntlLocale | 26 |
+| V8 writes a range in the default digits of the language when the digits latn are asked for | 13 |
+| ICU keeps signs with the pattern that a currency has of its own, and writes the symbol beside the name then | 9 |
 | ICU searches plural rules by cutting the name, not by the parents of CLDR | 9 |
-| ICU writes all currencies in pt-CV with the signs of the escudo | 5 |
 | ICU takes the names of sr-Cyrl-ME from sr-Latn-ME | 4 |
 | The files of ICU lack the long compact forms that a language gets from the root | 1 |
 | ICU chooses the word after a compact number from the whole number, not from its rounded digits | 1 |
+| Two numbers with the same digits are written once, with the plural of one number. Intl.PluralRules answers the one of the pair in pluralRanges | 1 |
 
 #### Ranges of dates
 
 | Reason | Cases |
 | --- | --- |
-| V8 writes a plain space in the place of U+202F | 4,048 |
-| ICU shortens a zone name, because the skeletons in intervalFormats have one v | 497 |
-| ICU has no zone names before 1970 | 378 |
+| V8 writes a plain space in the place of U+202F | 4,016 |
+| ICU shortens a zone name, because the skeletons in intervalFormats have one v | 481 |
+| ICU adds no day, month, year or era to a range of dates with a time when no skeleton in intervalFormats fits the time, such as with seconds. Both dates can then look the same | 445 |
+| ICU has no metazones before 1970, and writes the distance from UTC in the place of their names | 351 |
 | ICU searches intervalFormats with the letters L, c and Y of a month, weekday or year in the pattern of one date, and CLDR has M, E and y there | 232 |
-| ICU forgets the two digits asked for in a date with two times when no skeleton in intervalFormats fits the times, such as with seconds | 143 |
-| V8 makes a second skeleton from the pattern of one date. ICU then finds a style of timeFormats or dateFormats in the place of the pattern in availableFormats | 93 |
-| Several habits of ICU and V8 in ranges of dates together, see MFIntlDateRangeFormat | 64 |
-| The files of ICU for fr-ML lack the pattern that joins a date and a time | 17 |
+| ICU forgets the two digits asked for in a date with two times when no skeleton in intervalFormats fits the times, such as with seconds | 129 |
+| V8 makes a second skeleton from the pattern of one date. ICU then finds a style of timeFormats or dateFormats in the place of the pattern in availableFormats | 92 |
+| Several habits of ICU and V8 in ranges of dates together, see MFIntlDateRangeFormat | 33 |
+| The files of ICU for fr-ML lack its dateTimeFormats, which join a date and a time with a comma | 16 |
 | ICU keeps the short weekday of a pattern in intervalFormats when a long one is asked for | 11 |
-| ICU takes the names of sr-Cyrl-ME from sr-Latn-ME | 8 |
+| ICU takes the names of sr-Cyrl-ME from sr-Latn-ME | 2 |
 | ICU keeps one pattern for a and B in intervalFormats, and names the finer parts of the day when the language has B there or in the pattern h of availableFormats | 2 |
-| JavaScript counts from 12 to 11 when twelve hours are asked for, CLDR from 0 to 11 in Japanese | 1 |
+| V8 asks ICU for an hour with one digit. Only the patterns of availableFormats for this skeleton keep their two digits, and a time with seconds and a zone comes from timeFormats | 1 |
 
 #### Calendars
 
 | Reason | Cases |
 | --- | --- |
-| V8 writes a plain space in the place of U+202F | 3,738 |
-| The root of ICU has no alias for dateTimeFormats with the type atTime in the calendars other than the Gregorian one, and takes the ones of the Gregorian calendar | 1,018 |
-| ICU has no zone names before 1970 | 606 |
-| The root of ICU has a copy of timeFormats in the generic calendar, where CLDR has an alias to the ones of the Gregorian calendar | 65 |
-| CLDR 48 has other letters for the era 0 of ethiopic-amete-alem than for the same era of ethiopic, and CLDR 49 the same | 14 |
-| ICU takes the names of sr-Cyrl-ME from sr-Latn-ME | 7 |
-| The files of ICU for fr-ML lack the pattern that joins a date and a time | 5 |
-| Several gaps in the files of ICU for the calendars other than the Gregorian one, see MFIntlCalendar | 3 |
+| V8 writes a plain space in the place of U+202F | 3,778 |
+| The root of ICU has no alias for dateTimeFormats with the type atTime in the calendars other than the Gregorian one, and takes the ones of the Gregorian calendar | 1,012 |
+| ICU has no metazones before 1970, and writes the distance from UTC in the place of their names | 399 |
+| V8 asks ICU for an hour with one digit. Only the patterns of availableFormats for this skeleton keep their two digits, and a time with seconds and a zone comes from timeFormats | 192 |
+| The root of ICU has a copy of timeFormats in the generic calendar, where CLDR has an alias to the ones of the Gregorian calendar | 51 |
+| CLDR 48 has other eras for ethiopic-amete-alem than for ethiopic in two languages. CLDR 49 has the same, and the data are built from the ones of ethiopic | 12 |
+| Several gaps in the files of ICU for the calendars other than the Gregorian one, see MFIntlCalendar | 9 |
+| ICU takes the names of sr-Cyrl-ME from sr-Latn-ME | 3 |
 | The root of ICU has no alias for dateTimeFormats with the type atTime in the calendars other than the Gregorian one, and takes dateTimeFormats without a type when the language has none with it in the Gregorian calendar either | 3 |
 | In CLDR the short months of dangi are the ones of chinese, which are an alias to the long ones there. ICU follows the alias inside dangi | 2 |
 
@@ -230,28 +232,28 @@ recognised: our side writes the text again with the habit of ICU, and it must th
 
 | Reason | Cases |
 | --- | --- |
-| V8 writes a plain space in the place of U+202F | 3,336 |
-| The root of ICU has no alias for dateTimeFormats with the type atTime in the calendars other than the Gregorian one, and takes the ones of the Gregorian calendar | 1,552 |
-| ICU shortens a zone name, because the skeletons in intervalFormats have one v | 437 |
-| V8 makes a second skeleton from the pattern of one date. ICU then finds a style of timeFormats or dateFormats in the place of the pattern in availableFormats | 334 |
-| ICU has no zone names before 1970 | 330 |
+| V8 writes a plain space in the place of U+202F | 3,366 |
+| The root of ICU has no alias for dateTimeFormats with the type atTime in the calendars other than the Gregorian one, and takes the ones of the Gregorian calendar | 1,428 |
+| ICU shortens a zone name, because the skeletons in intervalFormats have one v | 426 |
+| ICU adds no day, month, year or era to a range of dates with a time when no skeleton in intervalFormats fits the time, such as with seconds. Both dates can then look the same | 419 |
+| V8 makes a second skeleton from the pattern of one date. ICU then finds a style of timeFormats or dateFormats in the place of the pattern in availableFormats | 312 |
+| ICU has no metazones before 1970, and writes the distance from UTC in the place of their names | 304 |
+| Several habits of ICU and V8 in ranges of dates together, see MFIntlDateRangeFormat | 288 |
 | ICU searches intervalFormats with the letters L, c and Y of a month, weekday or year in the pattern of one date, and CLDR has M, E and y there | 195 |
 | ICU takes the cycles of 60 years of the Chinese calendar for eras, and CLDR has no era in it | 144 |
-| Several habits of ICU and V8 in ranges of dates together, see MFIntlDateRangeFormat | 142 |
-| The root of ICU has a copy of timeFormats in the generic calendar, where CLDR has an alias to the ones of the Gregorian calendar | 142 |
-| ICU forgets the two digits asked for in a date with two times when no skeleton in intervalFormats fits the times, such as with seconds | 141 |
-| CLDR 48 has other letters for the era 0 of ethiopic-amete-alem than for the same era of ethiopic, and CLDR 49 the same | 26 |
-| ICU has one table for the four dateFormats of a calendar. When a parent of the language has one of its own there, ICU takes the other ones from this parent too | 13 |
+| ICU forgets the two digits asked for in a date with two times when no skeleton in intervalFormats fits the times, such as with seconds | 121 |
+| Several gaps in the files of ICU for the calendars other than the Gregorian one, see MFIntlCalendar | 37 |
+| The root of ICU has a copy of timeFormats in the generic calendar, where CLDR has an alias to the ones of the Gregorian calendar | 35 |
+| CLDR 48 has other eras for ethiopic-amete-alem than for ethiopic in two languages. CLDR 49 has the same, and the data are built from the ones of ethiopic | 21 |
+| ICU has one table for the four dateFormats of a calendar. When a parent of the language has one of its own there, ICU takes the other ones from this parent too | 12 |
 | ICU finds no pattern in intervalFormats for two eras when a month was asked for without a year, or when no skeleton has the lengths asked for, and writes no eras | 11 |
-| Several gaps in the files of ICU for the calendars other than the Gregorian one, see MFIntlCalendar | 10 |
-| ICU takes the names of sr-Cyrl-ME from sr-Latn-ME | 8 |
 | ICU keeps the short weekday of a pattern in intervalFormats when a long one is asked for | 4 |
-| ICU has a list of single years after 1501 in which the Persian calendar leaves the cycle of 33 years, and CLDR does not have it | 4 |
 | ICU keeps one pattern for a and B in intervalFormats, and names the finer parts of the day when the language has B there or in the pattern h of availableFormats | 2 |
-| The files of ICU for fr-ML lack the pattern that joins a date and a time | 2 |
+| CLDR has the letter Y, the year of a week, in patterns of the generic calendar in Burmese, and ICU counts these years as the Gregorian calendar does | 2 |
 | The root of ICU has no alias for dateTimeFormats with the type atTime in the calendars other than the Gregorian one, and takes dateTimeFormats without a type when the language has none with it in the Gregorian calendar either | 2 |
-| CLDR has the letter Y in some patterns of the generic calendar, and ICU writes the Gregorian year for it in some calendars | 2 |
 | ICU takes a leap month for the month before it, because both have the same number | 1 |
+| ICU takes the names of sr-Cyrl-ME from sr-Latn-ME | 1 |
+| ICU has a list of single years after 1501 in which the Persian calendar leaves the cycle of 33 years, and CLDR does not have it | 1 |
 | JavaScript counts from 12 to 11 when twelve hours are asked for, CLDR from 0 to 11 in Japanese | 1 |
 | In CLDR the short months of dangi are the ones of chinese, which are an alias to the long ones there. ICU follows the alias inside dangi | 1 |
 
@@ -259,30 +261,30 @@ recognised: our side writes the text again with the habit of ICU, and it must th
 
 | Reason | Cases |
 | --- | --- |
-| ICU keeps signs with the pattern that a currency has of its own | 166 |
-| ICU writes the unit percent as :percent does, not with the pattern of the unit | 39 |
-| CLDR names no plural category for this pair in pluralRanges. LDML then takes the one of the second number, and ICU takes other | 20 |
-| ICU searches plural rules by cutting the name, not by the parents of CLDR | 13 |
-| V8 writes a range in the default digits of the language when the digits latn are asked for | 12 |
-| ICU writes all currencies in pt-CV with the signs of the escudo | 6 |
+| ICU writes all currencies with the pattern and signs that the currency of the region has of its own | 167 |
+| ICU writes the unit percent as :percent does, not with the pattern of the unit | 40 |
+| CLDR names no plural category for this pair in pluralRanges. LDML then takes the one of the second number, and ICU takes other | 18 |
+| ICU searches plural rules by cutting the name, not by the parents of CLDR | 11 |
+| V8 writes a range in the default digits of the language when the digits latn are asked for | 10 |
+| ICU keeps signs with the pattern that a currency has of its own, and writes the symbol beside the name then | 7 |
+| ICU tries the plural rule of many before the one of one, and a negative exponent fits both | 5 |
 | ICU takes the names of sr-Cyrl-ME from sr-Latn-ME | 4 |
-| ICU tries the plural rule of many before the one of one, and a negative exponent fits both | 3 |
-| ICU chooses the word after a compact number from the whole number, not from its rounded digits | 3 |
-| ICU always writes the name of a currency after the amount in Burmese | 2 |
-| ICU chooses the plural of a number over 2^53 from a Float | 2 |
+| ICU chooses the word after a compact number from the whole number, not from its rounded digits | 4 |
+| ICU always writes the name of a currency after the amount in Burmese | 3 |
 | ICU has one unitPattern of currencyFormats for all numbering systems of a language | 2 |
 | JavaScript drops the rounding of compact forms when roundingPriority stands alone | 1 |
 
 #### The entries of CLDR behind them
 
-Both sides have the data of the same release, CLDR 48.2, so no reason is a change between two releases. ICU does not take
-some entries, or reads them in another way:
+Both sides have the data of the same release here, CLDR 48.2. ICU does not take some entries, or reads them in another
+way:
 
 | Entry of CLDR | What it says | What ICU or JavaScript does |
 | --- | --- | --- |
 | `timeFormats`, `availableFormats` | U+202F stands before the period of the day, as in `h:mm a` | V8 replaces it by a plain space |
 | `metaZones`, `usesMetazone` | The first name of a zone has no start, so it also counts before 1970 | ICU starts the names in 1970, and writes an offset before |
-| `currencies/EUR/pattern` in `en-150`, `currencies/TRY/pattern` in `tr` | A pattern for one currency | ICU reads the signs of `symbols` together with this pattern, and keeps them when other signs are asked for |
+| `availableFormats/H`, `availableFormats/Hms`, `timeFormats` | Two digits for the hour in many languages, also when one is asked for | V8 asks for one digit, and ICU changes the patterns that do not come from the skeleton itself |
+| `currencies/EUR/pattern` in `en-150`, `currencies/TRY/pattern` in `tr` | A pattern for one currency | ICU reads the signs of `symbols` together with this pattern, and keeps them for all currencies and all digits |
 | `currencies/CVE/decimal` in `pt-CV` | The escudo has `$` as its decimal sign | ICU uses the sign for all currencies |
 | `units/percent/unitPattern` | A pattern for the unit | ICU takes `percentFormats` |
 | `parentLocales` | `pt-AO` has the parent `pt-PT`, and `hi-Latn` has `en-IN` | ICU cuts the name to find the rules in `plurals` |
@@ -295,7 +297,7 @@ some entries, or reads them in another way:
 | `dateTimeFormats` of `fr`, the parent of `fr-ML` | The pattern that joins a date and a time | The files of ICU for `fr-ML` lack it |
 | `sr-Cyrl-ME` | Names of its own, with the parent `sr-Cyrl` | ICU goes to `sr-Latn-ME` |
 | `availableFormats/h` in `ja` | `aK時`: from 0 to 11 | V8 counts from 12 to 11 |
-| `intervalFormats` | The skeletons have `M`, `E` and one `v`, and no seconds | ICU searches with `L`, `c` or `vvvv`, and so finds another pattern or loses a width |
+| `intervalFormats` | The skeletons have `M`, `E` and one `v`, and no seconds | ICU searches with `L`, `c` or `vvvv`, and so finds another pattern or loses a width. With seconds it finds none, and adds no date |
 | `intervalFormats/hm` in `zh-Hant-HK` | A pattern for `a` and another one for `B` | ICU has one place for both, and takes the one for `B` |
 | `availableFormats/yMMM` in `gd` | `LLL Y` in CLDR 48, and `LLL y` in CLDR 49 | ICU searches with `Y`, finds no year, and adds the day and the year |
 | `intervalFormats/yMMM` of `generic` in `fa` | `LLL تا MMM y G`, with two letters for a month | ICU looks for the same letter to find the second month, and V8 then writes the first date alone |
@@ -308,19 +310,75 @@ some entries, or reads them in another way:
 | `calendar-chinese` | It has no `eras` | ICU treats a cycle of 60 years as an era |
 
 The other reasons have no entry of CLDR, because they come from the computation: a float over 2^53, the digits before the
-search for a word, and the list of Persian years.
+search for a word, a leap month taken for the month before it, and the list of Persian years.
 
 Reasons that only other seeds found:
 
-- JavaScript chooses a compact plural with the short forms of the language, not of its script: the ones of `bs` for `bs-Cyrl`.
-- ICU writes the symbol beside the name when the currency has a pattern of its own.
+- ICU chooses the plural of a number over 2^53 from a float.
 - ICU writes a sign or a compact form that both numbers of a range share before the unit, and the one of a single number after
   it.
-- ICU finds the second date of a pattern in `intervalFormats` by a letter that comes again. A pattern with `L` for the first
-  month and `M` for the second one has none, and V8 then writes the first date alone.
 
 The comments of `MFIntlDateRangeFormat` and `MFIntlCalendar` explain the habits of ICU in ranges of dates and in calendars,
 with the entries of CLDR.
+
+### The changes between the two releases
+
+The library ships CLDR 49.1, and Node has 48.2. `MFReleaseComparison` writes each case with the data of both. When the
+texts differ, it takes the changed entries of 49.1 into 48.2, one group after the other, until it knows the few that change
+the old text into the new one, sign by sign. So each changed text has the entry that changed it, and a text that no entry
+explains is a failure. There is none:
+
+| Subject | Changed texts | Entries | The most frequent ones |
+| --- | --- | --- | --- |
+| messages | 551 | 103 | `numbers.latn.symbols.group` 71, `dates.available.H` 42, `numbers.system` 39 |
+| relative-times | 278 | 79 | `numbers.latn.symbols.group` 81, `numbers.system` 31, `relativeTimes.narrow.second.future.other` 15 |
+| lists | 67 | 28 | `lists.or.narrow.end` 11, `lists.unit.long.end` 10, `lists.unit.short.end` 10 |
+| number-ranges | 250 | 48 | `numbers.latn.symbols.group` 103, `currencies.CHF.narrow` 35, `numbers.latn.range` 26 |
+| date-ranges | 1,827 | 141 | `dateRanges.fallback` 338, `dates.available.H` 146, `dates.available.yMd` 118 |
+| calendars | 801 | 125 | `calendar-generic.dates.available.yyyyMd` 52, `zones.gmt` 50, `calendar-generic.dates.append` 40 |
+| calendar-ranges | 1,110 | 195 | `calendar-generic.dates.available.yyyyMd` 147, `zones.gmt` 74, `calendar-generic.dateRanges.fallback` 64 |
+| digits | 315 | 60 | `numbers.latn.symbols.group` 121, `currencies.CHF.narrow` 64, `numbers.latn.symbols.decimal` 30 |
+
+The job of CI writes all entries in its summary, each with its languages and with the old and the new text of one case. The
+file is `reports/lists-releases.md` for the lists, and so on.
+
+An entry has the name that it has in the files of this repository. The first words say which element of CLDR it is:
+
+| Name | Element of CLDR |
+| --- | --- |
+| `numbers.latn.symbols`, `numbers.latn.currency` | `symbols` and `currencyFormats` with this `numberSystem` |
+| `numbers.latn.range` | `miscPatterns/pattern` with the type `range` |
+| `numbers.system` | `defaultNumberingSystem` |
+| `currencies.CHF.narrow` | `currency/symbol` with `alt="narrow"` |
+| `units.narrow` | `unitLength` with the type `narrow` |
+| `lists.or.narrow` | `listPattern` with the type `or-narrow` |
+| `relativeTimes.narrow.second` | `field` with the type `second-narrow` |
+| `dates.available`, `dates.append` | `availableFormats` and `appendItems` |
+| `dates.date`, `dates.time` | `dateFormats` and `timeFormats` |
+| `dates.both`, `dates.atTime` | `dateTimeFormats`, without a type and with the type `atTime` |
+| `dates.periods`, `dates.days`, `dates.months`, `dates.eras` | `dayPeriods`, `days`, `months` and `eras` |
+| `dateRanges.patterns`, `dateRanges.fallback` | `intervalFormats` and its `intervalFormatFallback` |
+| `calendar-generic.dates.available` | The same in the `calendar` with the type `generic` |
+| `zones.gmt` | `gmtFormat` |
+| `zones.zones`, `zones.groups` | `zone` and `metazone` |
+| `zoneGroups` | `metaZones/metazoneInfo` |
+| `hours` | `timeData` |
+| `plurals`, `ordinals` | `pluralRules` |
+
+Some of the changes:
+
+| Entry | Languages | CLDR 48.2 | CLDR 49.1 |
+| --- | --- | --- | --- |
+| `lists.and.long.end` | `hi` | a comma before `और` | no comma |
+| `lists.or.narrow.end` | `to` | `A, B, pē C` | `A pē B pē C` |
+| `relativeTimes.long.year.future.other` | `az` | `2 il ərzində` | `2 il sonra` |
+| `numbers.latn.symbols.group` | `fr-RW` | `1 546 862` | `1,546,862` |
+| `numbers.system` | `bn-IN` | the digits `beng` | the digits `latn` |
+| `dates.available.H` | `fr`, `it` | `10 h` | `10` |
+| `dates.available.yMd` | `ko` | `2044. 5. 28.` | `2044/5/28` |
+| `zones.gmt` | `pt` | `GMT-8` | `-8 GMT` |
+| `hours` | `AR`, `CL`, `PY`, `UY`, `ZM` | twelve hours | 24 hours |
+| `currencies.CHF.narrow` | most | `CHF` | `Fr.` |
 
 ### What is not compared
 
@@ -338,14 +396,16 @@ checks/intl.sh /path/to/intl
 
 A number of cases and a seed can follow. Start an image that has the group `Tests`, with the variable `MESSAGEFORMAT_INTL`
 of the environment set to this directory, and run `MFIntlConformanceTest`. The first run also makes the data from CLDR 48.2,
-which takes a few minutes. The tables are then in the directory `reports`. For one file of cases:
+which takes a few minutes. The tables are then in the directory `reports`: `lists.md` has the reasons, and
+`lists-releases.md` the entries that changed. For one file of cases:
 
 ```smalltalk
 data := MFLocaleData on: '/path/to/intl/data' asFileReference.
 data loadAll; loadAllCalendars.
-comparison := MFIntlComparison new.
-comparison data: data.
+comparison := MFReleaseComparison older: data newer: MFLocaleData current.
 comparison compareFile: '/path/to/intl/cases/lists.jsonl' asFileReference.
+comparison intl differences.
+comparison intl explained.
 comparison differences.
 comparison explained
 ```

@@ -9,6 +9,14 @@ Class {
 }
 
 { #category : 'private' }
+MFRandomComparisonTest >> calendarComparison [
+
+	^ MFCalendarComparison new
+		  data: MFAllLanguages current data;
+		  yourself
+]
+
+{ #category : 'private' }
 MFRandomComparisonTest >> comparisonOf: cases [
 	"Each case has a kind, a language, a value, options and the text that Node is said to write."
 
@@ -31,12 +39,31 @@ MFRandomComparisonTest >> comparisonOf: cases [
 	^ comparison
 ]
 
+{ #category : 'private' }
+MFRandomComparisonTest >> olderEstonianData [
+	"A release of CLDR with Estonian alone, in which a list of `and` has a comma before its last word, `a, b, ja c`, and a pattern for five elements."
+
+	| directory |
+	directory := FileSystem memory root.
+	#( 'supplemental' 'root' 'et' ) do: [ :each |
+			| name |
+			name := each , '.jsonl'.
+			directory / name writeStreamDo: [ :stream |
+					(MFLocaleData defaultDirectory / name) contents linesDo: [ :line |
+							stream
+								nextPutAll: (line copyReplaceAll: '"end":"{0} ja {1}"' with: '"5":"{0}","end":"{0}, ja {1}"');
+								lf ] ] ].
+	^ (MFLocaleData on: directory)
+		  load: 'et';
+		  yourself
+]
+
 { #category : 'tests' }
 MFRandomComparisonTest >> testCalendarDays [
 	"The same month three times: as Node gives it, in the wrong month, and with a day that is not there. In 5784 there are two months of Adar, and the leap one has the number 6."
 
 	| comparison |
-	comparison := MFCalendarComparison new.
+	comparison := self calendarComparison.
 	comparison compareLine: '{"calendar":"hebrew","start":"2024-02-10","era":"AM","year":"5784","number":"6","day":1,"days":30}'.
 	self assertEmpty: comparison differences.
 	self assert: comparison counts size equals: 30.
@@ -44,6 +71,23 @@ MFRandomComparisonTest >> testCalendarDays [
 	self assert: comparison differences size equals: 30.
 	comparison compareLine: '{"calendar":"hebrew","start":"2024-02-10","era":"AM","year":"5784","number":"6","day":1,"days":31}'.
 	self assert: comparison differences size equals: 31
+]
+
+{ #category : 'tests' }
+MFRandomComparisonTest >> testCalendarDaysWithEra [
+	"May 2019 is the first month of Reiwa. The second line has the era before it, the third one none, and the fourth is a month of a calendar without eras."
+
+	| comparison |
+	comparison := self calendarComparison.
+	comparison compareLine: '{"calendar":"japanese","start":"2019-05-01","era":"Reiwa","year":"1","number":"5","day":1,"days":31}'.
+	self assertEmpty: comparison differences.
+	comparison compareLine: '{"calendar":"japanese","start":"2019-05-01","era":"Heisei","year":"1","number":"5","day":1,"days":31}'.
+	self assert: comparison differences size equals: 31.
+	comparison compareLine: '{"calendar":"japanese","start":"2019-05-01","year":"1","number":"5","day":1,"days":31}'.
+	self assert: comparison differences size equals: 62.
+	comparison compareLine:
+		'{"calendar":"chinese","start":"2024-02-10","year":"2024","yearName":"jia-chen","number":"1","day":1,"days":29}'.
+	self assert: comparison differences size equals: 62
 ]
 
 { #category : 'tests' }
@@ -181,6 +225,65 @@ MFRandomComparisonTest >> testIntlLists [
 ]
 
 { #category : 'tests' }
+MFRandomComparisonTest >> testIntlPlantedFaults [
+	"Each row has what Node writes and the same text with a fault. The case is one for which a reason is known, or looks like one, so a loose reason would let the fault pass."
+
+	{
+		{
+			'cardinalRange'.
+			'pt-PT'.
+			#( '1' '3' ).
+			#(  ).
+			'other'.
+			'one' }.
+		{
+			'unitRange'.
+			'pt-PT'.
+			#( '2' '5' ).
+			#( 'unit' 'day' 'unitDisplay' 'long' ).
+			'2 - 5 dias'.
+			'2 - 5 dia' }.
+		{
+			'number'.
+			'en'.
+			'1234'.
+			#( 'pharo:notation' 'compact' 'roundingPriority' 'morePrecision' ).
+			'1.234K'.
+			'planted fault' }.
+		{
+			'numberRange'.
+			'en'.
+			#( '10' '12' ).
+			#( 'pharo:notation' 'compact' 'roundingPriority' 'morePrecision' ).
+			(self unescaped: '10\u201312').
+			'planted fault' }.
+		{
+			'date'.
+			'fr-ML'.
+			'1935-10-05T20:39:37Z'.
+			#( 'skeleton' 'dh' 'timeZone' 'Asia/Kathmandu' ).
+			'6 2 AM'.
+			'7 2 AM' }.
+		{
+			'calendar'.
+			'en'.
+			'2124-07-25T12:00:00Z'.
+			#( 'skeleton' 'yMd' 'timeZone' 'UTC' 'calendar' 'persian' ).
+			'5/4/1503 AP'.
+			'5/5/1503 AP' }.
+		{
+			'calendarRange'.
+			'de-AT'.
+			#( '1935-03-15T08:28:58Z' '1954-09-22T02:44:56Z' ).
+			#( 'skeleton' 'EEEEEdjmsz' 'timeZone' 'America/Los_Angeles' 'calendar' 'persian' ).
+			(self unescaped: 'F, 24., 00:28:58 GMT-8\u2009\u2013\u2009D, 30., 19:44:56 GMT-7').
+			(self unescaped: 'F, 24., 00:28:58 GMT-8\u2009\u2013\u2009D, 31., 19:44:56 GMT-7') } } do: [ :row |
+			| comparison |
+			comparison := self comparisonOf: (#( 5 6 ) collect: [ :index | (row first: 4) copyWith: (row at: index) ]).
+			self assert: (comparison differences collect: [ :each | each at: 'text' ] as: Array) equals: { row last } ]
+]
+
+{ #category : 'tests' }
 MFRandomComparisonTest >> testIntlRanges [
 	"The plural form of the last number is planted in the range of days, and a month too many in the one of dates."
 
@@ -224,68 +327,75 @@ MFRandomComparisonTest >> testIntlRanges [
 ]
 
 { #category : 'tests' }
+MFRandomComparisonTest >> testIntlReasonOfEra [
+	"The habit that only one calendar has is counted under its own reason, not under one that tries it together with others."
+
+	| comparison year options |
+	year := '\uD83A\uDD57\uD83A\uDD54\uD83A\uDD54\uD83A\uDD55'.
+	options := #( 'skeleton' 'y' 'timeZone' 'UTC' 'calendar' 'ethioaa' ).
+	comparison := self comparisonOf: { {
+			              'calendar'.
+			              'ff-Adlm'.
+			              '1953-03-22T15:54:04Z'.
+			              options.
+			              (self unescaped: year , ' AA') } }.
+	self assertEmpty: comparison differences.
+	self assert: (comparison explained keys anyOne beginsWith: 'CLDR 48 has other eras for ethiopic-amete-alem').
+	comparison := self comparisonOf: { {
+			              'calendar'.
+			              'ff-Adlm'.
+			              '1953-03-22T15:54:04Z'.
+			              options.
+			              (self unescaped: year , ' AM') } }.
+	self assert: comparison differences size equals: 1
+]
+
+{ #category : 'tests' }
 MFRandomComparisonTest >> testIntlReasons [
 	"Three answers of Node with a known reason, and three wrong ones that look like them."
 
-	| comparison caseOf |
-	comparison := MFIntlComparison new
-		              data: MFAllLanguages current data;
-		              yourself.
-	caseOf := [ :kind :locale :value :options :text |
-		          Dictionary newFromPairs: {
-				          'kind'.
-				          kind.
-				          'locale'.
-				          locale.
-				          'value'.
-				          value.
-				          'options'.
-				          (Dictionary newFromPairs: options).
-				          'text'.
-				          text } ].
-	{
-		{
-			'cardinal'.
-			'fr'.
-			'0.5'.
-			#( 'pharo:notation' 'scientific' ).
-			'many' }.
-		{
-			'unit'.
-			'sr-Latn'.
-			'762194'.
-			#( 'unit' 'second' 'unitDisplay' 'long' 'pharo:notation' 'compact' ).
-			'762 hilj. sekunde' }.
-		{
-			'currency'.
-			'zh'.
-			'2'.
-			#( 'currency' 'EUR' 'currencyDisplay' 'name' 'fractionDigits' 0 'pharo:numberingSystem' 'talu' ).
-			(String withAll: {
-					 (Character value: 16r19D2).
-					 (Character value: 16r6B27).
-					 (Character value: 16r5143) }) } } do: [ :each | comparison compare: (caseOf valueWithArguments: each) ].
+	| comparison ofSeconds |
+	ofSeconds := #( 'unit' 'second' 'unitDisplay' 'long' 'pharo:notation' 'compact' ).
+	comparison := self comparisonOf: {
+			              {
+				              'cardinal'.
+				              'fr'.
+				              '0.5'.
+				              #( 'pharo:notation' 'scientific' ).
+				              'many' }.
+			              {
+				              'unit'.
+				              'sr-Latn'.
+				              '762194'.
+				              ofSeconds.
+				              (self unescaped: '762\u00A0hilj. sekunde') }.
+			              {
+				              'currency'.
+				              'zh'.
+				              '2'.
+				              #( 'currency' 'EUR' 'currencyDisplay' 'name' 'fractionDigits' 0 'pharo:numberingSystem' 'talu' ).
+				              (self unescaped: '\u19D2\u6B27\u5143') } }.
 	self assertEmpty: comparison differences.
 	self assert: comparison explained size equals: 3.
-	{
-		{
-			'cardinal'.
-			'en'.
-			'1000000'.
-			#( 'pharo:notation' 'scientific' ).
-			'one' }.
-		{
-			'unit'.
-			'sr-Latn'.
-			'762194'.
-			#( 'unit' 'second' 'unitDisplay' 'long' 'pharo:notation' 'compact' ).
-			'762 hilj. sekunda' }.
-		{
-			'number'.
-			'en'.
-			'1234.5'.
-			#( 'pharo:numberingSystem' 'arab' ).
-			'١,٢٣٤.٥' } } do: [ :each | comparison compare: (caseOf valueWithArguments: each) ].
+	comparison := self comparisonOf: {
+			              {
+				              'cardinal'.
+				              'en'.
+				              '1000000'.
+				              #( 'pharo:notation' 'scientific' ).
+				              'one' }.
+			              {
+				              'unit'.
+				              'sr-Latn'.
+				              '762194'.
+				              ofSeconds.
+				              (self unescaped: '762\u00A0hilj. sekunda') }.
+			              {
+				              'number'.
+				              'en'.
+				              '1234.5'.
+				              #( 'pharo:numberingSystem' 'arab' ).
+				              (self unescaped: '\u0661,\u0662\u0663\u0664.\u0665') } }.
 	self assert: comparison differences size equals: 3
 ]
 
@@ -338,6 +448,65 @@ MFRandomComparisonTest >> testIntlShortMonths [
 					               each } ]).
 	self assert: (comparison differences collect: [ :each | each at: 'text' ] as: Array) equals: { texts second }.
 	self assert: comparison explained size equals: 1
+]
+
+{ #category : 'tests' }
+MFRandomComparisonTest >> testMixedData [
+	"An entry of the newer release changes the text, and a longer path below an entry nothing more."
+
+	| older |
+	older := self olderEstonianData.
+	{
+		(#(  ) -> 'a, b, ja c').
+		(#( #( 'lists' 'and' 'long' '2' ) ) -> 'a, b, ja c').
+		(#( #( 'lists' 'and' 'long' 'end' ) ) -> 'a, b ja c').
+		(#( #( 'lists' ) #( 'lists' 'and' 'long' '2' ) ) -> 'a, b ja c').
+		(#( #( 'lists' 'and' 'long' '2' ) #( 'lists' ) ) -> 'a, b ja c') } do: [ :each |
+			| data |
+			data := MFMixedLocaleData older: older newer: MFAllLanguages current data entries: each key.
+			self assert: ((MFListFormat locale: (data localeNamed: 'et')) format: #( 'a' 'b' 'c' )) equals: each value ]
+]
+
+{ #category : 'tests' }
+MFRandomComparisonTest >> testMixedDataWithoutEntry [
+	"An entry that the newer release does not have goes away."
+
+	| data |
+	data := MFMixedLocaleData
+		        older: self olderEstonianData
+		        newer: MFAllLanguages current data
+		        entries: #( #( 'lists' 'and' 'long' '5' ) ).
+	self
+		assert: (((data localeNamed: 'et') sectionAt: 'lists') at: 'and' at: 'long') keys sorted
+		equals: #( '2' 'end' 'middle' 'start' ).
+	self assertCollection: (((data localeNamed: 'et') sectionAt: 'lists') at: 'and' at: 'short') keys includesAll: #( '5' )
+]
+
+{ #category : 'tests' }
+MFRandomComparisonTest >> testReleases [
+	"The comma went away in the newer release. The first text is the one of the older release and has an entry as its reason, the second one is the same in both, and the third is wrong for the older one too."
+
+	| comparison |
+	comparison := MFReleaseComparison older: self olderEstonianData newer: MFAllLanguages current data.
+	{
+		(#( 'a' 'b' 'c' ) -> 'a, b, ja c').
+		(#( 'a' 'b' ) -> 'a ja b').
+		(#( 'a' 'b' 'd' ) -> 'a, b ja d') } do: [ :each |
+			comparison compare: (Dictionary newFromPairs: {
+						 'kind'.
+						 'list'.
+						 'locale'.
+						 'et'.
+						 'value'.
+						 each key.
+						 'options'.
+						 (Dictionary newFromPairs: #( 'type' 'and' 'style' 'long' )).
+						 'text'.
+						 each value }) ].
+	self assertEmpty: comparison differences.
+	self assert: comparison explained keys asArray equals: #( #( 'lists' 'and' 'long' 'end' ) ).
+	self assert: (comparison explained anyOne collect: [ :each | each at: 'newer' ] as: Array) equals: #( 'a, b ja c' 'a, b ja d' ).
+	self assert: (comparison intl differences collect: [ :each | each at: 'ours' ] as: Array) equals: #( 'a, b, ja d' )
 ]
 
 { #category : 'tests' }

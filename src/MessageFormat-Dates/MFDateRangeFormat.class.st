@@ -136,7 +136,7 @@ MFDateRangeFormat >> setLocale: aLocale skeleton: aString calendar: aCalendar [
 
 	locale := aLocale.
 	calendar := aCalendar.
-	single := MFDateFormat locale: aLocale skeleton: aString calendar: aCalendar.
+	single := self singleFor: aString.
 	skeleton := single pattern skeleton.
 	date := skeleton only: [ :rank | self isRankOfDate: rank ].
 	time := skeleton only: [ :rank | (self isRankOfDate: rank) not ].
@@ -162,6 +162,13 @@ MFDateRangeFormat >> shows: aLetter [
 		         ifTrue: [ MFWeekdayField rank ]
 		         ifFalse: [ (MFDateField classFor: aLetter) rank ].
 	^ skeleton ranks anySatisfy: [ :rank | rank between: least and: MFZoneField rank - 1 ]
+]
+
+{ #category : 'initialization' }
+MFDateRangeFormat >> singleFor: aString [
+	"What writes one date with this skeleton."
+
+	^ MFDateFormat locale: locale skeleton: aString calendar: calendar
 ]
 
 { #category : 'formatting' }

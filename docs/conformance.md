@@ -81,10 +81,84 @@ from the place of the sign. The test compares these texts without them.
 
 ### Left out
 
-- `numberformattestspecification.txt`: no program of that repository reads it, and its cases have
-  settings that no longer exist in ICU.
+- `numberformattestspecification.txt`: no program of that repository reads it. The copy of ICU is
+  read [below](#the-parse-cases-of-icu).
 - Relative times, lists and dates: the repository has no file of cases for them, only programs that
   make cases with ICU. The comparison with `Intl` below stands in their place.
+
+## Reading numbers
+
+### The parse cases of ICU
+
+`MFReadConformanceTest` reads the lines of
+[numberformattestspecification.txt](https://github.com/unicode-org/icu/blob/release-78.3/icu4c/source/test/testdata/numberformattestspecification.txt)
+that have a text to parse, 526 of them. The others only write numbers, with settings that no
+longer exist in ICU. 342 agree. The other ones have a reason, and each reason is a method of
+`MFIcuParseCase` that shows it for the case:
+
+| Reason | Cases |
+| --- | --- |
+| ICU reads the beginning of a text and forgets the rest. Here the whole text must be a number | 45 |
+| The lenient mode of ICU does not need the whole text that the pattern has around the number | 35 |
+| The lenient mode of ICU takes group signs and spaces at any place | 29 |
+| The strict mode of ICU takes the sign, the currency and the spaces only where the pattern has them | 24 |
+| The answer is infinity, no number, or has an exponent over the limit of 1000. This library reads exact numbers only | 15 |
+| The case has a setting that this library does not have: only integers, no exponent, a decimal sign exactly when the pattern has one, capital letters as different ones, or no group signs | 15 |
+| The symbol belongs to several currencies in this language, and ICU takes one of them | 10 |
+| ICU does not always take the symbols of the root, such as US$ in English, or takes them in capital letters only. This library knows them as another form | 5 |
+| ICU takes the digits of all scripts. This library takes the ones of the language and 0 to 9 | 3 |
+| ICU itself has another answer than its file, which says so in the column breaks | 3 |
+
+### ICU4J, at random
+
+`checks/ReadingCases.java` makes random texts with ICU4J 78.3: numbers, percents, scientific numbers and
+amounts in all languages that both have, written by ICU, with the signs of a keyboard, or with one or two mistakes. Each
+line has what ICU4J reads in its strict mode. `MFReadingComparison` reads the texts with data that the builder makes from
+CLDR 48.2, as [the comparison with Intl](#intl-at-random) does. Both must read the same number and the same currency, or
+both must refuse the text.
+
+| Seed | Texts | Both read | Both refuse | Different | Without a reason |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 21,000 | 9,740 | 8,656 | 2,604 | 0 |
+| 2 | 20,000 | 9,225 | 8,194 | 2,581 | 0 |
+| 3 | 20,000 | 9,250 | 8,216 | 2,534 | 0 |
+| 6 | 100,000 | 46,512 | 40,833 | 12,655 | 0 |
+| 8 | 200,000 | 92,809 | 82,292 | 24,899 | 0 |
+| 9 | 100,000 | 46,099 | 41,284 | 12,617 | 0 |
+
+CI runs 21,000 texts with the seed 1. These are the reasons, methods of `MFRandomReadingCase` that show the habit for each text:
+
+| Reason | Cases |
+| --- | --- |
+| The strict mode of ICU takes a sign, a currency and a space only where the pattern has them. Its lenient mode reads the same as this library, and the digits alone are right for the strict mode | 2,260 |
+| ICU does not know the name of the currency as the text has it. It needs the special spaces, marks and apostrophes of the data, takes no narrow symbol, and knows the code of a currency only when the language has a name or a symbol for it | 217 |
+| ICU reads and writes the amounts of all currencies with the signs of the currency of the region, such as the ones of the euro in the English of Europe. This library uses them for this currency only, as the data asks | 44 |
+| ICU finds a shorter name at the start of the name of the currency, and stops there: the code EUR in euros, or the symbol R in R$. The rest of the name is then an error | 33 |
+| The pattern for scientific numbers has brackets in some languages of India, as [#E0]. ICU4J writes them and reads them. This library writes none, as Intl.NumberFormat, and so reads none | 23 |
+| The digits come from two numbering systems. ICU takes them, and this library refuses them | 9 |
+| The first group starts with a zero, as in 0,182. No language writes this, and in many countries it is a decimal number, so this library refuses it. With another first digit it reads the text | 9 |
+| ICU needs the same space between all groups. This library takes any space each time, because people cannot see the difference | 5 |
+| ICU takes spaces, apostrophes and the Arabic group sign for one another | 1 |
+| This library reads no exponent over 1000, because the exact number would fill the memory | 1 |
+| Where the language has its own sign for the exponent, ICU does not take an E | 1 |
+| Several currencies have the symbol. ICU takes the one of the region, and this library says that the text has two meanings | 1 |
+
+These reasons came with other seeds:
+
+- ICU takes the signs of all rupees and of the rupiah for one another, so it finds the currency of the region where this
+  library finds the rupee of India.
+- For 0 to 9 in a language with other digits, CLDR has signs such as `1,234.5`, and this library reads these. ICU takes only
+  the signs of the own digits, and a comma for the decimal one.
+- ICU reads an exponent after the currency or the percent sign, as in `37 JPYe2`.
+
+`testPlantedFaultsInReading` puts a fault in the reader, such as a wrong decimal sign or a group sign at any place. Each one
+leaves differences without a reason.
+
+### What the library writes
+
+`MFReadBackTest` writes random numbers with random options in all languages, and reads the text again. The answer must be the
+rounded number, exactly. An amount is also read without saying its currency. Its symbol can then belong to several currencies,
+which is an error, but it is never read as another currency.
 
 ## The units of CLDR
 
@@ -406,7 +480,8 @@ Some of the changes:
 
 ### Run it again
 
-Node 26.0.0 must be the `node` of the shell. The program fetches CLDR 48.2 and the time zones, and makes the cases:
+Node 26.0.0 must be the `node` of the shell, and `java` must be 17 or later. The program fetches CLDR 48.2, the time zones
+and ICU4J, and makes the cases:
 
 ```bash
 checks/intl.sh /path/to/intl

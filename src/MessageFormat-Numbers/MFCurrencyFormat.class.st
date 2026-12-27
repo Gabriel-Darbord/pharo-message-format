@@ -16,12 +16,45 @@ Class {
 		'currency',
 		'display',
 		'isAccounting',
-		'currencyText'
+		'currencyText',
+		'formatsWithSigns'
 	],
 	#category : 'MessageFormat-Numbers-Formatting',
 	#package : 'MessageFormat-Numbers',
 	#tag : 'Formatting'
 }
+
+{ #category : 'private - reading' }
+MFCurrencyFormat >> addSignsTo: aNumberSigns [
+	"Also the signs of the other numbers of the language, because most people know only them."
+
+	super addSignsTo: aNumberSigns.
+	aNumberSigns addDecimal: super decimalSign group: super groupSign
+]
+
+{ #category : 'reading' }
+MFCurrencyFormat >> amountIn: aString [
+
+	| meaning |
+	meaning := self reader meaningOf: aString.
+	^ MFAmount number: meaning decimal asNumber / scale currency: (meaning name ifNil: [ currency ])
+]
+
+{ #category : 'reading' }
+MFCurrencyFormat >> amountWithSignsIn: aString ifNone: aBlock [
+	"The only amount that a currency with its own signs reads."
+
+	| amounts |
+	amounts := self formatsWithSigns asArray
+		           collect: [ :each |
+				           [ each amountIn: aString ]
+					           on: MFReadError
+					           do: [ nil ] ]
+		           thenSelect: [ :each | each isNotNil ].
+	^ amounts size = 1
+		  ifTrue: [ amounts first ]
+		  ifFalse: aBlock
+]
 
 { #category : 'accessing' }
 MFCurrencyFormat >> compactPatterns [
@@ -71,6 +104,25 @@ MFCurrencyFormat >> display: aSymbol [
 	self forgetPattern
 ]
 
+{ #category : 'private - reading' }
+MFCurrencyFormat >> expectedName [
+
+	^ self readsNames ifTrue: [ currency ]
+]
+
+{ #category : 'private - reading' }
+MFCurrencyFormat >> fillLayout: aLayout [
+	"A text of mine can have any form of the currency, and my own pattern says where it stands. With the display #never it has none."
+
+	display = #never ifFalse: [
+			aLayout addCurrencyNames: (MFReadingNames currenciesOf: locale display: display foldsCase: aLayout foldsCase).
+			currency ifNotNil: [
+					aLayout addCurrencyNames: ((MFReadingNames foldsCase: aLayout foldsCase)
+							 addText: currency name: currency rank: 1;
+							 yourself) ] ].
+	super fillLayout: aLayout
+]
+
 { #category : 'private' }
 MFCurrencyFormat >> findCurrencyText [
 
@@ -103,7 +155,22 @@ MFCurrencyFormat >> findPattern [
 MFCurrencyFormat >> forgetPattern [
 
 	super forgetPattern.
-	currencyText := nil
+	currencyText := nil.
+	formatsWithSigns := nil
+]
+
+{ #category : 'reading' }
+MFCurrencyFormat >> formatsWithSigns [
+	"By its code, a format for each currency that has its own decimal or group sign in the language, as the escudo in Portuguese: `5$00`."
+
+	^ formatsWithSigns ifNil: [
+			  formatsWithSigns := Dictionary new.
+			  (locale sectionAt: 'currencies') keysAndValuesDo: [ :code :data |
+					  ((data includesKey: 'decimal') or: [ data includesKey: 'group' ]) ifTrue: [
+							  formatsWithSigns at: code put: (self copy
+									   currency: code;
+									   yourself) ] ].
+			  formatsWithSigns ]
 ]
 
 { #category : 'accessing' }
@@ -161,6 +228,12 @@ MFCurrencyFormat >> nameFor: aCategory [
 	^ self data at: aCategory ifAbsent: [ self data at: 'other' ifAbsent: [ self data at: 'name' ifAbsent: [ currency ] ] ]
 ]
 
+{ #category : 'private - reading' }
+MFCurrencyFormat >> nameKind [
+
+	^ 'currency'
+]
+
 { #category : 'private' }
 MFCurrencyFormat >> needsSpaceBetween: aCharacter and: aDigit [
 	"Not when the character of the currency is a symbol or a space. The block 20A0 to 20CF has only signs of currencies; Unicode still adds some that Pharo does not know, such as the one of the som."
@@ -175,6 +248,50 @@ MFCurrencyFormat >> needsSpaceBetween: aCharacter and: aDigit [
 MFCurrencyFormat >> pattern [
 
 	^ pattern ifNil: [ pattern := self findPattern ]
+]
+
+{ #category : 'copying' }
+MFCurrencyFormat >> postCopy [
+
+	super postCopy.
+	formatsWithSigns := nil
+]
+
+{ #category : 'reading' }
+MFCurrencyFormat >> readAmount: aString [
+	"The number and its currency. Without a currency of my own I take each one that the language knows, as long as the text can mean one only."
+
+	currency ifNotNil: [ ^ self amountIn: aString ].
+	self readsNames ifFalse: [ self signalNoCurrency ].
+	^ [
+		  | amount |
+		  amount := self amountIn: aString.
+		  self formatsWithSigns at: amount currency ifPresent: [ :format | format amountIn: aString ] ifAbsent: [ amount ] ]
+		  on: MFReadError
+		  do: [ :error |
+				  error kind = #ambiguous ifTrue: [ error pass ].
+				  error return: (self amountWithSignsIn: aString ifNone: [ error pass ]) ]
+]
+
+{ #category : 'reading' }
+MFCurrencyFormat >> readDecimal: aString [
+	"A number without its currency says too little when nobody knows which currency it is."
+
+	currency ifNil: [ self readsNames ifTrue: [ self signalNoCurrency ] ].
+	^ super readDecimal: aString
+]
+
+{ #category : 'private - reading' }
+MFCurrencyFormat >> readsNames [
+
+	^ display ~= #never
+]
+
+{ #category : 'reading' }
+MFCurrencyFormat >> signalNoCurrency [
+
+	MFError signal:
+		'Say which currency the text must have with currency:, or read it with readAmount: and a display other than #never'
 ]
 
 { #category : 'private' }

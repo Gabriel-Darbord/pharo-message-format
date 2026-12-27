@@ -22,6 +22,13 @@ MFNotation >> isCompact [
 ]
 
 { #category : 'accessing' }
+MFNotation >> mostIntegerDigits [
+	"How many digits can stand before the decimal sign."
+
+	^ SmallInteger maxVal
+]
+
+{ #category : 'accessing' }
 MFNotation >> patternFor: aRoundedNumber in: aFormat [
 	"What stands around the digits."
 

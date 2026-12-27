@@ -21,8 +21,8 @@ Class {
 		'number',
 		'unit'
 	],
-	#category : 'MessageFormat-Core-Values',
-	#package : 'MessageFormat-Core',
+	#category : 'MessageFormat-Numbers-Values',
+	#package : 'MessageFormat-Numbers',
 	#tag : 'Values'
 }
 
@@ -32,16 +32,6 @@ MFMeasure class >> number: aNumber unit: aString [
 	^ self new
 		  setNumber: aNumber unit: aString;
 		  yourself
-]
-
-{ #category : 'converting' }
-MFMeasure >> asMessageValueIn: aContext [
-
-	^ MFNumberValue
-		  number: (MFDecimal from: number)
-		  settings: (Dictionary with: 'unit' -> unit)
-		  function: (MFFunctionRegistry standard at: 'unit')
-		  context: aContext
 ]
 
 { #category : 'converting' }

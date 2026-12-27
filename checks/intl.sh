@@ -1,5 +1,5 @@
 #!/bin/sh
-# Make all that the comparison with Intl reads, at pinned versions.
+# Make all that the comparison with Intl and ICU4J reads, at pinned versions.
 #
 #   checks/intl.sh DIRECTORY [COUNT] [SEED]
 #
@@ -7,7 +7,9 @@
 # - `cldr`, the release of CLDR that the ICU of Node has;
 # - `zoneinfo`, the time zones that Node has;
 # - `cases`, one file of random cases for each subject, each with about COUNT of them, and
-#   the days from 1900 to 2100 in each calendar.
+#   the days from 1900 to 2100 in each calendar;
+# - `cases/reading.jsonl`, random texts with the numbers that ICU4J reads in them.
+# It needs Node 26.0.0, and Java 17 or later for ICU4J.
 # The class MFIntlConformanceTest compares them, when the variable MESSAGEFORMAT_INTL of the
 # environment names DIRECTORY.
 set -eu
@@ -54,3 +56,12 @@ cases calendars calendar
 cases calendar-ranges calendarRange
 cases digits digits
 node "$checks/calendar-days.mjs" > cases/days.jsonl
+
+# ICU4J has the same version of ICU and CLDR as Node.
+jar=icu4j-78.3.jar
+if [ ! -f "$jar" ]; then
+  curl -sSfL --retry 5 --retry-all-errors -o "$jar.part" "https://repo1.maven.org/maven2/com/ibm/icu/icu4j/78.3/$jar"
+  echo "e962c1758d9659ea1e1fbab99c58683f654d304e1126ace19aaabfe39e0edb25  $jar.part" | shasum -a 256 -c - >/dev/null
+  mv "$jar.part" "$jar"
+fi
+java -cp "$jar" "$checks/ReadingCases.java" locales.txt "$count" "$seed" > cases/reading.jsonl

@@ -86,6 +86,15 @@ MFSupplementalDataReader >> currencies [
 ]
 
 { #category : 'reading - numbers' }
+MFSupplementalDataReader >> currencyCodes [
+	"The codes of all currencies, the old ones too. A language has names for some of them only."
+
+	^ (self at: #( 'keyword' 'u' 'cu' ) in: (self json: source / 'cldr-bcp47' / 'bcp47' / 'currency.json')) keys
+		  reject: [ :each | each beginsWith: '_' ]
+		  thenCollect: [ :each | each asUppercase ]
+]
+
+{ #category : 'reading - numbers' }
 MFSupplementalDataReader >> digits [
 
 	^ (((self supplemental: 'numberingSystems') at: 'numberingSystems') associations
@@ -282,6 +291,7 @@ MFSupplementalDataReader >> sections [
 		  at: 'ordinals' put: (self rulesOf: 'ordinals' type: 'ordinal');
 		  at: 'digits' put: self digits;
 		  at: 'currencies' put: self currencies;
+		  at: 'currencyCodes' put: self currencyCodes sorted;
 		  at: 'hours' put: self hours;
 		  at: 'firstWeekdays' put: self firstWeekdays;
 		  at: 'periods' put: self periods;

@@ -23,5 +23,7 @@
   height of a person. The conversions are exact. In a message the option `usage` asks for it.
 - The signs and patterns that a language has for digits it does not use by default, such as Persian with the digits of
   Arabic.
+- Numbers, percents and amounts read as people type them in their language: `(MFNumberFormat locale: 'fr') read:
+  '1 234,5'`. The answer is exact. An `MFReadError` has the place and the reason, also when a text has two meanings.
 - Names and keys in the normal form C of Unicode 18, by the package pharo-unicode-segmentation. The baseline loads its
   group `Normalization`.

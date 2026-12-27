@@ -38,7 +38,8 @@ Class {
 		'symbols',
 		'precision',
 		'pattern',
-		'patternPrecision'
+		'patternPrecision',
+		'reader'
 	],
 	#category : 'MessageFormat-Numbers-Formatting',
 	#package : 'MessageFormat-Numbers',
@@ -62,6 +63,14 @@ MFNumberFormat class >> pattern: aString locale: aNameOrLocale [
 	^ (self locale: aNameOrLocale)
 		  usePattern: (MFNumberPattern from: aString);
 		  yourself
+]
+
+{ #category : 'private - reading' }
+MFNumberFormat >> addSignsTo: aNumberSigns [
+
+	aNumberSigns
+		addDecimal: self decimalSign group: self groupSign;
+		addExponent: (self symbols symbolAt: 'exponential')
 ]
 
 { #category : 'private' }
@@ -200,11 +209,28 @@ MFNumberFormat >> digitsOf: aRoundedNumber [
 	^ parts
 ]
 
+{ #category : 'private - reading' }
+MFNumberFormat >> expectedName [
+	"The currency or unit that a text must have, or nil."
+
+	^ nil
+]
+
+{ #category : 'private - reading' }
+MFNumberFormat >> fillLayout: aLayout [
+	"Say what a text of mine can look like."
+
+	aLayout
+		addNames: MFReadingNames none;
+		addPattern: self pattern
+]
+
 { #category : 'private' }
 MFNumberFormat >> forgetPattern [
 	"What was found for the options before counts no more. A pattern that the program gave stays."
 
-	pattern := patternPrecision
+	pattern := patternPrecision.
+	reader := nil
 ]
 
 { #category : 'formatting' }
@@ -304,7 +330,7 @@ MFNumberFormat >> integerDigitsOf: aRoundedNumber [
 
 	| integer minimum digits |
 	integer := aRoundedNumber integerPart.
-	minimum := minimumInteger ifNil: [ self pattern minimumInteger ].
+	minimum := self leastInteger.
 	digits := integer = 0
 		          ifTrue: [ '' ]
 		          ifFalse: [ integer printString ].
@@ -337,6 +363,12 @@ MFNumberFormat >> leastFraction [
 
 	^ minimumFraction ifNil: [
 		  maximumFraction ifNil: [ self defaultMinimumFraction ] ifNotNil: [ self defaultMinimumFraction min: maximumFraction ] ]
+]
+
+{ #category : 'private' }
+MFNumberFormat >> leastInteger [
+
+	^ minimumInteger ifNil: [ self pattern minimumInteger ]
 ]
 
 { #category : 'private' }
@@ -507,6 +539,14 @@ MFNumberFormat >> piecesFor: aDecimal with: aBlock [
 		  yourself
 ]
 
+{ #category : 'copying' }
+MFNumberFormat >> postCopy [
+	"A copy gets other settings, so it finds out itself what it can read."
+
+	super postCopy.
+	reader := nil
+]
+
 { #category : 'accessing' }
 MFNumberFormat >> precision [
 
@@ -528,6 +568,54 @@ MFNumberFormat >> printOn: aStream [
 				nextPut: $(;
 				nextPutAll: locale name;
 				nextPut: $) ]
+]
+
+{ #category : 'reading' }
+MFNumberFormat >> read: aString [
+	"The exact number that the text stands for: an integer or a fraction. Signal an MFReadError when it has no meaning here, or more than one."
+
+	^ (self readDecimal: aString) asNumber
+]
+
+{ #category : 'reading' }
+MFNumberFormat >> read: aString ifError: aBlock [
+	"The block can take the MFReadError."
+
+	^ [ self read: aString ]
+		  on: MFReadError
+		  do: [ :error | error return: (aBlock cull: error) ]
+]
+
+{ #category : 'reading' }
+MFNumberFormat >> readDecimal: aString [
+	"As read:, with the sign of -0."
+
+	^ (self reader meaningOf: aString) decimal * (1 / scale)
+]
+
+{ #category : 'private - reading' }
+MFNumberFormat >> readableGroupSizes [
+	"As groupSizes. Where the language has no groups in a percentage, the ones of its other numbers count, but a pattern of the program is taken as it is. `4,394E7` has too few digits for a group: the comma is more likely the decimal sign of another country."
+
+	| sizes |
+	sizes := self groupSizes.
+	(sizes first = 0 and: [ patternPrecision isNil ]) ifTrue: [ sizes := (MFNumberFormat locale: locale) groupSizes ].
+	^ (notation mostIntegerDigits max: self leastInteger) > sizes first
+		  ifTrue: [ sizes ]
+		  ifFalse: [ #( 0 0 ) ]
+]
+
+{ #category : 'private' }
+MFNumberFormat >> reader [
+
+	^ reader ifNil: [ reader := MFNumberReader for: self ]
+]
+
+{ #category : 'private - reading' }
+MFNumberFormat >> readsNames [
+	"Whether the text must have a currency or a unit."
+
+	^ false
 ]
 
 { #category : 'settings' }

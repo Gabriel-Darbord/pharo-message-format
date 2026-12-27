@@ -38,7 +38,7 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
           UNTESTED: '^(CHANGELOG\.md|(licenses|test-data)/README\.md|checks/.*|scripts/.*|\.smalltalk\.intl\.ston|\.gitignore|\.github/ISSUE_TEMPLATE/.*)$'
-          COMPARED: '^(src/.*|data/.*|checks/.*\.(mjs|sh)|scripts/fetch-cldr\.sh|\.smalltalk\.intl\.ston|\.github/workflows/(ci|changes)\.yml)$'
+          COMPARED: '^(src/.*|data/.*|checks/.*\.(mjs|java|sh)|scripts/fetch-cldr\.sh|\.smalltalk\.intl\.ston|\.github/workflows/(ci|changes)\.yml)$'
         run: |
           if ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
             printf 'pharo=true\nintl=true\n' >> "$GITHUB_OUTPUT"

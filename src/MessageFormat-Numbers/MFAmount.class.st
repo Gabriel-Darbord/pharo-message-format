@@ -6,6 +6,13 @@ I am an amount of money: a number and the code of its currency. Give me to a mes
 	format: { 'price' -> (MFAmount number: 12.5 currency: 'EUR') } asDictionary
 "">>> 'You pay €12.50.'""
 ```
+
+A currency format also reads me from a text:
+
+```
+((MFCurrencyFormat locale: 'en') readAmount: '€12.50') currency
+"">>> 'EUR'""
+```
 "
 Class {
 	#name : 'MFAmount',
@@ -14,8 +21,8 @@ Class {
 		'number',
 		'currency'
 	],
-	#category : 'MessageFormat-Core-Values',
-	#package : 'MessageFormat-Core',
+	#category : 'MessageFormat-Numbers-Values',
+	#package : 'MessageFormat-Numbers',
 	#tag : 'Values'
 }
 
@@ -25,16 +32,6 @@ MFAmount class >> number: aNumber currency: aString [
 	^ self new
 		  setNumber: aNumber currency: aString;
 		  yourself
-]
-
-{ #category : 'converting' }
-MFAmount >> asMessageValueIn: aContext [
-
-	^ MFNumberValue
-		  number: (MFDecimal from: number)
-		  settings: (Dictionary with: 'currency' -> currency)
-		  function: (MFFunctionRegistry standard at: 'currency')
-		  context: aContext
 ]
 
 { #category : 'accessing' }

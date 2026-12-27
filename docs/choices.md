@@ -61,6 +61,29 @@ then ICU. This page names what was open, and what the library does.
 - The unit `percent` of `:unit` uses the pattern of the unit, which can be
   different from `:percent`.
 
+## Reading numbers
+
+- The answer is an integer or a fraction. A `Float` cannot hold 0.1, and the program can
+  still ask for one.
+- The whole text must be the number. ICU reads the beginning and says where it stopped, so
+  a program that does not look at this place takes `1,23` for 1 in English.
+- A text with two meanings is an error, also when one of them is more likely. ICU takes one
+  of the currencies that share a symbol.
+- A symbol means the currency for which the language writes it. In English `$5` is an
+  amount in US dollars, and a format for Canadian dollars refuses it, unless its display is
+  `#narrowSymbol`.
+- The group signs can be missing, because people often do not type them. A sign at a wrong
+  place is an error. The lenient mode of ICU ignores such signs, and reads `1,23` as 123.
+- `0,123` with a group sign is an error, although ICU reads 123.
+- Digits 0 to 9 in a language with digits of its own have the signs that CLDR gives for
+  them: `1,234.5` in the Arabic of Egypt. The signs of the own digits count too.
+- The number before an exponent has no groups in the scientific form, unless the format
+  writes some.
+- An exponent over 1000 is an error, as in a message.
+- An amount without a currency is an error, unless the display is `#never`.
+- Brackets, as in `[1.5E3]`, are not read. CLDR has them in the scientific pattern of a few
+  languages of India, and neither this library nor `Intl` writes them.
+
 ## Dates and times
 
 - A program that gives no time zone gets the date as the value has it, with its own

@@ -80,6 +80,16 @@ MFCalendarTest >> testDateOfTheProgram [
 ]
 
 { #category : 'tests' }
+MFCalendarTest >> testDatesThatAreNoIntegers [
+
+	| calendar |
+	calendar := MFCalendar named: 'hebrew'.
+	self should: [ calendar year: 5784 month: 1 day: 1.5 ] raise: MFError.
+	self should: [ calendar year: 5784 monthCode: 'M01' day: 3 / 2 ] raise: MFError.
+	self should: [ calendar year: 5784.5 month: 1 day: 1 ] raise: MFError
+]
+
+{ #category : 'tests' }
 MFCalendarTest >> testHebrewLeapYear [
 	"5784 has two months of Adar. The first is the added one, and the second has the holidays of Adar."
 

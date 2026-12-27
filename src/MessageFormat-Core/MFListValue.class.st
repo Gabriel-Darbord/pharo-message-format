@@ -51,6 +51,12 @@ MFListValue >> elementsIn: aContext [
 	^ elements
 ]
 
+{ #category : 'accessing' }
+MFListValue >> problems [
+
+	^ elements flatCollect: [ :each | each problems ]
+]
+
 { #category : 'initialization' }
 MFListValue >> setElements: aCollection settings: aDictionary function: aFunction context: aContext [
 

@@ -10,6 +10,15 @@ Class {
 }
 
 { #category : 'tests' }
+MFListFormatTest >> testOldNamesOfLanguages [
+	"`spa` is `es`, and `iw` and `heb` are `he`: their lists follow the same rules."
+
+	#( 'es-MX' 'spa-MX' ) do: [ :each | self assert: ((MFListFormat locale: each) format: #( 'Ana' 'Irene' )) equals: 'Ana e Irene' ].
+	#( 'he' 'iw' 'heb' ) do: [ :each |
+		self assert: ((MFListFormat locale: each) format: #( 'Ana' 'Irene' )) equals: (self unescaped: 'Ana \u05D5-Irene') ]
+]
+
+{ #category : 'tests' }
 MFListFormatTest >> testParts [
 
 	self assert: ((MFListFormat locale: 'en') partsFor: #( 'a' 'b' 'c' )) asArray equals: {

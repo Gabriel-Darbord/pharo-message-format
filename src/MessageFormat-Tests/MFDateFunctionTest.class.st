@@ -53,6 +53,43 @@ MFDateFunctionTest >> testCalendarsThatAreRefused [
 ]
 
 { #category : 'tests' }
+MFDateFunctionTest >> testCalendarsWithoutAFunction [
+	"A date without a function is written in the Gregorian calendar too when the one of the language cannot serve, and the error says why."
+
+	| day range |
+	day := Date year: 2026 month: 7 day: 1.
+	range := MFRange from: day to: (Date year: 2026 month: 7 day: 3).
+	MFLocaleData current: ((MFLocaleData on: MFLocaleData defaultDirectory)
+			 load: 'en';
+			 yourself).
+	#( 'en-u-ca-hebrew' 'en-u-ca-islamic' ) do: [ :each |
+			locale := each.
+			self
+				assert: '{$d}'
+				with: { ('d' -> day) }
+				writes: 'Jul 1, 2026'
+				errors: #( 'unsupported-operation' ).
+			self
+				assert: '{$d} {$d :date}'
+				with: { ('d' -> day) }
+				writes: 'Jul 1, 2026 Jul 1, 2026'
+				errors: #( 'unsupported-operation' 'unsupported-operation' ).
+			self
+				assert: '{$d}'
+				with: { ('d' -> range) }
+				writes: (self unescaped: 'Jul 1\u2009\u2013\u20093, 2026')
+				errors: #( 'unsupported-operation' ).
+			self
+				assert: '{$d :pharo:list}'
+				with: { ('d' -> { day }) }
+				writes: 'Jul 1, 2026'
+				errors: #( 'unsupported-operation' ) ].
+	MFLocaleData current loadCalendar: 'hebrew'.
+	locale := 'en-u-ca-hebrew'.
+	self assert: '{$d}' with: { ('d' -> day) } writes: '16 Tamuz 5786'
+]
+
+{ #category : 'tests' }
 MFDateFunctionTest >> testDefaults [
 
 	self assert: '{$d :datetime}' writes: 'Jul 1, 2026, 2:05 PM' in: 'en'.

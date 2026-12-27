@@ -93,7 +93,7 @@ MFNumberRangeFormat >> partsFrom: aDecimal to: anotherDecimal [
 			           join: (format joinPieces: start)
 			           with: (format joinPieces: end)
 			           isSpaced: (start hasExponent or: [ start affixSize > 0 ]) ].
-	^ format wrap: numbers category: (self categoryFor: start to: end)
+	^ format wrap: numbers category: (self writtenCategoryFor: start to: end)
 ]
 
 { #category : 'private' }
@@ -103,4 +103,15 @@ MFNumberRangeFormat >> spaced: aString [
 			  aString first = Character space ifFalse: [ stream space ].
 			  stream nextPutAll: aString.
 			  aString last = Character space ifFalse: [ stream space ] ]
+]
+
+{ #category : 'private' }
+MFNumberRangeFormat >> writtenCategoryFor: someNumberPieces to: otherNumberPieces [
+	"The category whose text stands around the range. In Arabic and Hebrew the word for one day or two days says the number too, so both ends would be lost. The form for all other numbers has a place for them."
+
+	| category |
+	category := self categoryFor: someNumberPieces to: otherNumberPieces.
+	^ (format wrapperHidesNumber: category)
+		  ifTrue: [ 'other' ]
+		  ifFalse: [ category ]
 ]

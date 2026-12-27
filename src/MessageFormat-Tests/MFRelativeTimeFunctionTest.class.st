@@ -57,6 +57,19 @@ MFRelativeTimeFunctionTest >> testNumbers [
 ]
 
 { #category : 'tests' }
+MFRelativeTimeFunctionTest >> testNumbersThatAreNoDistance [
+
+	{
+		Float nan.
+		Float infinity } do: [ :each |
+			self
+				assert: '{$a :pharo:relativeTime unit=day}'
+				with: { ('a' -> each) }
+				writes: '{$a}'
+				errors: #( 'bad-operand' ) ]
+]
+
+{ #category : 'tests' }
 MFRelativeTimeFunctionTest >> testObjects [
 	"A relative time of a program needs no function, and a measure has a unit."
 
@@ -70,6 +83,12 @@ MFRelativeTimeFunctionTest >> testObjects [
 		assert:
 		'.local $a = {-2 :pharo:relativeTime unit=day style=short numeric=auto} {{{$a :pharo:relativeTime}, {$a :unit unitDisplay=long}}}'
 		writes: '2 days ago, -2 days'
+]
+
+{ #category : 'tests' }
+MFRelativeTimeFunctionTest >> testOnlyOneZone [
+
+	self assert: '{|2026-01-01T10:00:00| :pharo:relativeTime from=|2026-01-01T10:00:00+05:00|}' writes: 'in 0 seconds'
 ]
 
 { #category : 'tests' }

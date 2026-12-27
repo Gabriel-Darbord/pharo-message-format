@@ -63,3 +63,19 @@ MFNumberRangeFormatTest >> testSharedParts [
 				 formatFrom: 1000 to: 2000)
 		equals: (self unescaped: '1\u20132\u00A0k')
 ]
+
+{ #category : 'tests' }
+MFNumberRangeFormatTest >> testWordThatSaysTheNumber [
+	"Arabic and Hebrew have a word for one day and for two days, without a place for the number. Both ends of a range must still be seen."
+
+	| arabic hebrew |
+	arabic := (MFUnitFormat locale: 'ar')
+		          unit: 'day';
+		          display: 'long'.
+	hebrew := (MFUnitFormat locale: 'he')
+		          unit: 'day';
+		          display: 'long'.
+	self assert: (arabic formatFrom: -1 to: 1) equals: (self unescaped: '\u200E-1 \u2013 1 \u064A\u0648\u0645').
+	self assert: (hebrew formatFrom: -2 to: 2) equals: (self unescaped: '\u200E-2 \u2013 2 \u05D9\u05DE\u05D9\u05DD').
+	self assert: (hebrew formatFrom: 2 to: 2) equals: (hebrew format: 2)
+]

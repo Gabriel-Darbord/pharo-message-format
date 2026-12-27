@@ -60,11 +60,54 @@ MFUnitUsageFormatTest >> testInfinity [
 ]
 
 { #category : 'tests' }
+MFUnitUsageFormatTest >> testInfinityInAnInverseUnit [
+	"Who needs endless liters comes no mile far, and who needs none drives on for ever."
+
+	| fuel |
+	fuel := self format: 'liter-per-100-kilometer' for: 'vehicle-fuel' in: 'en'.
+	self assert: (fuel format: Float infinity) equals: '0 mpg'.
+	self assert: (fuel format: 0) equals: (self unescaped: '\u221E mpg').
+	self assert: (fuel format: Float nan) equals: 'NaN mpg'
+]
+
+{ #category : 'tests' }
+MFUnitUsageFormatTest >> testInfinityInRanges [
+	"The infinite end chooses the unit, first or last."
+
+	| road |
+	road := self format: 'kilometer' for: 'road' in: 'en'.
+	self assert: (road formatFrom: Float infinity to: 0.001) equals: (self unescaped: '\u221E\u20130.00062 mi').
+	self assert: (road formatFrom: 0.001 to: Float infinity) equals: (self unescaped: '0.00062\u2013\u221E mi')
+]
+
+{ #category : 'tests' }
 MFUnitUsageFormatTest >> testIsKnown [
 	"The unit of the program needs no name when it is converted."
 
 	self assert: (self format: 'megameter' for: 'road' in: 'en') isKnown.
 	self deny: ((MFUnitFormat locale: 'en') unit: 'megameter') isKnown
+]
+
+{ #category : 'tests' }
+MFUnitUsageFormatTest >> testLastUnitIsRoundedOnce [
+	"119 seconds in steps of 50 are 160 seconds. The 40 that are left after 2 minutes are no multiple of 50, and stay."
+
+	| seconds inches |
+	seconds := (self format: 'second' for: 'media' in: 'en')
+		           maximumFractionDigits: 0;
+		           roundingIncrement: 50;
+		           roundingMode: #ceil.
+	inches := (self format: 'inch' for: 'person-height' in: 'en')
+		          maximumFractionDigits: 0;
+		          roundingIncrement: 5.
+	self assert: (seconds format: 119) equals: '2 min, 40 sec'.
+	inches roundingMode: #ceil.
+	self assert: (inches format: 71) equals: '6 ft, 3 in'.
+	inches := (self format: 'inch' for: 'person-height' in: 'en')
+		          maximumFractionDigits: 0;
+		          roundingIncrement: 5;
+		          roundingMode: #floor.
+	self assert: (inches format: -71) equals: '-6 ft, 3 in'
 ]
 
 { #category : 'tests' }

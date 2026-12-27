@@ -75,11 +75,11 @@ MFUnitPreferences >> onlyUnit: aUnit [
 
 { #category : 'accessing' }
 MFUnitPreferences >> preferenceFor: aNumber of: aUnit usage: aUsage [
-	"The units for an amount. A number that is not finite has the largest units."
+	"The units for an amount. A number that is not finite has the largest units, except where infinity becomes zero: liters per kilometer in miles per gallon."
 
 	| ranked |
 	ranked := self preferencesFor: aUnit usage: aUsage.
-	aNumber isInfinite | aNumber isNaN ifTrue: [ ^ ranked first ].
+	(aNumber isNaN or: [ aNumber isInfinite and: [ (aUnit isInverseOf: ranked first units first) not ] ]) ifTrue: [ ^ ranked first ].
 	^ ranked detect: [ :each | each fits: aNumber of: aUnit ] ifNone: [ ranked last ]
 ]
 

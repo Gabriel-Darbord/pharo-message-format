@@ -223,6 +223,8 @@ MFFormatting >> visitExpression: anExpression [
 		        do: [ :error |
 				        value := self fail: error at: anExpression.
 				        value asPart ].
+	"A value can be written more than once, and each error has its own place."
+	value problems do: [ :each | self report: each copy at: anExpression ].
 	self addPart: part for: value
 ]
 

@@ -53,7 +53,7 @@ MFDateRangeFormat >> addedLettersAt: aLetter [
 				  ifTrue: [ 'GyMd' ]
 				  ifFalse: [ 'yMd' ] ].
 	lengths := date rangeLengths.
-	((lengths includesKey: aLetter) or: [ (patterns entryFor: time) isNil ]) ifTrue: [ ^ nil ].
+	(lengths includesKey: aLetter) ifTrue: [ ^ nil ].
 	^ ('dMyG' copyUpTo: aLetter) , aLetter asString reject: [ :each | lengths includesKey: each ]
 ]
 

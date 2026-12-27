@@ -8,7 +8,8 @@ Class {
 		'moment',
 		'options',
 		'settings',
-		'original'
+		'original',
+		'problem'
 	],
 	#category : 'MessageFormat-Core-Values',
 	#package : 'MessageFormat-Core',
@@ -58,6 +59,19 @@ MFDateValue >> original: anObject [
 	original := anObject
 ]
 
+{ #category : 'accessing' }
+MFDateValue >> problem: anErrorOrNil [
+	"Why the calendar of the language could not serve, for a date that no function has seen yet."
+
+	problem := anErrorOrNil
+]
+
+{ #category : 'accessing' }
+MFDateValue >> problems [
+
+	^ problem ifNil: [ #(  ) ] ifNotNil: [ :error | { error } ]
+]
+
 { #category : 'converting' }
 MFDateValue >> rangeTo: aValue [
 
@@ -70,6 +84,7 @@ MFDateValue >> rangeTo: aValue [
 		   settings: settings
 		   context: context)
 		  end: last;
+		  problem: problem;
 		  yourself
 ]
 

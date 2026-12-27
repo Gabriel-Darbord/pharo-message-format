@@ -57,7 +57,8 @@ It takes the largest unit that is there at least once, and cuts the rest:
 - A month is whole when the day of the month is reached. From 31 January to
   28 February there are 4 weeks.
 - Quarters are never chosen.
-- The days are the ones in the time zone of the first date.
+- The days are the ones in the time zone of the first date. When only one of the
+  two dates has a time zone, the clock of the other one is read in that zone.
 - When one of the two dates has no time, only the days count.
 
 CLDR and `Intl` have no rule for this, so the rule is our own. A program with

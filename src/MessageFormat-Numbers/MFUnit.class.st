@@ -20,7 +20,8 @@ Class {
 		'scale',
 		'numerator',
 		'denominator',
-		'systems'
+		'systems',
+		'quantity'
 	],
 	#category : 'MessageFormat-Numbers-Units',
 	#package : 'MessageFormat-Numbers',
@@ -56,12 +57,12 @@ MFUnit >> convert: aNumber to: aUnit [
 	"The exact amount in another unit. Signal an error when the units do not measure the same."
 
 	| amount |
-	amount := self baseAmountOf: aNumber.
-	self reducedForm = aUnit reducedForm ifTrue: [ ^ aUnit amountOf: amount ].
-	(self isInverseOf: aUnit) ifFalse: [
+	(self isConvertibleTo: aUnit) ifFalse: [
 			MFError signal: ('The unit {1} cannot be converted to {2}' format: {
 						 name.
 						 aUnit name }) ].
+	amount := self baseAmountOf: aNumber.
+	(self isInverseOf: aUnit) ifFalse: [ ^ aUnit amountOf: amount ].
 	^ amount isZero
 		  ifTrue: [ Float infinity ]
 		  ifFalse: [ aUnit amountOf: 1 / amount ]
@@ -113,15 +114,17 @@ MFUnit >> initialize [
 
 { #category : 'testing' }
 MFUnit >> isConvertibleTo: aUnit [
+	"The base units alone do not tell: a consumption in cubic meters per meter has the ones of an area."
 
-	^ self reducedForm = aUnit reducedForm or: [ self isInverseOf: aUnit ]
+	^ quantity = aUnit quantity and: [ self reducedForm = aUnit reducedForm or: [ self isInverseOf: aUnit ] ]
 ]
 
 { #category : 'testing' }
 MFUnit >> isInverseOf: aUnit [
-	"Miles per gallon and liters per kilometer say the same, one upside down."
+	"Miles per gallon and liters per kilometer say the same, one upside down. Only a fraction can do so: becquerel counts events per second, and is no other name for a duration."
 
-	^ self reducedForm = aUnit reducedForm reversed
+	^ quantity = aUnit quantity and: [
+		  (self form noneSatisfy: [ :each | each isEmpty ]) and: [ self reducedForm = aUnit reducedForm reversed ] ]
 ]
 
 { #category : 'building' }
@@ -173,6 +176,19 @@ MFUnit >> printOn: aStream [
 				nextPut: $(;
 				nextPutAll: name;
 				nextPut: $) ]
+]
+
+{ #category : 'accessing' }
+MFUnit >> quantity [
+	"What I measure, such as `length`, or nil when CLDR has no name for it."
+
+	^ quantity
+]
+
+{ #category : 'accessing' }
+MFUnit >> quantity: aStringOrNil [
+
+	quantity := aStringOrNil
 ]
 
 { #category : 'accessing' }

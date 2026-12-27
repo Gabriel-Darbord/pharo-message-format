@@ -192,10 +192,42 @@ MFNumberFunctionTest >> testOrdinal [
 ]
 
 { #category : 'tests' }
+MFNumberFunctionTest >> testOrdinalOfAnInfiniteRange [
+	"Infinity has no digits, so no rule finds its category."
+
+	self
+		assert: '.input {$a :number select=ordinal} .match $a one {{one}} * {{other}}'
+		with: { ('a' -> (MFRange from: 1 to: Float infinity)) }
+		writes: 'other'
+]
+
+{ #category : 'tests' }
 MFNumberFunctionTest >> testPercent [
 
 	self assert: '{0.256 :percent} {0.256 :percent maximumFractionDigits=1}' writes: '26% 25.6%'.
 	self assert: '.local $n = {0.01 :percent} .match $n 1 {{exact}} * {{other}}' writes: 'exact'
+]
+
+{ #category : 'tests' }
+MFNumberFunctionTest >> testRangeWithAnotherUnit [
+	"5 meters are no end of a range of dollars, and also none of a range of plain numbers."
+
+	{
+		('{3 :currency currency=USD pharo:to=$meters}' -> '$3.00').
+		('{3 :unit unit=meter pharo:to=$dollars}' -> '3 m').
+		('{3 :unit unit=foot pharo:to=$meters}' -> '3 ft').
+		('{3 :number pharo:to=$meters}' -> '3') } do: [ :each |
+			self
+				assert: each key
+				with: {
+						('meters' -> (MFMeasure number: 5 unit: 'meter')).
+						('dollars' -> (MFAmount number: 5 currency: 'USD')) }
+				writes: each value
+				errors: #( 'bad-option' ) ].
+	self
+		assert: '{3 :unit unit=meter pharo:to=$meters}'
+		with: { ('meters' -> (MFMeasure number: 5 unit: 'meter')) }
+		writes: (self unescaped: '3\u20135 m')
 ]
 
 { #category : 'tests' }

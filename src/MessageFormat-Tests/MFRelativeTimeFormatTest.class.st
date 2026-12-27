@@ -29,6 +29,20 @@ MFRelativeTimeFormatTest >> testNumberingSystem [
 ]
 
 { #category : 'tests' }
+MFRelativeTimeFormatTest >> testNumbersThatAreNoDistance [
+
+	{
+		Float nan.
+		Float infinity.
+		Float infinity negated } do: [ :each |
+			self
+				should: [ (MFRelativeTimeFormat locale: 'en') format: each unit: 'day' ]
+				raise: MFError
+				whoseDescriptionIncludes: 'distance'
+				description: each printString ]
+]
+
+{ #category : 'tests' }
 MFRelativeTimeFormatTest >> testParts [
 
 	self assert: ((MFRelativeTimeFormat locale: 'en') partsFor: (MFDecimal from: -1.5) unit: 'hour') asArray equals: {

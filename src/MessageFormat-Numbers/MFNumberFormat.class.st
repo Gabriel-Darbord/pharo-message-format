@@ -635,6 +635,13 @@ MFNumberFormat >> wrapperFor: aCategory [
 	^ nil
 ]
 
+{ #category : 'testing' }
+MFNumberFormat >> wrapperHidesNumber: aCategory [
+	"Whether the text around the number has no place for it, because its word says the number."
+
+	^ (self wrapperFor: aCategory) ifNil: [ false ] ifNotNil: [ :text | (text includesSubstring: '{0}') not ]
+]
+
 { #category : 'private' }
 MFNumberFormat >> wrapperKind [
 

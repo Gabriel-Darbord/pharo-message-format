@@ -120,6 +120,8 @@ then ICU. This page names what was open, and what the library does.
 - The words such as "yesterday" are used only when the program asks for them, as in `Intl`.
 - A number is rounded to three digits after the sign for decimals. A half goes to the even
   digit, as in ICU.
+- Infinity and `NaN` are no distance in time. They are an error `bad-operand` in a message, as they
+  are an error in `Intl`.
 - A number looks for a word with its exact value: 1.001 with `numeric=auto` is "in 1.001
   days".
 
@@ -134,7 +136,11 @@ then ICU. This page names what was open, and what the library does.
 
 ## Ranges
 
-- The option for the end of a range is our own, `pharo:to`.
+- The option for the end of a range is our own, `pharo:to`. An end with a currency or a unit of its
+  own needs a start with the same one. Otherwise the error is `bad-option`, and only the start is
+  written.
+- Arabic and Hebrew have a word for one day and for two days that says the number too. A range
+  whose plural form is this one takes the form `other`, because both numbers must be seen.
 - A language can lack the plural form of a pair in `pluralRanges`. LDML then takes the form of
   the second number. ICU takes `other`.
 - Two numbers that look the same are written once, with the sign "~" of the language, and with
@@ -148,7 +154,8 @@ then ICU. This page names what was open, and what the library does.
 - When a language has no pattern for the range, the two dates stand in full, with the sign
   between them.
 - A range over two eras shows the year and the era on both sides, also when the message asked
-  only for a day and a month.
+  only for a day and a month. ICU forgets them when the message asks for seconds too, and both
+  sides can then look the same.
 - A few patterns of CLDR have the number of the day in the week, such as `e` in Korean. The week
   starts on the day that `weekData` gives for the region.
 
@@ -164,6 +171,8 @@ then ICU. This page names what was open, and what the library does.
   replace both.
 - In an amount with several units, all but the last are whole numbers, and the ones that are
   zero are not written.
+- A conversion needs two units that measure the same. Liters for 100 kilometers have the base units
+  of an area, and are no area.
 - The larger end of a range chooses the unit for both.
 - A number of the scale of Beaufort is converted from the middle of its range of speeds, as
   in ICU. It is not combined with other units.

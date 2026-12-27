@@ -52,19 +52,32 @@ MFDateTimeFunction >> allowedValues [
 
 { #category : 'private' }
 MFDateTimeFunction >> calendarFor: aCall settings: settings [
-	"The one of the option, of the function before, or of the name of the language. The date is still written when it cannot serve, because the Gregorian calendar is known in all countries."
+	"The one of the option, of the function before, or of the name of the language."
 
-	| calendar |
+	^ self
+		  calendarFrom: [
+				  (aCall hasOption: 'calendar')
+					  ifTrue: [ settings at: 'calendar' put: (MFCalendar named: (aCall textAt: 'calendar' ifAbsent: [ '' ])) ]
+					  ifFalse: [ settings at: 'calendar' ifAbsent: [ MFCalendar for: aCall locale ] ] ]
+		  in: aCall locale
+		  onProblem: [ :error |
+				  aCall report: error.
+				  settings at: 'calendar' put: MFCalendar gregorian ]
+]
+
+{ #category : 'private' }
+MFDateTimeFunction >> calendarFrom: aBlock in: aLocale onProblem: anotherBlock [
+	"The calendar that aBlock answers. The date is still written when it cannot serve, because the Gregorian calendar is known in all countries. The other block has the error to report."
+
 	^ [
-		  calendar := (aCall hasOption: 'calendar')
-			              ifTrue: [ settings at: 'calendar' put: (MFCalendar named: (aCall textAt: 'calendar' ifAbsent: [ '' ])) ]
-			              ifFalse: [ settings at: 'calendar' ifAbsent: [ MFCalendar for: aCall locale ] ].
-		  calendar checkDataOf: aCall locale.
+		  | calendar |
+		  calendar := aBlock value.
+		  calendar checkDataOf: aLocale.
 		  calendar ]
 		  on: MFUnsupportedCalendar , MFMissingData
 		  do: [ :error |
-				  aCall report: (MFUnsupportedOperation reason: error messageText).
-				  settings at: 'calendar' put: MFCalendar gregorian ]
+				  anotherBlock value: (MFUnsupportedOperation reason: error messageText).
+				  MFCalendar gregorian ]
 ]
 
 { #category : 'accessing' }
@@ -188,11 +201,18 @@ MFDateTimeFunction >> valueOf: aName among: allowed in: aCall [
 MFDateTimeFunction >> valueOf: aMoment in: aContext [
 	"The value of a date of the program that has no function in the message."
 
-	^ self
-		  valueOf: aMoment
-		  options: self newOptions
-		  settings: Dictionary new
-		  in: aContext
+	| options problem value |
+	options := self newOptions.
+	options calendar:
+		(self calendarFrom: [ MFCalendar for: aContext locale ] in: aContext locale onProblem: [ :error | problem := error ]).
+	value := self
+		         valueOf: aMoment
+		         options: options
+		         settings: Dictionary new
+		         in: aContext.
+	^ value
+		  problem: problem;
+		  yourself
 ]
 
 { #category : 'converting' }

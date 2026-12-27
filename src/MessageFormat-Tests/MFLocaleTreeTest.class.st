@@ -83,6 +83,15 @@ MFLocaleTreeTest >> testParentsOfCldr [
 ]
 
 { #category : 'tests' }
+MFLocaleTreeTest >> testPrivateUse [
+	"What follows `x` belongs to a program, also when it looks like an extension."
+
+	self assert: ((MFLocaleId from: 'en-x-u-ca-hebrew') keywordAt: 'ca') isNil.
+	self assert: ((MFLocaleId from: 'en-u-ca-hebrew-x-u-rg-frzzzz') keywordAt: 'ca') equals: 'hebrew'.
+	self assert: ((MFLocaleId from: 'en-u-ca-hebrew-x-u-rg-frzzzz') keywordAt: 'rg') isNil
+]
+
+{ #category : 'tests' }
 MFLocaleTreeTest >> testRegionOfTheLanguageItself [
 
 	self assertBestNames: #( 'en-US' 'en' 'fr-FR' 'fr' 'de-DE' 'de' )

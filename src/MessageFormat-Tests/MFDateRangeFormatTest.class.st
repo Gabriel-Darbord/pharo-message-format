@@ -22,6 +22,26 @@ MFDateRangeFormatTest >> assert: aSkeleton from: aString to: anotherString in: a
 ]
 
 { #category : 'tests' }
+MFDateRangeFormatTest >> testErasAndTimesWithSeconds [
+	"CLDR has no ranges of times with seconds. Both dates still get the year and the era, or they would look the same."
+
+	| format |
+	format := MFDateRangeFormat locale: (self locale: 'en') skeleton: 'MMMdjms' calendar: (MFCalendar named: 'japanese').
+	self
+		assert:
+			((self plain: (format textFrom: (MFMoment readFrom: '1989-05-01T04:12:34') to: (MFMoment readFrom: '2019-05-01T04:12:34')))
+				 copyReplaceAll: (Character codePoint: 16r2009) asString
+				 with: ' ')
+		equals: (self unescaped: 'May 1, 1 Heisei, 4:12:34 AM \u2013 May 1, 1 Reiwa, 4:12:34 AM').
+	self
+		assert: 'djms'
+		from: '2026-01-10T04:12:34'
+		to: '2026-02-10T04:12:34'
+		in: 'en'
+		writes: '1/10, 4:12:34 AM \u2013 2/10, 4:12:34 AM'
+]
+
+{ #category : 'tests' }
 MFDateRangeFormatTest >> testFinerPartsOfTheDay [
 	"The rules of Chinese serve all its scripts."
 

@@ -29,12 +29,13 @@ Class {
 
 { #category : 'private' }
 MFUnitUsageFormat >> convert: aDecimal with: aPreference [
-	"In the largest unit."
+	"In the largest unit. Infinity stays infinity, or becomes zero in an inverse unit."
 
-	| number |
-	aDecimal isFinite ifFalse: [ ^ aDecimal ].
-	number := self sourceUnit convert: aDecimal asNumber to: aPreference units first.
-	^ (number isZero and: [ aDecimal magnitude isZero ])
+	| target number |
+	target := aPreference units first.
+	(aDecimal isFinite or: [ aDecimal special = #infinity and: [ self sourceUnit isInverseOf: target ] ]) ifFalse: [ ^ aDecimal ].
+	number := self sourceUnit convert: aDecimal asNumber to: target.
+	^ (number isZero and: [ aDecimal isFinite and: [ aDecimal magnitude isZero ] ])
 		  ifTrue: [ aDecimal ]
 		  ifFalse: [ MFDecimal from: number ]
 ]
@@ -69,7 +70,7 @@ MFUnitUsageFormat >> formatFor: aPreference [
 
 { #category : 'private' }
 MFUnitUsageFormat >> formatMixed: aDecimal with: aPreference [
-	"The first unit that is written has the sign of the number."
+	"The first unit that is written has the sign of the number. The last amount is rounded already."
 
 	| lastFormat amounts written |
 	lastFormat := format forUnit: aPreference units last name step: aPreference step.
@@ -77,6 +78,7 @@ MFUnitUsageFormat >> formatMixed: aDecimal with: aPreference [
 		           amountsOf: aDecimal magnitude
 		           of: self sourceUnit
 		           round: [ :number | (lastFormat precision round: number negative: aDecimal isNegative) value ].
+	lastFormat keepDigitsOf: amounts last.
 	written := OrderedCollection new.
 	aPreference units with: amounts do: [ :unit :amount |
 			amount isZero ifFalse: [
@@ -122,6 +124,16 @@ MFUnitUsageFormat >> joinAll: someFormattedNumbers [
 ]
 
 { #category : 'private' }
+MFUnitUsageFormat >> largerOf: aDecimal and: anotherDecimal [
+	"The one that is further from zero. An end that is not finite is larger than all others, in any order."
+
+	aDecimal isFinite ifFalse: [ ^ aDecimal ].
+	^ (anotherDecimal isFinite and: [ aDecimal magnitude >= anotherDecimal magnitude ])
+		  ifTrue: [ aDecimal ]
+		  ifFalse: [ anotherDecimal ]
+]
+
+{ #category : 'private' }
 MFUnitUsageFormat >> mixedPartsFrom: aDecimal to: anotherDecimal with: aPreference [
 	"Nothing is shared: `5 ft, 2 in - 6 ft, 1 in` would not be clear otherwise."
 
@@ -136,9 +148,7 @@ MFUnitUsageFormat >> mixedPartsFrom: aDecimal to: anotherDecimal with: aPreferen
 MFUnitUsageFormat >> partsFrom: aDecimal to: anotherDecimal [
 
 	| preference |
-	preference := self preferenceFor: (anotherDecimal magnitude > aDecimal magnitude | anotherDecimal isFinite not
-			               ifTrue: [ anotherDecimal ]
-			               ifFalse: [ aDecimal ]).
+	preference := self preferenceFor: (self largerOf: aDecimal and: anotherDecimal).
 	preference units size > 1 ifTrue: [ ^ self mixedPartsFrom: aDecimal to: anotherDecimal with: preference ].
 	^ (self formatFor: preference)
 		  partsFrom: (self convert: aDecimal with: preference)

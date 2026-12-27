@@ -72,9 +72,10 @@ MFListFormat >> initialize [
 
 { #category : 'accessing' }
 MFListFormat >> locale: aLocale [
+	"An older name of a language, such as `iw` for `he`, has the same rules."
 
 	locale := aLocale.
-	joiner := MFListJoiner for: aLocale id language
+	joiner := MFListJoiner for: aLocale fullId language
 ]
 
 { #category : 'formatting' }

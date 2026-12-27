@@ -47,7 +47,8 @@ MFUnitTableTest >> testInverse [
 				 from: 'mile-per-gallon'
 				 to: 'liter-per-100-kilometer')
 		equals: 5.
-	self assert: (self convert: 0 from: 'liter-per-100-kilometer' to: 'mile-per-gallon') isInfinite
+	self assert: (self convert: 0 from: 'liter-per-100-kilometer' to: 'mile-per-gallon') isInfinite.
+	self assert: (self convert: Float infinity from: 'liter-per-100-kilometer' to: 'mile-per-gallon') equals: 0
 ]
 
 { #category : 'tests' }
@@ -102,6 +103,20 @@ MFUnitTableTest >> testTemperatures [
 	self assert: (self convert: 212 from: 'fahrenheit' to: 'celsius') equals: 100.
 	self assert: (self convert: -40 from: 'celsius' to: 'fahrenheit') equals: -40.
 	self assert: (self convert: 9 from: 'watt-per-fahrenheit' to: 'watt-per-celsius') equals: 81 / 5
+]
+
+{ #category : 'tests' }
+MFUnitTableTest >> testUnitsOfOtherQuantities [
+	"The base units of a consumption can be reduced to the ones of an area, and becquerel counts per second. They still measure something else."
+
+	#( #( 'liter-per-100-kilometer' 'square-meter' ) #( 'mile-per-gallon' 'square-meter' ) #( 'second' 'becquerel' )
+	   #( 'becquerel' 'second' ) #( 'hertz' 'becquerel' ) ) do: [ :each |
+			self
+				should: [ self convert: 2 from: each first to: each last ]
+				raise: MFError
+				whoseDescriptionIncludes: 'cannot be converted'
+				description: each first ].
+	self assert: (self convert: 1 from: 'kilowatt-hour-per-kilometer' to: 'joule-per-meter') equals: 3600
 ]
 
 { #category : 'private' }

@@ -84,13 +84,15 @@ MFLocaleData class >> repositoryDirectories [
 
 { #category : 'calendars' }
 MFLocaleData >> addCalendarSections: names [
-	"Read some sections of the files that are loaded."
+	"Read some sections of the files that are loaded. All files are read before anything changes, so a file that fails leaves me as I was."
 
-	| read |
-	read := [ :file | self readFile: file select: [ :each | names includes: each ] ].
+	| select supplemental added |
+	select := [ :each | names includes: each ].
+	supplemental := self readFile: 'supplemental' select: select.
+	added := records collect: [ :each | self readFile: each name select: select ].
+	sections addAll: supplemental.
+	records keysAndValuesDo: [ :name :record | record addSections: (added at: name) ].
 	calendars addAll: names.
-	sections addAll: (read value: 'supplemental').
-	records do: [ :each | each addSections: (read value: each name) ].
 	self flush
 ]
 

@@ -230,7 +230,13 @@ MFUnitTable >> simpleUnitNamed: aString [
 MFUnitTable >> unitNamed: aString [
 	"Signal an error for a name that has an unknown part."
 
-	^ units at: aString ifAbsentPut: [ (self readUnit: (self currentNameFor: aString)) name: aString ]
+	^ units at: aString ifAbsentPut: [
+			  | unit |
+			  unit := self readUnit: (self currentNameFor: aString).
+			  unit
+				  name: aString;
+				  quantity: (self quantityOf: unit);
+				  yourself ]
 ]
 
 { #category : 'reading' }

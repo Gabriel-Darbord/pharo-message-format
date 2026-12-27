@@ -91,6 +91,7 @@ MFRelativeTimeFunction >> resolve: aCall [
 				          relative := self relativeTimeOf: operand for: aCall.
 				          settings at: 'unit' put: relative unit.
 				          MFDecimal from: relative number ].
+	number isFinite ifFalse: [ ^ MFBadOperand signal: 'No time is an infinite number of units away, and none is NaN' ].
 	settings at: 'unit' ifAbsentPut: [ self unitOf: operand for: aCall ].
 	^ MFRelativeTimeValue
 		  number: number

@@ -86,6 +86,32 @@ MFLocaleDataTest >> testLoadCalendar [
 ]
 
 { #category : 'tests' }
+MFLocaleDataTest >> testLoadCalendarAfterAFailure [
+	"A file that cannot be read leaves the data as they were, so the calendar can be loaded later."
+
+	| directory data file text |
+	directory := FileSystem memory root.
+	#( 'supplemental.jsonl' 'root.jsonl' 'en.jsonl' 'en-001.jsonl' 'en-GB.jsonl' ) do: [ :each |
+		directory / each writeStreamDo: [ :stream | stream nextPutAll: (MFLocaleData defaultDirectory / each) contents ] ].
+	data := (MFLocaleData on: directory)
+		        load: 'en-GB';
+		        yourself.
+	#( 'supplemental.jsonl' 'en.jsonl' ) do: [ :each |
+			file := directory / each.
+			text := file contents.
+			file delete.
+			self should: [ data loadCalendar: 'hebrew' ] raise: MFMissingData.
+			self should: [ data checkCalendar: 'hebrew' ] raise: MFMissingData.
+			file writeStreamDo: [ :stream | stream nextPutAll: text ] ].
+	data loadCalendar: 'hebrew'.
+	MFLocaleData current: data.
+	self
+		assert: ((MessageFormat locale: 'en-GB' source: '{$d :date calendar=hebrew}') format:
+				 { ('d' -> (Date year: 2026 month: 7 day: 1)) } asDictionary)
+		equals: '16 Tamuz 5786'
+]
+
+{ #category : 'tests' }
 MFLocaleDataTest >> testLoadOneRegionWithItsParents [
 
 	| data |

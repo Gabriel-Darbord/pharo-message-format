@@ -107,7 +107,7 @@ MFCalendar >> dateOf: aDate [
 { #category : 'private' }
 MFCalendar >> dateYear: aYear month: aMonth day: aDay [
 
-	(aDay between: 1 and: aMonth length) ifFalse: [
+	(aDay isInteger and: [ aDay between: 1 and: aMonth length ]) ifFalse: [
 			MFError signal: ('The month {1} of the year {2} in the calendar {3} has no day {4}' format: {
 						 aMonth code.
 						 aYear.
@@ -197,6 +197,7 @@ MFCalendar >> setName: aString [
 MFCalendar >> year: aNumber [
 	"The year with its months."
 
+	aNumber isInteger ifFalse: [ MFError signal: ('{1} is not a year' format: { aNumber }) ].
 	^ MFCalendarYear calendar: self number: aNumber months: (self monthsOfYear: aNumber)
 ]
 

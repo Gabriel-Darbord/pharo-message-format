@@ -88,7 +88,7 @@ MFNumberFunction >> discardedSettings [
 
 { #category : 'private' }
 MFNumberFunction >> endFrom: operand settings: settings call: aCall [
-	"The last number of a range, or nil. It comes from the option `pharo:to`, or from an operand that is a range."
+	"The last number of a range, or nil. It comes from the option `pharo:to`, or from an operand that is a range. An end with a currency or a unit fits only a range that has the same one: 5 meters are neither 5 dollars nor the number 5."
 
 	| value |
 	value := aCall options at: 'pharo:to' ifAbsent: [ ^ operand end ].
@@ -99,8 +99,8 @@ MFNumberFunction >> endFrom: operand settings: settings call: aCall [
 				^ nil ].
 	#( 'currency' 'unit' ) do: [ :each |
 			value settings at: each ifPresent: [ :own |
-					(settings at: each ifAbsent: [ own ]) = own ifFalse: [
-							aCall badOption: 'pharo:to' reason: ('the number has another {1}' format: { each }).
+					(settings at: each ifAbsent: [ nil ]) = own ifFalse: [
+							aCall badOption: 'pharo:to' reason: ('the start of the range has another {1}, or none' format: { each }).
 							^ nil ] ] ].
 	^ value
 ]

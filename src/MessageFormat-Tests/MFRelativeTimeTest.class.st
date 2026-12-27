@@ -104,6 +104,17 @@ MFRelativeTimeTest >> testLargeUnits [
 ]
 
 { #category : 'tests' }
+MFRelativeTimeTest >> testOnlyOneZone [
+	"A clock without a zone is read in the zone of the other date, whichever comes first."
+
+	| floating zoned |
+	floating := MFMoment readFrom: '2026-01-01T10:00:00'.
+	zoned := MFMoment readFrom: '2026-01-01T12:00:00+05:00'.
+	self assert: (MFRelativeTime from: floating to: zoned) equals: (MFRelativeTime number: 2 unit: 'hour').
+	self assert: (MFRelativeTime from: zoned to: floating) equals: (MFRelativeTime number: -2 unit: 'hour')
+]
+
+{ #category : 'tests' }
 MFRelativeTimeTest >> testSmallUnits [
 
 	self

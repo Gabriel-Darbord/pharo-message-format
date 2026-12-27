@@ -142,6 +142,13 @@ MFValue >> part: aPart [
 		  yourself
 ]
 
+{ #category : 'accessing' }
+MFValue >> problems [
+	"The errors to report when I am written without a function, although I have a text. A function reports its own at once."
+
+	^ #(  )
+]
+
 { #category : 'converting' }
 MFValue >> rangeTo: aValue [
 	"The range that starts with me."

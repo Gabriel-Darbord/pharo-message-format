@@ -44,12 +44,13 @@ MFRelativeTime class >> from: aDate to: anotherDate [
 	- then the days of the calendar, so that Monday at 23:00 and Wednesday at 01:00 are 2 days apart;
 	- from 7 days in weeks, from one whole month in months, from 12 months in years.
 	A month is whole when the day of the month is reached: from 31 January to 28 February there are 4 weeks. Quarters are never chosen.
-	The days are the ones in the time zone of the first date. When one of the two has no time, only the days count."
+	The days are the ones in the time zone of the first date. When only one of the two has a time zone, the clock of the other one is read in that zone. When one of the two has no time, only the days count."
 
 	| start end |
 	start := aDate asMessageMoment.
 	end := anotherDate asMessageMoment.
-	(start isFloating or: [ end isFloating ]) ifFalse: [ end := end inZone: start zone ].
+	start := self zoned: start as: end.
+	start isFloating ifFalse: [ end := end inZone: start zone ].
 	^ (self timeFrom: start to: end) ifNil: [ self daysFrom: start to: end ]
 ]
 
@@ -83,6 +84,15 @@ MFRelativeTime class >> timeFrom: start to: end [
 	seconds abs < 3600 ifTrue: [ ^ self number: (seconds quo: 60) unit: 'minute' ].
 	(seconds abs < 86400 or: [ start julianDay = end julianDay ]) ifTrue: [ ^ self number: (seconds quo: 3600) unit: 'hour' ].
 	^ nil
+]
+
+{ #category : 'private' }
+MFRelativeTime class >> zoned: aMoment as: anotherMoment [
+	"A moment without a zone, in the zone of the other one. Its clock stays."
+
+	^ (aMoment isFloating and: [ anotherMoment isFloating not ])
+		  ifTrue: [ aMoment inZone: anotherMoment zone ]
+		  ifFalse: [ aMoment ]
 ]
 
 { #category : 'comparing' }

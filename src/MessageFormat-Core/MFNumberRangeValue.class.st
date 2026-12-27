@@ -16,9 +16,10 @@ Class {
 MFNumberRangeValue >> category [
 	"CLDR has no rules for ranges of ordinals: the end decides then."
 
-	^ self isOrdinal
-		  ifTrue: [ self numberFormat ordinalCategoryOf: (self numberFormat formatDecimal: end number) number ]
-		  ifFalse: [ self numberFormat categoryFrom: number to: end number ]
+	self isOrdinal ifFalse: [ ^ self numberFormat categoryFrom: number to: end number ].
+	^ (self numberFormat formatDecimal: end number) number
+		  ifNil: [ 'other' ]
+		  ifNotNil: [ :digits | self numberFormat ordinalCategoryOf: digits ]
 ]
 
 { #category : 'accessing' }

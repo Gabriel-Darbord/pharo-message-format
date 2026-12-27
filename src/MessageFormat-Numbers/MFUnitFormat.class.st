@@ -139,6 +139,13 @@ MFUnitFormat >> isKnown [
 	^ (self formsOf: unit) isNotNil or: [ self perParts isNotNil ]
 ]
 
+{ #category : 'accessing' }
+MFUnitFormat >> keepDigitsOf: aNumber [
+	"I write a number that was rounded before, together with larger units. To round it again could change it: of 160 seconds in steps of 50, 2 minutes and 40 seconds stay."
+
+	precision := self precision exactFor: aNumber
+]
+
 { #category : 'private' }
 MFUnitFormat >> makeWrapperFor: aCategory [
 	"A unit such as `liter-per-hour` often has no name of its own. The names of both parts are then put together."

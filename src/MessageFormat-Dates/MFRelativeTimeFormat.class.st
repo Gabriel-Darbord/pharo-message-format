@@ -113,18 +113,17 @@ MFRelativeTimeFormat >> numeric: aSymbol [
 
 { #category : 'formatting' }
 MFRelativeTimeFormat >> partsFor: aDecimal unit: aString [
-	"The parts of the text, as the ones of a number."
+	"The parts of the text, as the ones of a number. Signal an error for infinity and for what is not a number."
 
 	| forms formatted patterns pattern |
+	aDecimal isFinite ifFalse: [ MFError signal: ('{1} is not a distance in time' format: { aDecimal asNumber }) ].
 	forms := self formsFor: aString.
 	(self wordFor: aDecimal in: forms) ifNotNil: [ :word | ^ OrderedCollection with: #literal -> word ].
 	patterns := forms at: (aDecimal isNegative
 			             ifTrue: [ 'past' ]
 			             ifFalse: [ 'future' ]).
 	formatted := numberFormat formatDecimal: aDecimal.
-	pattern := patterns
-		           at: (formatted number ifNil: [ 'other' ] ifNotNil: [ :number | numberFormat categoryOf: number ])
-		           ifAbsent: [ patterns at: 'other' ].
+	pattern := patterns at: (numberFormat categoryOf: formatted number) ifAbsent: [ patterns at: 'other' ].
 	^ (locale
 		   at: {
 				   #template.

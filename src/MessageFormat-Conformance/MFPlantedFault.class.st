@@ -29,15 +29,23 @@ Class {
 
 { #category : 'planting' }
 MFPlantedFault class >> in: aClass at: aSelector answering: aBlock during: anotherBlock [
-	"The answer of anotherBlock."
+	"The answer of anotherBlock. The method comes back also when the fault cannot be planted."
 
 	| methods method |
 	methods := aClass methodDict.
 	method := methods at: aSelector.
-	methods at: aSelector put: (self new
-			 setMethod: method block: aBlock;
-			 yourself).
-	^ anotherBlock ensure: [ methods at: aSelector put: method ]
+	^ [
+		  methods at: aSelector put: (self new
+				   setMethod: method block: aBlock;
+				   yourself).
+		  anotherBlock value ] ensure: [ methods at: aSelector put: method ]
+]
+
+{ #category : 'initialization' }
+MFPlantedFault >> cachePragmas [
+	"In Pharo 13 the dictionary of the methods asks for this. The cache keeps the pragmas of the method itself."
+
+	
 ]
 
 { #category : 'evaluating' }

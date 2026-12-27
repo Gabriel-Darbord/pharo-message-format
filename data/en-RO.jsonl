@@ -1,1 +1,1 @@
-{"numbers":{"latn":{"currency":{"accounting":"#,##0.00 ¤;(#,##0.00 ¤)","accounting-alpha":"#,##0.00 ¤;(#,##0.00 ¤)"},"symbols":{"decimal":",","group":"."}}}}
+{"numbers":{"arab":{"currency":{"accounting":"#,##0.00 ¤"}},"latn":{"currency":{"accounting":"#,##0.00 ¤;(#,##0.00 ¤)","accounting-alpha":"#,##0.00 ¤;(#,##0.00 ¤)"},"symbols":{"decimal":",","group":"."}}}}

@@ -66,6 +66,13 @@ MFNumberFunction >> checkSelection: aCall settings: settings [
 ]
 
 { #category : 'private' }
+MFNumberFunction >> checkSettings: settings for: aCall [
+	"Report and remove what does not go together. My subclasses have more to check."
+
+	self checkLimits: settings for: aCall
+]
+
+{ #category : 'private' }
 MFNumberFunction >> comparableNumberFor: aDecimal [
 	"The number that the keys of variants are compared with."
 
@@ -77,6 +84,25 @@ MFNumberFunction >> discardedSettings [
 	"The options of the operand that I do not take over."
 
 	^ #(  )
+]
+
+{ #category : 'private' }
+MFNumberFunction >> endFrom: operand settings: settings call: aCall [
+	"The last number of a range, or nil. It comes from the option `pharo:to`, or from an operand that is a range."
+
+	| value |
+	value := aCall options at: 'pharo:to' ifAbsent: [ ^ operand end ].
+	[ value := value asNumberValue ]
+		on: MFBadOperand
+		do: [ :error |
+				aCall badOption: 'pharo:to' reason: 'the value is not a number'.
+				^ nil ].
+	#( 'currency' 'unit' ) do: [ :each |
+			value settings at: each ifPresent: [ :own |
+					(settings at: each ifAbsent: [ own ]) = own ifFalse: [
+							aCall badOption: 'pharo:to' reason: ('the number has another {1}' format: { each }).
+							^ nil ] ] ].
+	^ value
 ]
 
 { #category : 'accessing' }
@@ -147,7 +173,9 @@ MFNumberFunction >> read: aName value: aValue into: settings for: aCall [
 	"Keep the value of an option when it is one of the allowed ones."
 
 	| allowed text |
-	aName = 'pharo:numberingSystem' ifTrue: [ ^ self readNumberingSystem: aValue into: settings for: aCall ].
+	aName = 'pharo:numberingSystem' ifTrue: [
+			(aCall numberingSystemIfAbsent: [ nil ]) ifNotNil: [ :system | settings at: aName put: system ].
+			^ self ].
 	allowed := allowedValues at: aName ifAbsent: [ ^ self ].
 	(aName = 'select' and: [ (aCall isLiteral: aName) not ]) ifTrue: [ ^ self ].
 	text := aValue optionText.
@@ -157,35 +185,29 @@ MFNumberFunction >> read: aName value: aValue into: settings for: aCall [
 		ifNone: [ aCall badOption: aName reason: ('`{1}` is not allowed' format: { text }) ]
 ]
 
-{ #category : 'private' }
-MFNumberFunction >> readNumberingSystem: aValue into: settings for: aCall [
-
-	| system |
-	system := aValue optionText.
-	(aCall locale data digitsOf: system)
-		ifNil: [ aCall badOption: 'pharo:numberingSystem' reason: ('`{1}` is not known' format: { system }) ]
-		ifNotNil: [ settings at: 'pharo:numberingSystem' put: system ]
-]
-
 { #category : 'resolving' }
 MFNumberFunction >> resolve: aCall [
 
-	| operand settings isSelectable |
+	| operand settings isSelectable end value |
 	operand := aCall numberOperand.
 	settings := self settingsFrom: operand.
 	isSelectable := self checkSelection: aCall settings: settings.
-	aCall options keysAndValuesDo: [ :name :value |
+	aCall options keysAndValuesDo: [ :name :value2 |
 			self
 				read: name
-				value: value
+				value: value2
 				into: settings
 				for: aCall ].
-	self checkLimits: settings for: aCall.
-	^ (self
-		   valueOf: (self numberFrom: operand settings: settings call: aCall)
-		   settings: settings
-		   from: operand
-		   for: aCall)
+	self checkSettings: settings for: aCall.
+	end := (self endFrom: operand settings: settings call: aCall) ifNotNil: [ :last |
+		       MFNumberValue number: (self numberFrom: last settings: settings copy call: aCall) ].
+	value := self
+		         valueOf: (self numberFrom: operand settings: settings call: aCall)
+		         settings: settings
+		         from: operand
+		         for: aCall.
+	end ifNotNil: [ value := value rangeTo: end ].
+	^ value
 		  isSelectable: isSelectable;
 		  yourself
 ]

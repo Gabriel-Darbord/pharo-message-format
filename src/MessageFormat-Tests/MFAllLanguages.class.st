@@ -23,5 +23,7 @@ MFAllLanguages >> setUp [
 
 	super setUp.
 	data := MFLocaleData on: MFLocaleData defaultDirectory.
-	data loadAll
+	data
+		loadAll;
+		loadAllCalendars
 ]

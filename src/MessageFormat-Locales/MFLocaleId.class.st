@@ -104,19 +104,19 @@ MFLocaleId >> printOn: aStream [
 
 { #category : 'reading' }
 MFLocaleId >> readExtensions: aCollection [
-	"Read the keywords after `u`. Other extensions say nothing that a message needs."
+	"Read the keywords after `u`. A value can have several parts: `islamic-umalqura`. The first of two equal keywords counts. Other extensions say nothing that a message needs."
 
 	| isUnicode key |
 	isUnicode := false.
 	aCollection do: [ :each |
-			isUnicode := each size = 1
-				             ifTrue: [ each asLowercase = 'u' ]
-				             ifFalse: [ isUnicode ].
-			(isUnicode and: [ each size = 2 ])
-				ifTrue: [ key := each asLowercase ]
-				ifFalse: [
-						(isUnicode and: [ each size > 2 and: [ key isNotNil and: [ (keywords includesKey: key) not ] ] ]) ifTrue: [
-							keywords at: key put: each asLowercase ] ] ]
+			| part |
+			part := each asLowercase.
+			part size = 1 ifTrue: [
+					isUnicode := part = 'u'.
+					key := nil ].
+			(isUnicode and: [ part size = 2 ]) ifTrue: [ key := (keywords includesKey: part) ifFalse: [ part ] ].
+			(key isNotNil and: [ part size > 2 ]) ifTrue: [
+				keywords at: key put: (keywords at: key ifPresent: [ :value | value , '-' , part ] ifAbsent: [ part ]) ] ]
 ]
 
 { #category : 'reading' }

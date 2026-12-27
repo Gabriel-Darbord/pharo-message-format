@@ -165,7 +165,7 @@ MFCurrencyFormat >> nameFor: aCategory [
 MFCurrencyFormat >> needsSpaceBetween: aCharacter and: aDigit [
 	"Not when the character of the currency is a symbol or a space. The block 20A0 to 20CF has only signs of currencies; Unicode still adds some that Pharo does not know, such as the one of the som."
 
-	(Unicode isDecimalDigit: aDigit) ifFalse: [ ^ false ].
+	(self symbols isDigit: aDigit) ifFalse: [ ^ false ].
 	(aCharacter codePoint between: 16r20A0 and: 16r20CF) ifTrue: [ ^ false ].
 	^ (#( #isCurrencySymbol: #isMathSymbol: #isModifierSymbol: #isOtherSymbol: #isSpaceSeparator: ) anySatisfy: [ :each |
 		   Unicode perform: each with: aCharacter ]) not

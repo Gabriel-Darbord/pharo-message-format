@@ -1,2 +1,2 @@
 {"currencies":{"NOK":{"symbol":"kr"}}}
-{"numbers":{"latn":{"percent":"#,##0 %","symbols":{"decimal":",","group":" "}}}}
+{"numbers":{"arab":{"percent":"#,##0%"},"latn":{"percent":"#,##0 %","symbols":{"decimal":",","group":" "}}}}

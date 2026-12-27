@@ -64,12 +64,48 @@ MFLocaleDataTest >> testLoadALanguageWithItsRegions [
 ]
 
 { #category : 'tests' }
+MFLocaleDataTest >> testLoadCalendar [
+	"It counts for the languages before it and after it."
+
+	| data hebrew |
+	data := self newData.
+	data load: 'en'.
+	self
+		should: [ data checkCalendar: 'hebrew' ]
+		raise: MFMissingData
+		whoseDescriptionIncludes: 'loadCalendar: ''hebrew'''
+		description: 'The text says what to do'.
+	data loadCalendar: 'hebrew'.
+	data load: 'fr'.
+	data checkCalendar: 'hebrew'.
+	#( 'en' 'fr' ) do: [ :each |
+			hebrew := (data localeNamed: each) sectionAt: 'dates' in: 'hebrew'.
+			self assert: hebrew size > 5 ].
+	self should: [ data checkCalendar: 'coptic' ] raise: MFMissingData.
+	self should: [ data loadCalendar: 'klingon' ] raise: MFMissingData
+]
+
+{ #category : 'tests' }
 MFLocaleDataTest >> testLoadOneRegionWithItsParents [
 
 	| data |
 	data := self newData.
 	data load: #( 'es-MX' 'zh-TW' ).
 	self assert: data loadedNames equals: #( 'es' 'es-419' 'es-MX' 'root' 'zh-Hant' )
+]
+
+{ #category : 'tests' }
+MFLocaleDataTest >> testSizeOfSections [
+
+	| data names |
+	data := self newData.
+	data load: 'en'.
+	self assert: (data sizeInBytesOf: #( 'calendar-hebrew' )) equals: 0.
+	data loadCalendar: 'hebrew'.
+	names := #( 'lists' 'calendar-hebrew' 'pluralRanges' ).
+	names do: [ :each | self assert: (data sizeInBytesOf: { each }) > 0 ].
+	self assert: (data sizeInBytesOf: names) equals: (names sumNumbers: [ :each | data sizeInBytesOf: { each } ]).
+	self assert: (data sizeInBytesOf: names) < data sizeInBytes
 ]
 
 { #category : 'tests' }

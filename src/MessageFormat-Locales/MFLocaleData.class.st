@@ -6,6 +6,8 @@ I hold the data of CLDR for the languages that a program loaded. My files are in
 `MFLocaleData current load: #( 'fr' 'ar' )`
 
 A language comes with its regions, such as `fr-CA`, and with its parents. The text of the files stays compressed in the image. A section is read when a message needs it, and `flush` forgets what was read.
+
+The names of the Gregorian calendar are always there. The ones of another calendar are read for all loaded languages with `MFLocaleData current loadCalendar: 'hebrew'`.
 "
 Class {
 	#name : 'MFLocaleData',
@@ -16,7 +18,8 @@ Class {
 		'values',
 		'records',
 		'locales',
-		'tree'
+		'tree',
+		'calendars'
 	],
 	#classInstVars : [
 		'current',
@@ -79,11 +82,41 @@ MFLocaleData class >> repositoryDirectories [
 		  thenCollect: [ :each | each location asFileReference / 'data' ]
 ]
 
+{ #category : 'calendars' }
+MFLocaleData >> addCalendarSections: names [
+	"Read some sections of the files that are loaded."
+
+	| read |
+	read := [ :file | self readFile: file select: [ :each | names includes: each ] ].
+	calendars addAll: names.
+	sections addAll: (read value: 'supplemental').
+	records do: [ :each | each addSections: (read value: each name) ].
+	self flush
+]
+
 { #category : 'accessing' }
 MFLocaleData >> availableNames [
 	"The names of the locales that have a file."
 
 	^ self supplementalAt: 'locales'
+]
+
+{ #category : 'calendars' }
+MFLocaleData >> checkCalendar: aString [
+	"Signal an error when the names and patterns of a calendar are not loaded."
+
+	(calendars includes: 'calendar-' , aString) ifFalse: [
+			MFMissingData signal:
+				('The calendar {1} is not loaded. Load it with: MFLocaleData current loadCalendar: {1}' format: { aString printString }) ]
+]
+
+{ #category : 'calendars' }
+MFLocaleData >> dataNameOfCalendar: aString [
+	"The name under which the data of a calendar stand: `islamic` for `islamic-civil`."
+
+	^ (self supplementalAt: 'calendars')
+		  at: aString
+		  ifAbsent: [ MFMissingData signal: ('CLDR has no calendar {1}' format: { aString printString }) ]
 ]
 
 { #category : 'accessing' }
@@ -122,6 +155,7 @@ MFLocaleData >> initialize [
 
 	super initialize.
 	records := Dictionary new.
+	calendars := Set new.
 	self flush
 ]
 
@@ -130,6 +164,13 @@ MFLocaleData >> isLoaded: aString [
 	"Whether a message can be written in this language without reading a file."
 
 	^ records includesKey: (self tree bestNameFor: (MFLocaleId from: aString))
+]
+
+{ #category : 'calendars' }
+MFLocaleData >> isWanted: aSectionName [
+	"The sections of a calendar stay in the files until a program asks for this calendar."
+
+	^ (aSectionName beginsWith: 'calendar-') not or: [ calendars includes: aSectionName ]
 ]
 
 { #category : 'loading' }
@@ -145,6 +186,24 @@ MFLocaleData >> load: aNameOrCollection [
 MFLocaleData >> loadAll [
 
 	self load: self availableNames
+]
+
+{ #category : 'calendars' }
+MFLocaleData >> loadAllCalendars [
+
+	self loadCalendar: (self supplementalAt: 'calendars') keys
+]
+
+{ #category : 'calendars' }
+MFLocaleData >> loadCalendar: aNameOrCollection [
+	"Read the names and patterns of one calendar or several, such as `hebrew`. They count for the languages that are loaded now and for all that come later. The Gregorian calendar is always here."
+
+	| name names |
+	aNameOrCollection isString ifFalse: [ ^ aNameOrCollection do: [ :each | self loadCalendar: each ] ].
+	name := self dataNameOfCalendar: aNameOrCollection.
+	name = 'gregorian' ifTrue: [ ^ self ].
+	names := #( 'calendar-generic' ) , { ('calendar-' , name) } reject: [ :each | calendars includes: each ].
+	names ifNotEmpty: [ self addCalendarSections: names ]
 ]
 
 { #category : 'accessing' }
@@ -206,15 +265,23 @@ MFLocaleData >> printOn: aStream [
 MFLocaleData >> readFile: aName [
 	"The sections of a file by their names, not read yet."
 
+	^ self readFile: aName select: [ :each | self isWanted: each ]
+]
+
+{ #category : 'private' }
+MFLocaleData >> readFile: aName select: aBlock [
+	"The sections whose names are fine for aBlock."
+
 	| file result |
 	file := directory / (aName , '.jsonl').
 	file exists ifFalse: [ MFMissingData signal: ('The file {1} is not found' format: { file fullName }) ].
 	result := Dictionary new.
 	file readStreamDo: [ :stream |
 			[ stream atEnd ] whileFalse: [
-					| line |
+					| line name |
 					line := stream upTo: Character lf.
-					line ifNotEmpty: [ result at: ((line copyAfter: $") copyUpTo: $") put: (MFDataSection text: line) ] ] ].
+					name := (line copyAfter: $") copyUpTo: $".
+					(line isNotEmpty and: [ aBlock value: name ]) ifTrue: [ result at: name put: (MFDataSection text: line) ] ] ].
 	^ result
 ]
 
@@ -234,6 +301,14 @@ MFLocaleData >> sizeInBytes [
 	"What the compressed sections take in the image."
 
 	^ (sections sumNumbers: [ :each | each sizeInBytes ]) + (records sumNumbers: [ :each | each sizeInBytes ])
+]
+
+{ #category : 'accessing' }
+MFLocaleData >> sizeInBytesOf: aCollection [
+	"What the compressed sections with these names, such as `lists`, take in the image for all languages that are loaded."
+
+	^ (aCollection sumNumbers: [ :each | sections at: each ifPresent: [ :section | section sizeInBytes ] ifAbsent: [ 0 ] ])
+	  + (records sumNumbers: [ :each | each sizeInBytesOf: aCollection ])
 ]
 
 { #category : 'accessing' }

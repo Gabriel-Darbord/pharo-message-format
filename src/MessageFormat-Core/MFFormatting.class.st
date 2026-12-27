@@ -105,6 +105,13 @@ MFFormatting >> fail: anError at: anExpression [
 	^ MFFallbackValue source: anExpression fallbackSource
 ]
 
+{ #category : 'resolving' }
+MFFormatting >> fail: anError toRead: aVariable [
+
+	self report: anError at: aVariable.
+	^ MFFallbackValue source: aVariable fallbackSource
+]
+
 { #category : 'options' }
 MFFormatting >> idFrom: anOption [
 
@@ -145,12 +152,13 @@ MFFormatting >> readInput: aVariable [
 	value := input at: aVariable name ifAbsent: [
 			         | key |
 			         key := (self normalizedKeyFor: aVariable name) ifNil: [
-					                self
-						                report: (MFUnresolvedVariable reason: ('There is no value for ${1}' format: { aVariable name }))
-						                at: aVariable.
-					                ^ MFFallbackValue source: aVariable fallbackSource ].
+				                ^ self
+					                  fail: (MFUnresolvedVariable reason: ('There is no value for ${1}' format: { aVariable name }))
+					                  toRead: aVariable ].
 			         input at: key ifAbsent: [ nil ] ].
-	^ value asMessageValueIn: context
+	^ [ value asMessageValueIn: context ]
+		  on: MFBadOperand
+		  do: [ :error | self fail: error toRead: aVariable ]
 ]
 
 { #category : 'errors' }

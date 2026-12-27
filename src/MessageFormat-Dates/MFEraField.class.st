@@ -39,12 +39,14 @@ MFEraField >> isNumeric [
 	^ false
 ]
 
+{ #category : 'ranges' }
+MFEraField >> rangeLength [
+
+	^ length
+]
+
 { #category : 'writing' }
 MFEraField >> textFor: aMoment in: aFormat [
 
-	^ aFormat nameAt: {
-			  'eras'.
-			  self widthName } index: (aMoment year > 0
-			   ifTrue: [ 2 ]
-			   ifFalse: [ 1 ])
+	^ aFormat nameOfEra: aMoment calendarDate era width: self widthName
 ]

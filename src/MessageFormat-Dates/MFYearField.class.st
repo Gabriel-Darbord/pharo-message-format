@@ -34,6 +34,18 @@ MFYearField class >> symbols [
 	^ 'yY'
 ]
 
+{ #category : 'ranges' }
+MFYearField >> rangeLength [
+
+	^ length
+]
+
+{ #category : 'ranges' }
+MFYearField >> rangeSymbol [
+
+	^ $y
+]
+
 { #category : 'adapting' }
 MFYearField >> symbolFor: aField hourSymbol: aCharacter [
 
@@ -42,12 +54,13 @@ MFYearField >> symbolFor: aField hourSymbol: aCharacter [
 
 { #category : 'writing' }
 MFYearField >> textFor: aMoment in: aFormat [
-	"The year before 1 is 1 BC."
 
 	| year |
-	year := aMoment year.
-	year > 0 ifFalse: [ year := 1 - year ].
-	^ aFormat digits: (length = 2
-			   ifTrue: [ year \\ 100 ]
-			   ifFalse: [ year ]) width: length
+	year := aMoment calendarDate yearOfEra.
+	year = 1 ifTrue: [ aFormat nameOfFirstYear ifNotNil: [ :name | ^ name ] ].
+	^ aFormat
+		  digits: (length = 2
+				   ifTrue: [ year \\ 100 ]
+				   ifFalse: [ year ])
+		  width: length
 ]

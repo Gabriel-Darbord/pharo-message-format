@@ -1,2 +1,3 @@
 {"currencies":{"CDF":{"symbol":"FC"}}}
+{"dateRanges":{"patterns":{"y":{"y":"y – y"}}}}
 {"dates":{"periods":{"format":{"narrow":{"midnight":"min."}},"stand-alone":{"narrow":{"midnight":"min."}}}}}

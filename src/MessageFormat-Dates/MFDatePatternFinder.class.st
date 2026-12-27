@@ -15,7 +15,9 @@ Class {
 		'appendPatterns',
 		'joinPatterns',
 		'preferredHour',
-		'allowedHour'
+		'allowedHour',
+		'appendNames',
+		'calendar'
 	],
 	#category : 'MessageFormat-Dates-Patterns',
 	#package : 'MessageFormat-Dates',
@@ -24,22 +26,35 @@ Class {
 
 { #category : 'instance creation' }
 MFDatePatternFinder class >> for: aLocale [
-	"The one of the locale. It is slow to make, so the locale keeps it."
+	"The one of the locale and the calendar in its name."
 
-	^ aLocale at: #datePatternFinder ifAbsentPut: [
-			  self new
-				  setLocale: aLocale;
-				  yourself ]
+	^ self for: aLocale calendar: (MFCalendar for: aLocale)
+]
+
+{ #category : 'instance creation' }
+MFDatePatternFinder class >> for: aLocale calendar: aCalendar [
+	"It is slow to make, so the locale keeps it."
+
+	^ aLocale
+		  at: {
+				  #datePatternFinder.
+				  aCalendar name }
+		  ifAbsentPut: [
+				  self new
+					  setLocale: aLocale calendar: aCalendar;
+					  yourself ]
 ]
 
 { #category : 'private' }
 MFDatePatternFinder >> add: aPattern for: ranks to: anotherPattern [
 
-	| field |
+	| field name |
 	field := MFDateField subclasses detect: [ :each | each rank = ranks max ].
+	name := appendNames at: field appendName ifAbsent: [ '' ].
 	^ (MFDatePattern from: (appendPatterns at: field appendName ifAbsent: [ '{0} {1}' ])) with: {
 			  anotherPattern.
-			  aPattern }
+			  aPattern.
+			  (MFDatePattern items: { (MFDateLiteral text: name) }) }
 ]
 
 { #category : 'initialization' }
@@ -126,12 +141,17 @@ MFDatePatternFinder >> levelOf: aKey in: available [
 
 { #category : 'initialization' }
 MFDatePatternFinder >> nearestFirst: skeletons [
-	"First the patterns of the locale itself, then the ones that come from its parent, and so on, as ICU reads them."
+	"First the patterns of the calendar itself, then the ones that it shares. Among each of them, first the patterns of the locale itself, then the ones that come from its parent, and so on, as ICU reads them."
 
-	| levels available |
-	available := locale parentNames collect: [ :each | ((locale data localeNamed: each) sectionAt: 'dates') at: 'available' ].
+	| own levels available |
+	own := calendar ownSkeletonsIn: locale.
+	available := locale parentNames collect: [ :each |
+		             (calendar sectionAt: 'dates' in: (locale data localeNamed: each)) at: 'available' ].
 	levels := Dictionary new.
-	skeletons do: [ :key | levels at: key put: (self levelOf: key in: available) ].
+	skeletons do: [ :key |
+			levels at: key put: (self levelOf: key in: available) + ((own includes: key)
+					 ifTrue: [ 0 ]
+					 ifFalse: [ available size ]) ].
 	^ skeletons sorted: [ :a :b |
 			  | first second |
 			  first := levels at: a.
@@ -210,12 +230,14 @@ MFDatePatternFinder >> readHours [
 ]
 
 { #category : 'initialization' }
-MFDatePatternFinder >> setLocale: aLocale [
+MFDatePatternFinder >> setLocale: aLocale calendar: aCalendar [
 
 	| dates |
 	locale := aLocale.
-	dates := locale sectionAt: 'dates'.
+	calendar := aCalendar.
+	dates := calendar sectionAt: 'dates' in: locale.
 	appendPatterns := dates at: 'append'.
+	appendNames := dates at: 'appendNames'.
 	joinPatterns := dates at: 'atTime' ifAbsent: [ dates at: 'both' ].
 	self readHours.
 	entries := OrderedCollection new.
@@ -227,9 +249,11 @@ MFDatePatternFinder >> setLocale: aLocale [
 
 { #category : 'searching' }
 MFDatePatternFinder >> skeletonFrom: aString [
-	"In a skeleton `j` stands for the hour that people of the region prefer, and `C` for the first one that is allowed."
+	"In a skeleton `j` stands for the hour that people of the region prefer, and `C` for the first one that is allowed. CLDR lists its patterns under `h` and `H`, so `K` and `k` search with these. The pattern that is found gets the letter that people prefer."
 
-	^ MFDateSkeleton from: ((aString copyReplaceAll: 'j' with: preferredHour asString) copyReplaceAll: 'C' with: allowedHour)
+	| text |
+	text := (aString copyReplaceAll: 'j' with: preferredHour asString) copyReplaceAll: 'C' with: allowedHour.
+	^ MFDateSkeleton from: ((text copyReplaceAll: 'K' with: 'h') copyReplaceAll: 'k' with: 'H')
 ]
 
 { #category : 'initialization' }

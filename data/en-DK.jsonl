@@ -1,3 +1,6 @@
+{"calendar-chinese":{"dates":{"available":{"Hmsv":false,"Hmv":false,"hmsv":false,"hmv":false}}}}
+{"calendar-dangi":{"dates":{"available":{"EHm":"E HH:mm","EHms":"E HH:mm:ss","Ehm":"E h:mm a","Ehms":"E h:mm:ss a","Hm":"HH:mm","Hms":"HH:mm:ss","Hmsv":false,"Hmv":false,"hm":"h:mm a","hms":"h:mm:ss a","hmsv":false,"hmv":false,"ms":"mm:ss"}}}}
+{"calendar-generic":{"dates":{"available":{"Hmsv":null,"Hmv":null,"hmsv":null,"hmv":null}}}}
 {"currencies":{"DKK":{"symbol":"kr."}}}
 {"dates":{"available":{"EHm":"E HH.mm","EHms":"E HH.mm.ss","Ehm":"E h.mm a","Ehms":"E h.mm.ss a","Hm":"HH.mm","Hms":"HH.mm.ss","Hmsv":"HH.mm.ss v","Hmv":"HH.mm v","hm":"h.mm a","hms":"h.mm.ss a","hmsv":"h.mm.ss a v","hmv":"h.mm a v","ms":"mm.ss"},"time":{"full":"HH.mm.ss zzzz","long":"HH.mm.ss z","medium":"HH.mm.ss","short":"HH.mm"}}}
-{"numbers":{"latn":{"percent":"#,##0 %","symbols":{"decimal":",","group":".","superscriptingExponent":"·"}}}}
+{"numbers":{"arab":{"percent":"#,##0%","symbols":{"superscriptingExponent":"×"}},"arabext":{"symbols":{"superscriptingExponent":"×"}},"latn":{"percent":"#,##0 %","symbols":{"decimal":",","group":".","superscriptingExponent":"·"}}}}

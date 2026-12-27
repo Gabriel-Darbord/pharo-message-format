@@ -1,2 +1,3 @@
+{"dateRanges":{"patterns":{"yMMM":{"y":"LLL y – LLL y"},"yMMMEd":{"y":"ccc, d MMM y – ccc, d MMM y"},"yMMMM":{"y":"LLLL y – LLLL y"},"yMMMd":{"y":"d MMM y – d MMM y"}}}}
 {"dates":{"available":{"yMEd":"ccc, d.MM.y"}}}
 {"numbers":{"minimumGroupingDigits":2}}

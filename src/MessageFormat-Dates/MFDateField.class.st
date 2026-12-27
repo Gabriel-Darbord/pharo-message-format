@@ -40,7 +40,7 @@ MFDateField class >> classes [
 
 	^ classes ifNil: [
 			  classes := Dictionary new.
-			  self subclassesDo: [ :each | each symbols do: [ :symbol | classes at: symbol put: each ] ].
+			  self allSubclassesDo: [ :each | each symbols do: [ :symbol | classes at: symbol put: each ] ].
 			  classes ]
 ]
 
@@ -142,11 +142,11 @@ MFDateField >> isNumeric [
 
 { #category : 'adapting' }
 MFDateField >> keepsLengthFor: aField in: aSkeletonOrNil [
+	"A number does not become a name, and a name no number, when the language has the pattern under a skeleton."
 
-	| specified |
 	(aSkeletonOrNil isNil or: [ aField symbol = $c ]) ifTrue: [ ^ false ].
-	specified := aSkeletonOrNil fieldAt: self rank ifAbsent: [ ^ self isNumeric ].
-	^ specified length = aField requestedLength or: [ self isNumeric ~= specified isNumeric ]
+	self isNumeric = aField isNumeric ifFalse: [ ^ true ].
+	^ (aSkeletonOrNil fieldAt: self rank ifPresent: [ :each | each length ] ifAbsent: [ 0 ]) = aField requestedLength
 ]
 
 { #category : 'accessing' }
@@ -179,6 +179,27 @@ MFDateField >> printOn: aStream [
 	aStream nextPutAll: self text
 ]
 
+{ #category : 'ranges' }
+MFDateField >> rangeLength [
+	"How often my letter stands in the skeleton of a range. Two digits are not told apart from one."
+
+	^ 1
+]
+
+{ #category : 'ranges' }
+MFDateField >> rangeSymbol [
+	"My letter in the skeleton of a range, or nil when such skeletons leave me out."
+
+	^ symbol
+]
+
+{ #category : 'ranges' }
+MFDateField >> rangeSymbolFor: aField [
+	"The letter to write for the field that was asked for."
+
+	^ symbol
+]
+
 { #category : 'accessing' }
 MFDateField >> rank [
 
@@ -206,6 +227,19 @@ MFDateField >> shortNameLength [
 	^ 1
 ]
 
+{ #category : 'ranges' }
+MFDateField >> stretchedFrom: someLengths to: aSkeleton [
+	"A name that is longer in the pattern than in its skeleton has this length on purpose, and keeps it."
+
+	| requested isLonger |
+	requested := aSkeleton fieldAt: self rank ifAbsent: [ ^ self ].
+	isLonger := (someLengths at: self rangeSymbol ifAbsent: [ 0 ]) = self rangeLength and: [
+		            requested rangeLength > self rangeLength ].
+	^ self class symbol: (self rangeSymbolFor: requested) length: (isLonger
+			   ifTrue: [ requested rangeLength ]
+			   ifFalse: [ length ])
+]
+
 { #category : 'accessing' }
 MFDateField >> symbol [
 
@@ -229,13 +263,6 @@ MFDateField >> symbolFor: aField hourSymbol: aCharacter [
 MFDateField >> text [
 
 	^ String new: length withAll: symbol
-]
-
-{ #category : 'writing' }
-MFDateField >> textFor: aMoment in: aFormat [
-	"What I write."
-
-	^ self subclassResponsibility
 ]
 
 { #category : 'writing' }

@@ -36,5 +36,5 @@ MFDayField class >> symbols [
 { #category : 'writing' }
 MFDayField >> textFor: aMoment in: aFormat [
 
-	^ aFormat digits: aMoment day width: length
+	^ aFormat digits: aMoment calendarDate day width: length
 ]

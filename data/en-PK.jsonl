@@ -1,2 +1,5 @@
+{"calendar-generic":{"dates":{"date":{"medium":"dd-MMM-y G"},"dateSkeletons":{"medium":"GyMMMdd"}}}}
+{"calendar-islamic":{"dates":{"date":{"medium":"d MMM y G"}}}}
+{"calendar-japanese":{"dates":{"date":{"medium":"d MMM y G"},"dateSkeletons":{"medium":"GyMMMd"}}}}
 {"currencies":{"PKR":{"symbol":"Rs"}}}
 {"dates":{"date":{"medium":"dd-MMM-y"},"dateSkeletons":{"medium":"yMMMdd"}}}

@@ -98,6 +98,16 @@ MFNumberFormat >> alwaysShowsDecimal: aBoolean [
 	alwaysShowsDecimal := aBoolean
 ]
 
+{ #category : 'formatting' }
+MFNumberFormat >> approximatePiecesFor: aDecimal [
+	"The number with the sign that says that it is not exact, such as `~`."
+
+	^ self piecesFor: aDecimal with: [ :numberPattern :sign |
+			  {
+				  (numberPattern approximatePrefixFor: sign).
+				  (numberPattern approximateSuffixFor: sign) } ]
+]
+
 { #category : 'private' }
 MFNumberFormat >> basicPrecision [
 	"Limits that are not set come from the language, but a limit that is set moves the other one when they contradict."
@@ -121,11 +131,25 @@ MFNumberFormat >> basicPrecision [
 		  yourself
 ]
 
+{ #category : 'formatting' }
+MFNumberFormat >> categoryFrom: aDecimal to: anotherDecimal [
+	"The plural category of a range."
+
+	^ (MFNumberRangeFormat on: self) categoryFrom: aDecimal to: anotherDecimal
+]
+
 { #category : 'accessing' }
 MFNumberFormat >> categoryOf: aRoundedNumber [
 	"The plural category of the digits that are written. In a compact or scientific form the whole number counts, as in ICU: 1E6 is a million, and not one."
 
 	^ locale cardinalRules categoryOf: aRoundedNumber pluralOperands
+]
+
+{ #category : 'private' }
+MFNumberFormat >> categoryOrOtherOf: aRoundedNumberOrNil [
+	"Infinity has no digits, and so no rule finds its category."
+
+	^ aRoundedNumberOrNil ifNil: [ 'other' ] ifNotNil: [ :number | self categoryOf: number ]
 ]
 
 { #category : 'settings' }
@@ -194,38 +218,31 @@ MFNumberFormat >> format: aNumber [
 MFNumberFormat >> formatDecimal: aDecimal [
 	"The parts of the text, with the digits that were kept."
 
-	| scaled number sign numberPattern digits |
-	scaled := scale = 1
-		          ifTrue: [ aDecimal ]
-		          ifFalse: [ aDecimal * scale ].
-	scaled isFinite ifTrue: [
-			number := notation round: scaled for: self.
-			number isNegative: scaled isNegative ].
-	sign := self signOf: scaled isZero: (scaled special = #nan or: [ number isNotNil and: [ number isZero ] ]).
-	numberPattern := number ifNil: [ self pattern ] ifNotNil: [ notation patternFor: number in: self ].
-	digits := number ifNil: [ OrderedCollection with: (self partForSpecial: scaled special) ] ifNotNil: [
-			          numberPattern hasDigits
-				          ifTrue: [ self digitsOf: number ]
-				          ifFalse: [ #(  ) ] ].
-	^ MFFormattedNumber
-		  parts: (self
-				   wrap:
-				   (self join: (self affix: (numberPattern prefixFor: sign)) with: digits with: (self affix: (numberPattern suffixFor: sign)))
-				   for: number)
-		  number: number
+	| pieces |
+	pieces := self piecesFor: aDecimal.
+	^ MFFormattedNumber parts: (self wrap: (self joinPieces: pieces) for: pieces number) number: pieces number
+]
+
+{ #category : 'formatting' }
+MFNumberFormat >> formatFrom: aNumber to: anotherNumber [
+	"The text of a range."
+
+	^ String streamContents: [ :stream |
+		  (self partsFrom: (MFDecimal from: aNumber) to: (MFDecimal from: anotherNumber)) do: [ :each | stream nextPutAll: each value ] ]
 ]
 
 { #category : 'private' }
 MFNumberFormat >> group: aString on: parts [
 	"Add the integer digits with the group signs."
 
-	| size primary secondary start end sign |
+	| size sizes primary secondary start end sign |
 	aString ifEmpty: [ ^ self ].
 	size := aString size.
-	primary := self pattern primaryGroup.
+	sizes := self groupSizes.
+	primary := sizes first.
 	(primary = 0 or: [ size - primary < self minimumGroupingDigits ]) ifTrue: [
 		^ parts add: #integer -> (self symbols digitsFor: aString) ].
-	secondary := self pattern secondaryGroup.
+	secondary := sizes last.
 	sign := self groupSign.
 	start := 1.
 	end := size - primary \\ secondary.
@@ -245,6 +262,20 @@ MFNumberFormat >> group: aString on: parts [
 MFNumberFormat >> groupSign [
 
 	^ self symbols symbolAt: 'group'
+]
+
+{ #category : 'private' }
+MFNumberFormat >> groupSizes [
+	"How many digits the group next to the decimal sign has, and the other ones. Some patterns, such as `0%`, have no groups. When the program always asks for them, they have three digits."
+
+	| primary |
+	primary := self pattern primaryGroup.
+	^ (primary = 0 and: [ grouping = #always ])
+		  ifTrue: [ #( 3 3 ) ]
+		  ifFalse: [
+				  {
+					  primary.
+					  self pattern secondaryGroup } ]
 ]
 
 { #category : 'settings' }
@@ -293,6 +324,12 @@ MFNumberFormat >> isSpace: aCharacter [
 MFNumberFormat >> join: aPrefix with: digits with: aSuffix [
 
 	^ aPrefix , digits , aSuffix
+]
+
+{ #category : 'private' }
+MFNumberFormat >> joinPieces: aNumberPieces [
+
+	^ self join: aNumberPieces prefix with: aNumberPieces digits with: aNumberPieces suffix
 ]
 
 { #category : 'private' }
@@ -419,6 +456,13 @@ MFNumberFormat >> partForSpecial: aSymbol [
 	^ aSymbol -> (self symbols symbolAt: aSymbol)
 ]
 
+{ #category : 'formatting' }
+MFNumberFormat >> partsFrom: aDecimal to: anotherDecimal [
+	"The parts of the text of a range."
+
+	^ (MFNumberRangeFormat on: self) partsFrom: aDecimal to: anotherDecimal
+]
+
 { #category : 'accessing' }
 MFNumberFormat >> pattern [
 
@@ -429,6 +473,38 @@ MFNumberFormat >> pattern [
 MFNumberFormat >> patternPath [
 
 	^ #( 'decimal' )
+]
+
+{ #category : 'formatting' }
+MFNumberFormat >> piecesFor: aDecimal [
+
+	^ self piecesFor: aDecimal with: [ :numberPattern :sign |
+			  {
+				  (numberPattern prefixFor: sign).
+				  (numberPattern suffixFor: sign) } ]
+]
+
+{ #category : 'private' }
+MFNumberFormat >> piecesFor: aDecimal with: aBlock [
+	"The block has a pattern and a sign, and answers what stands before and after the digits."
+
+	| scaled number sign numberPattern digits affixes |
+	scaled := scale = 1
+		          ifTrue: [ aDecimal ]
+		          ifFalse: [ aDecimal * scale ].
+	scaled isFinite ifTrue: [
+			number := notation round: scaled for: self.
+			number isNegative: scaled isNegative ].
+	sign := self signOf: scaled isZero: (scaled special = #nan or: [ number isNotNil and: [ number isZero ] ]).
+	numberPattern := number ifNil: [ self pattern ] ifNotNil: [ notation patternFor: number in: self ].
+	digits := number ifNil: [ OrderedCollection with: (self partForSpecial: scaled special) ] ifNotNil: [
+			          numberPattern hasDigits
+				          ifTrue: [ self digitsOf: number ]
+				          ifFalse: [ #(  ) ] ].
+	affixes := (aBlock value: numberPattern value: sign) collect: [ :each | self affix: each ].
+	^ (MFNumberPieces prefix: affixes first digits: digits suffix: affixes second)
+		  number: number isNegative: scaled isNegative;
+		  yourself
 ]
 
 { #category : 'accessing' }
@@ -527,12 +603,16 @@ MFNumberFormat >> usePattern: aNumberPattern [
 ]
 
 { #category : 'private' }
+MFNumberFormat >> wrap: parts category: aCategory [
+
+	^ (self wrapperFor: aCategory) ifNil: [ parts ] ifNotNil: [ :text | self wrap: parts with: text kind: self wrapperKind ]
+]
+
+{ #category : 'private' }
 MFNumberFormat >> wrap: parts for: aRoundedNumber [
 	"Add what stands around the number with its sign, such as the name of a unit."
 
-	| text |
-	text := self wrapperFor: (aRoundedNumber ifNil: [ 'other' ] ifNotNil: [ self categoryOf: aRoundedNumber ]).
-	^ text ifNil: [ parts ] ifNotNil: [ self wrap: parts with: text kind: self wrapperKind ]
+	^ self wrap: parts category: (self categoryOrOtherOf: aRoundedNumber)
 ]
 
 { #category : 'private' }

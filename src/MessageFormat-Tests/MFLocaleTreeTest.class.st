@@ -53,6 +53,13 @@ MFLocaleTreeTest >> testIdReadsAllForms [
 ]
 
 { #category : 'tests' }
+MFLocaleTreeTest >> testKeywordOfTwoParts [
+
+	self assert: ((MFLocaleId from: 'ar-u-ca-islamic-umalqura-nu-latn') keywordAt: 'ca') equals: 'islamic-umalqura'.
+	self assert: ((MFLocaleId from: 'ar-u-ca-islamic-umalqura-nu-latn') keywordAt: 'nu') equals: 'latn'
+]
+
+{ #category : 'tests' }
 MFLocaleTreeTest >> testLikelyScript [
 
 	self assertBestNames:

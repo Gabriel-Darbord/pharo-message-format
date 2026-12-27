@@ -3,12 +3,11 @@ I am a date, a time, or both, with the way to write it. The next function takes 
 "
 Class {
 	#name : 'MFDateValue',
-	#superclass : 'MFValue',
+	#superclass : 'MFLocalizedValue',
 	#instVars : [
 		'moment',
 		'options',
 		'settings',
-		'context',
 		'original'
 	],
 	#category : 'MessageFormat-Core-Values',
@@ -36,19 +35,14 @@ MFDateValue >> asDateValueIn: aContext [
 { #category : 'converting' }
 MFDateValue >> asPart [
 
-	| shown |
-	shown := self shownMoment.
-	^ self part: ((MFPart type: #datetime pieces: ((options formatFor: shown in: context locale) partsFor: shown))
-			   locale: context locale name;
-			   yourself)
+	^ self partOf: #datetime with: self shownParts
 ]
 
 { #category : 'accessing' }
-MFDateValue >> direction [
+MFDateValue >> end [
+	"The date value at the end of a range, or nil."
 
-	^ isIsolated
-		  ifTrue: [ direction ]
-		  ifFalse: [ direction ifNil: [ context localeDirection ] ]
+	^ nil
 ]
 
 { #category : 'accessing' }
@@ -62,6 +56,21 @@ MFDateValue >> moment [
 MFDateValue >> original: anObject [
 
 	original := anObject
+]
+
+{ #category : 'converting' }
+MFDateValue >> rangeTo: aValue [
+
+	| last |
+	last := aValue asDateValueIn: context.
+	last moment hasDate = moment hasDate ifFalse: [ ^ MFBadOperand signal: 'Only one end of the range has a date' ].
+	^ (MFDateRangeValue
+		   moment: moment
+		   options: options
+		   settings: settings
+		   context: context)
+		  end: last;
+		  yourself
 ]
 
 { #category : 'initialization' }
@@ -85,6 +94,15 @@ MFDateValue >> shownMoment [
 
 	((settings includesKey: 'timeZone') or: [ context timeZone isNil ]) ifTrue: [ ^ moment ].
 	^ moment inZone: context timeZone
+]
+
+{ #category : 'converting' }
+MFDateValue >> shownParts [
+	"Associations of a kind, such as #month, and a text."
+
+	| shown |
+	shown := self shownMoment.
+	^ (options formatFor: shown in: context locale) partsFor: shown
 ]
 
 { #category : 'accessing' }

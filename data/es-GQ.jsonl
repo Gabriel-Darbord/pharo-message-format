@@ -1,2 +1,2 @@
 {"currencies":{"XAF":{"symbol":"FCFA"}}}
-{"numbers":{"latn":{"currency":{"accounting":"¤#,##0.00","accounting-alpha":"¤ #,##0.00","standard":"¤#,##0.00","standard-alpha":"¤ #,##0.00"}}}}
+{"numbers":{"arab":{"currency":{"accounting":"#,##0.00 ¤","standard":"#,##0.00 ¤"}},"latn":{"currency":{"accounting":"¤#,##0.00","accounting-alpha":"¤ #,##0.00","standard":"¤#,##0.00","standard-alpha":"¤ #,##0.00"}}}}

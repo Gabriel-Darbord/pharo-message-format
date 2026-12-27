@@ -58,6 +58,20 @@ MFNumberFormatTest >> testGrouping [
 ]
 
 { #category : 'tests' }
+MFNumberFormatTest >> testGroupingWithoutGroupsInThePattern [
+	"The pattern of a percentage is `0%` in Sindhi with the letters of Hindi and the digits of Persian. Groups that are always asked for have three digits then."
+
+	| texts |
+	texts := #( #auto #always #min2 #never ) collect: [ :each |
+		         ((MFPercentFormat locale: 'sd-Deva-u-nu-arabext') grouping: each) format: 12345 ].
+	self
+		assert: texts
+		equals: ({ '\u06F1\u06F2\u06F3\u06F4\u06F5\u06F0\u06F0\u066A'. '\u06F1\u066C\u06F2\u06F3\u06F4\u066C\u06F5\u06F0\u06F0\u066A'.
+			 '\u06F1\u06F2\u06F3\u06F4\u06F5\u06F0\u06F0\u066A'. '\u06F1\u06F2\u06F3\u06F4\u06F5\u06F0\u06F0\u066A' } collect: [ :each |
+				 self unescaped: each ])
+]
+
+{ #category : 'tests' }
 MFNumberFormatTest >> testIntegerDigits [
 
 	| format |

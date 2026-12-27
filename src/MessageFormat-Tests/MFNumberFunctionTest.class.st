@@ -220,11 +220,6 @@ MFNumberFunctionTest >> testUnit [
 		assert: '{3 :unit unit=parrot}'
 		with: #(  )
 		writes: '{|3|}'
-		errors: #( 'unsupported-operation' ).
-	self
-		assert: '{3 :unit unit=meter usage=road}'
-		with: #(  )
-		writes: '3 m'
 		errors: #( 'unsupported-operation' )
 ]
 
@@ -232,6 +227,42 @@ MFNumberFunctionTest >> testUnit [
 MFNumberFunctionTest >> testUnknownOptionHasNoEffect [
 
 	self assert: '{1.5 :number color=red}' writes: '1.5'
+]
+
+{ #category : 'tests' }
+MFNumberFunctionTest >> testUsage [
+
+	self assert: '{3 :unit unit=kilometer usage=road}' writes: '1.9 mi'.
+	self
+		assert: '.local $v = {123.5 :unit unit=meter usage=road maximumFractionDigits=0} {{You have {$v} to go.}}'
+		writes: 'You have 405 ft to go.'.
+	self
+		assert: '{$height :unit usage=person-height unitDisplay=long}'
+		with: { ('height' -> (MFMeasure number: 170 unit: 'centimeter')) }
+		writes: '5 feet, 6.9 inches'.
+	locale := 'en-GB-u-ms-metric'.
+	self assert: '{3 :unit unit=mile usage=road pharo:to=5}' writes: (self unescaped: '4.8\u20138 km')
+]
+
+{ #category : 'tests' }
+MFNumberFunctionTest >> testUsageThatDoesNotFit [
+	"The unit stays when it is not converted."
+
+	self
+		assert: '{3 :unit unit=meter usage=fluid}'
+		with: #(  )
+		writes: '3 m'
+		errors: #( 'unsupported-operation' ).
+	self
+		assert: '{3 :unit unit=meter usage=parrot}'
+		with: #(  )
+		writes: '3 m'
+		errors: #( 'bad-option' ).
+	self
+		assert: '{3 :unit usage=road}'
+		with: #(  )
+		writes: '{|3|}'
+		errors: #( 'bad-operand' )
 ]
 
 { #category : 'tests' }

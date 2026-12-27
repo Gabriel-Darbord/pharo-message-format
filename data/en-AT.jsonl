@@ -1,2 +1,2 @@
 {"currencies":{"EUR":{"pattern":"¤ #,##0.00"}}}
-{"numbers":{"latn":{"currency":{"accounting":"¤ #,##0.00","accounting-alpha":"¤ #,##0.00","standard":"¤ #,##0.00","standard-alpha":"¤ #,##0.00"},"percent":"#,##0 %","symbols":{"decimal":",","group":".","superscriptingExponent":"·"}}}}
+{"numbers":{"arab":{"currency":{"accounting":"#,##0.00 ¤","standard":"#,##0.00 ¤"},"percent":"#,##0%","symbols":{"superscriptingExponent":"×"}},"arabext":{"symbols":{"superscriptingExponent":"×"}},"latn":{"currency":{"accounting":"¤ #,##0.00","accounting-alpha":"¤ #,##0.00","standard":"¤ #,##0.00","standard-alpha":"¤ #,##0.00"},"percent":"#,##0 %","symbols":{"decimal":",","group":".","superscriptingExponent":"·"}}}}

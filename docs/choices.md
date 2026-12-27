@@ -44,6 +44,8 @@ then ICU. This page names what was open, and what the library does.
 - CLDR has special patterns for a currency whose sign is a letter. The library
   uses the rule for the space between a letter and a digit instead, as ICU does.
 - In compact forms, a group sign needs two digits before it: 1000T, 10,000T.
+- A few patterns of CLDR have no groups, such as `0%` in Sindhi with the digits of Persian.
+  `useGrouping=always` then makes groups of three digits, as ICU does.
 - CLDR has compact forms for exactly 1. They are not used for -1.
 - With `pharo:notation`, the plural form is the one of the whole number, as in ICU:
   "1E6 files" and "1K files", although English writes 1 before the letter. For a
@@ -52,12 +54,12 @@ then ICU. This page names what was open, and what the library does.
 - An amount in the scientific form keeps the digits of its currency, "1.50E0 euros",
   as in ICU. JavaScript writes "1.5E0 euros".
 - Digits of another numbering system bring its signs: Arabic digits have `٫` and `٬`
-  in English too, as the root of CLDR says. Some languages have signs or patterns of
-  their own for digits that they do not use, such as French for Arabic digits. The
-  JSON files of CLDR leave these out, so the library writes the signs of the root.
+  in English too, as the root of CLDR says. A language that has signs or patterns of
+  its own for these digits, such as French for Arabic digits, uses them.
+- Digits without a name for their patterns in a language use the patterns of its default
+  digits.
 - The unit `percent` of `:unit` uses the pattern of the unit, which can be
   different from `:percent`.
-- `usage` of `:unit` is reported as `unsupported-operation`, and the unit stays.
 
 ## Dates and times
 
@@ -75,9 +77,6 @@ then ICU. This page names what was open, and what the library does.
   or a wrong operand when it is part of a value. A program that gives a `Duration`
   or a text beyond the limit gets `MFMissingData`.
 - `timeZone=input` for a value that has no zone is an error `bad-operand`.
-- Another calendar than `gregory` is an error `unsupported-operation`, and the date
-  is written in the Gregorian calendar. This is also what languages get whose own
-  calendar is another one, such as Thai.
 - The Gregorian calendar is used for all years, also before 1582.
 - The hours are the first of the allowed ones in CLDR, as the standard says for
   skeletons without a wish. `Intl` uses the preferred ones, which can be different:
@@ -92,6 +91,82 @@ then ICU. This page names what was open, and what the library does.
 - Zone names are also used for dates before 1970, for which ICU writes an offset.
 - The period "midnight" is not used, because it can be read as the start or as the end
   of a day.
+
+## Calendars
+
+- The calendar is the Gregorian one when nobody asks for another, also in the languages
+  of countries that prefer another one. The standard leaves it open, and `Intl` writes
+  Thai dates in the Buddhist calendar.
+- The names of the other calendars are loaded on demand. When they are not in the image,
+  or when the calendar cannot be computed, the error is `unsupported-operation`, and the
+  date is written in the Gregorian calendar.
+- `islamic` and `islamic-rgsa` are refused, because a month in them starts when people see
+  the moon. `Intl` takes a table or a computation for them without saying so.
+- A calendar without patterns of its own for a date and a time together takes the ones that
+  CLDR names, through the aliases of its root. The files of ICU lack some of these aliases.
+- When a pattern of the calendar and one that all calendars share are equally near to what
+  was asked for, the one of the calendar wins, as in ICU.
+- The Persian calendar has the rule of 33 years for all years. ICU has a list of single years
+  after 1501 AP, from 2123 on, that leave this rule.
+- Umm al-Qura has the table of ICU for the years 1300 to 1600 AH. Other years are the ones
+  of `islamic-civil`.
+- The positions of the sun and the moon, for the Chinese and the Korean calendar, are
+  computed as ICU does it.
+
+## Relative times
+
+- `MFRelativeTime from:to:` has a [rule of our own](relative-times.md#the-unit-from-two-dates),
+  because neither CLDR nor `Intl` has one.
+- The words such as "yesterday" are used only when the program asks for them, as in `Intl`.
+- A number is rounded to three digits after the sign for decimals. A half goes to the even
+  digit, as in ICU.
+- A number looks for a word with its exact value: 1.001 with `numeric=auto` is "in 1.001
+  days".
+
+## Lists
+
+- Before a word that starts with the sound of "i", Spanish writes `e`, and before "o" it writes
+  `u`. Hebrew puts a hyphen after its "and" when no Hebrew letter follows. These rules are
+  the ones of LDML. ICU writes `u` before 11, and LDML also before 11 thousand.
+- Each element has its own marks of the direction.
+- A collection without an order, such as a `Set`, is an error `bad-operand`: the text would
+  change from one run to the next.
+
+## Ranges
+
+- The option for the end of a range is our own, `pharo:to`.
+- A language can lack the plural form of a pair in `pluralRanges`. LDML then takes the form of
+  the second number. ICU takes `other`.
+- Two numbers that look the same are written once, with the sign "~" of the language, and with
+  the plural form of one number.
+- A sign that stands in both numbers is shared when it has more than one character, as in ICU:
+  `USD 3.00–5.00`, but `$3.00 – $5.00`. The spaces around the sign of a range are the ones of
+  ICU too.
+- A range that ends before it starts is written as it is given.
+- A long name of a time zone stays long in a range. The skeletons of `intervalFormats` have only
+  the short one, and ICU shortens the name.
+- When a language has no pattern for the range, the two dates stand in full, with the sign
+  between them.
+- A range over two eras shows the year and the era on both sides, also when the message asked
+  only for a day and a month.
+- A few patterns of CLDR have the number of the day in the week, such as `e` in Korean. The week
+  starts on the day that `weekData` gives for the region.
+
+## Units for the reader
+
+- The rule is the one of LDML, part 6: the extension `mu` of the language, then `ms`, then `rg`,
+  then its region.
+- An unknown `usage` is an error `bad-option`. One that is not for the quantity of the unit is an
+  error `unsupported-operation`. The amount then keeps its unit.
+- Without a wish for the digits, a converted amount is rounded to a whole number, or to two digits
+  when the whole number has only one: 6.2 miles and 62 miles. When CLDR has a step for the
+  usage, such as 50 feet, it is a multiple of this step. The options of the message for the digits
+  replace both.
+- In an amount with several units, all but the last are whole numbers, and the ones that are
+  zero are not written.
+- The larger end of a range chooses the unit for both.
+- A number of the scale of Beaufort is converted from the middle of its range of speeds, as
+  in ICU. It is not combined with other units.
 
 ## Catalogs
 

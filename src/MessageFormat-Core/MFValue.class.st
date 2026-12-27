@@ -63,6 +63,13 @@ MFValue >> direction [
 	^ direction
 ]
 
+{ #category : 'converting' }
+MFValue >> elementsIn: aContext [
+	"The values that a function for lists works with."
+
+	^ MFBadOperand signal: 'This value is no list'
+]
+
 { #category : 'accessing' }
 MFValue >> id [
 	"The option `u:id`, or nil."
@@ -133,6 +140,13 @@ MFValue >> part: aPart [
 		  direction: self direction;
 		  id: id;
 		  yourself
+]
+
+{ #category : 'converting' }
+MFValue >> rangeTo: aValue [
+	"The range that starts with me."
+
+	^ MFBadOperand signal: 'Only numbers, dates and times can be a range'
 ]
 
 { #category : 'initialization' }

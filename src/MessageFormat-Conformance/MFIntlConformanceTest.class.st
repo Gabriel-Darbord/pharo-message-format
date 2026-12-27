@@ -56,6 +56,21 @@ MFIntlConformanceTest >> compare: aName [
 	self assertNoDifferences: comparison differences
 ]
 
+{ #category : 'private' }
+MFIntlConformanceTest >> comparisonOfSome: aName [
+	"One case of ten, with the data that Node has, until there are enough differences."
+
+	| comparison |
+	comparison := MFIntlComparison new
+		              data: self data;
+		              yourself.
+	(self cases: aName) readStreamDo: [ :stream |
+			[ stream atEnd or: [ comparison differences size >= 3 ] ] whileFalse: [
+					comparison compare: (STONJSON fromString: stream nextLine).
+					9 timesRepeat: [ stream atEnd ifFalse: [ stream nextLine ] ] ] ].
+	^ comparison
+]
+
 { #category : 'accessing' }
 MFIntlConformanceTest >> data [
 
@@ -226,6 +241,67 @@ MFIntlConformanceTest >> testMissingYears [
 MFIntlConformanceTest >> testNumberRanges [
 
 	self compare: 'number-ranges'
+]
+
+{ #category : 'tests' }
+MFIntlConformanceTest >> testPlantedFaults [
+	"A fault in the library itself must leave differences without a reason among the random cases, here in one case of ten."
+
+	| root |
+	root := (self data supplementalAt: 'plurals') at: 'root'.
+	{
+		{
+			'number-ranges'.
+			MFLocale.
+			#rangeCategoryFrom:to:.
+			[ :right | 'one' ] }.
+		{
+			'number-ranges'.
+			MFLocale.
+			#rangeCategoryFrom:to:.
+			[ :right | 'other' ] }.
+		{
+			'number-ranges'.
+			MFLocale.
+			#pluralRanges.
+			[ :right | Dictionary new ] }.
+		{
+			'number-ranges'.
+			MFNumberRangeFormat.
+			#writtenCategoryFor:to:.
+			[ :right | 'one' ] }.
+		{
+			'relative-times'.
+			MFLocale.
+			#sharedAt:.
+			[ :right | root ] }.
+		{
+			'messages'.
+			MFLocale.
+			#sharedAt:.
+			[ :right | root ] }.
+		{
+			'messages'.
+			MFPluralRules.
+			#categoryOf:.
+			[ :right | 'other' ] }.
+		{
+			'lists'.
+			MFSpanishListJoiner.
+			#startsWithSoundOfI:.
+			[ :right | false ] }.
+		{
+			'date-ranges'.
+			MFDateRangeFormat.
+			#greatestDifferenceBetween:and:.
+			[ :right | $y ] } } do: [ :row |
+			| comparison |
+			comparison := MFPlantedFault
+				              in: row second
+				              at: row third
+				              answering: row fourth
+				              during: [ self comparisonOfSome: row first ].
+			self deny: comparison differences isEmpty description: [ 'Not found in {1}: {2}' format: (row first: 3) allButFirst ] ]
 ]
 
 { #category : 'tests' }

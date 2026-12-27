@@ -5,7 +5,7 @@ Numbers and plurals go through a whole message, such as `{$v :number minimumFrac
 
 Give me the data of the CLDR version that `Intl` has. MFReleaseComparison finds what changed between this version and another one.
 
-A difference has a reason only when I can write the text of `Intl` again, sign by sign, with a known habit of ICU or V8. MFIntlLocale, MFIntlCalendar and MFIntlDateRangeFormat have these habits. Each method with the pragma `reason:kinds:` tries one of them.
+A difference has a reason only when I can write the text of `Intl` again, sign by sign, with a known habit of ICU or V8. MFIntlLocale, MFIntlCalendar and MFIntlDateRangeFormat have these habits. Each method with the pragma `reason:kinds:` tries one of them. A habit counts only for a case whose options and data have a place for it, and MFPlantedFault proves that a fault of the library is not taken for one.
 "
 Class {
 	#name : 'MFIntlComparison',
@@ -293,14 +293,15 @@ MFIntlComparison >> hasDefaultDigits: aCase [
 
 { #category : 'explaining' }
 MFIntlComparison >> hasElevenThousand: aCase [
-	"LDML has the example `10 u 11.000`, and the value 11.23 million too."
+	"LDML has the example `10 u 11.000`, and the value 11.23 million too. ICU has `u` before 11 alone and before 11 with a space."
 
 	<reason: 'LDML writes `u` before 11 thousand and before 11 with a fraction in Spanish, and ICU only before 11 itself' kinds:
 	#( 'list' )>
 	| last |
 	(self localeOf: aCase) id language = 'es' ifFalse: [ ^ false ].
 	last := (aCase at: 'value') last.
-	^ (last beginsWith: '11') and: [ (aCase at: 'ours') = ((aCase at: 'text') copyReplaceAll: ' o ' , last with: ' u ' , last) ]
+	^ (last matchesRegex: '11((\d\d\d)+([^\d].*)?|[^\d\s].*)') and: [
+		  (aCase at: 'ours') = ((aCase at: 'text') copyReplaceAll: ' o ' , last with: ' u ' , last) ]
 ]
 
 { #category : 'explaining' }
@@ -556,6 +557,16 @@ MFIntlComparison >> hasOneNamePattern: aCase [
 	^ self is: aCase writtenWith: #latinPattern
 ]
 
+{ #category : 'testing' }
+MFIntlComparison >> hasOtherCompactForms: aCase [
+	"Whether the short forms are not the ones of the language without its script."
+
+	| locale |
+	locale := self localeOf: aCase.
+	(locale id script isNotNil and: [ self isCompact: aCase ]) ifFalse: [ ^ false ].
+	^ (self shortFormsOf: locale) ~= (self shortFormsOf: (data localeNamed: locale id language))
+]
+
 { #category : 'explaining' }
 MFIntlComparison >> hasOtherEra: aCase [
 
@@ -594,6 +605,15 @@ MFIntlComparison >> hasOtherRulesWhenCut: aCase [
 	^ locale at: #hasOtherRulesWhenCut ifAbsentPut: [
 			  cut := MFIntlLocale of: locale habits: #( cut ).
 			  #( 'plurals' 'ordinals' 'pluralRanges' ) anySatisfy: [ :each | (locale sharedAt: each) ~= (cut sharedAt: each) ] ]
+]
+
+{ #category : 'testing' }
+MFIntlComparison >> hasOtherWordWhenRounded: aCase [
+	"Whether a compact number has another plural category than the number before it was rounded, with the rules of CLDR or with the ones that ICU finds."
+
+	((#( 'unit' 'currency' ) includes: (self singleKindOf: aCase)) and: [ self isCompact: aCase ]) ifFalse: [ ^ false ].
+	^ #( #(  ) #( ranges cut large ) ) anySatisfy: [ :each |
+		  (self wordFor: aCase habits: each) ~= (self roundedWordFor: aCase habits: each) ]
 ]
 
 { #category : 'explaining' }
@@ -682,6 +702,14 @@ MFIntlComparison >> hasSignsOfRegion: aCase [
 	^ self is: aCase writtenWith: #regionSigns
 ]
 
+{ #category : 'testing' }
+MFIntlComparison >> hasUnusualLatinDigits: aCase [
+	"Whether the digits `latn` are asked for in a language that uses other ones by default."
+
+	^ ((aCase at: 'options') at: 'pharo:numberingSystem' ifAbsent: [ nil ]) = 'latn' and: [
+		  (((self localeOf: aCase) sectionAt: 'numbers') at: 'system') ~= 'latn' ]
+]
+
 { #category : 'explaining' }
 MFIntlComparison >> hasWeekYear: aCase [
 	"In a range ICU also searches with this letter, and `intervalFormats` has no skeleton with it."
@@ -760,10 +788,11 @@ MFIntlComparison >> isDate: aCase like: symbols [
 
 { #category : 'habits' }
 MFIntlComparison >> isDate: aCase writtenWith: symbols [
-	"Whether `Intl` answered what I write with these habits, sign by sign. V8 writes plain spaces in all dates, and the common habits can be there too. The other ones count only when the text without them is another one."
+	"Whether `Intl` answered what I write with these habits, sign by sign. V8 writes plain spaces in all dates, and the common habits can be there too. The other ones count only when the text without them is another one, and when the library writes what my model writes without any habit."
 
-	^ (self commonHabitsOf: aCase) anySatisfy: [ :each |
-		  (self isDate: aCase like: symbols , each) and: [ (self isDate: aCase like: each) not ] ]
+	^ (self textFor: aCase habits: #(  )) = (aCase at: 'ours') and: [
+			  (self commonHabitsOf: aCase) anySatisfy: [ :each |
+				  (self isDate: aCase like: symbols , each) and: [ (self isDate: aCase like: each) not ] ] ]
 ]
 
 { #category : 'habits' }
@@ -800,6 +829,14 @@ MFIntlComparison >> isPairOfEquals: aCase [
 MFIntlComparison >> isRange: aCase [
 
 	^ (aCase at: 'kind') endsWith: 'Range'
+]
+
+{ #category : 'habits' }
+MFIntlComparison >> kindOfWordFor: aCase [
+
+	^ (self isRange: aCase)
+		  ifTrue: [ 'cardinalRange' ]
+		  ifFalse: [ 'cardinal' ]
 ]
 
 { #category : 'comparing' }
@@ -900,7 +937,7 @@ MFIntlComparison >> notationOf: aCase [
 
 { #category : 'habits' }
 MFIntlComparison >> numberHabitsOf: aCase [
-	"The habits that can change the text of the case."
+	"The habits that can change the text of the case. Each one has its place in the data of CLDR or in the options. Without it the two texts must be the same, so a difference is a fault."
 
 	| options locale isRange kind |
 	options := aCase at: 'options'.
@@ -912,15 +949,14 @@ MFIntlComparison >> numberHabitsOf: aCase [
 			  (self hasOtherRulesWhenCut: aCase) ifTrue: [ stream nextPut: #cut ].
 			  (#( 'scientific' 'engineering' ) includes: (self notationOf: aCase)) ifTrue: [ stream nextPut: #many ].
 			  ((self numbersOf: aCase) anySatisfy: [ :each | each abs > (2 raisedTo: 53) ]) ifTrue: [ stream nextPut: #large ].
-			  ((#( 'unit' 'currency' ) includes: kind) and: [ self isCompact: aCase ]) ifTrue: [ stream nextPut: #word ].
+			  (self hasOtherWordWhenRounded: aCase) ifTrue: [ stream nextPut: #word ].
 			  kind = 'currency' ifTrue: [ self addCurrencyHabitsOf: aCase to: stream ].
 			  (options at: 'unit' ifAbsent: [ nil ]) = 'percent' ifTrue: [ stream nextPut: #percent ].
-			  (isRange and: [ (options at: 'pharo:numberingSystem' ifAbsent: [ nil ]) = 'latn' ]) ifTrue: [ stream nextPut: #usualDigits ].
+			  (isRange and: [ self hasUnusualLatinDigits: aCase ]) ifTrue: [ stream nextPut: #usualDigits ].
 			  locale id name = 'sr-Cyrl-ME' ifTrue: [ stream nextPut: #latinNames ].
 			  (self hasLostRounding: aCase) ifTrue: [ stream nextPut: #significant ].
 			  (options at: 'pharo:compactDisplay' ifAbsent: [ nil ]) = 'long' ifTrue: [ stream nextPut: #longForms ].
-			  ((#( 'cardinal' 'ordinal' ) includes: kind) and: [ locale id script isNotNil and: [ self isCompact: aCase ] ]) ifTrue: [
-				  stream nextPut: #language ].
+			  ((#( 'cardinal' 'ordinal' ) includes: kind) and: [ self hasOtherCompactForms: aCase ]) ifTrue: [ stream nextPut: #language ].
 			  ((aCase at: 'kind') = 'cardinalRange' and: [ self isPairOfEquals: aCase ]) ifTrue: [ stream nextPut: #pair ].
 			  (isRange and: [ kind = 'unit' ]) ifTrue: [ stream nextPut: #outside ] ]
 ]
@@ -990,6 +1026,26 @@ MFIntlComparison >> relativeTimeTextFor: aCase [
 	^ String streamContents: [ :stream |
 			  (format partsFor: (MFDecimal readFrom: (aCase at: 'value')) unit: (options at: 'unit')) do: [ :each |
 				  stream nextPutAll: each value ] ]
+]
+
+{ #category : 'habits' }
+MFIntlComparison >> roundedWordFor: aCase habits: symbols [
+	"The plural category of the number with the digits of its compact form."
+
+	| rounded options |
+	rounded := aCase copy.
+	options := (aCase at: 'options') copy.
+	#( 'unit' 'unitDisplay' 'currency' 'currencyDisplay' ) do: [ :each | options removeKey: each ifAbsent: [ ] ].
+	rounded
+		at: 'kind' put: (self kindOfWordFor: aCase);
+		at: 'options' put: options.
+	^ self textFor: rounded habits: symbols
+]
+
+{ #category : 'private' }
+MFIntlComparison >> shortFormsOf: aLocale [
+
+	^ ((aLocale sectionAt: 'numbers') at: 'latn') at: 'short'
 ]
 
 { #category : 'private' }
@@ -1080,9 +1136,7 @@ MFIntlComparison >> wordFor: aCase habits: symbols [
 	whole := aCase copy.
 	digits := (aCase at: 'options') at: 'fractionDigits' ifAbsent: [ 0 ].
 	whole
-		at: 'kind' put: ((self isRange: aCase)
-				 ifTrue: [ 'cardinalRange' ]
-				 ifFalse: [ 'cardinal' ]);
+		at: 'kind' put: (self kindOfWordFor: aCase);
 		at: 'options' put: {
 				('minimumFractionDigits' -> digits).
 				('maximumFractionDigits' -> digits) } asDictionary.

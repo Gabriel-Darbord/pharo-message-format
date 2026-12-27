@@ -155,8 +155,15 @@ These are the reasons for the cases of CI, and how often each one comes. The job
 summary. Each reason is a method of `MFIntlComparison` with the pragma `reason:kinds:`, which says how the difference is
 recognised: our side writes the text again with the habit of ICU, and it must then be the text of `Intl`, sign by sign.
 Three habits can come together with each other reason of a date and are then not counted: V8's plain space in the place of
-U+202F, its hour with one digit, and the offset of ICU before 1970. `MFRandomComparisonTest` plants faults in
-such cases, such as a wrong plural form in a range, and they are found.
+U+202F, its hour with one digit, and the offset of ICU before 1970.
+
+A reason must not hide a fault of the library:
+
+- A habit counts only where the options and the data of CLDR have a place for it. For a pair of plural forms, `pluralRanges`
+  must really lack the pair, and the library must have the form that LDML asks for.
+- `MFRandomComparisonTest` changes texts of `Intl`, and `MFPlantedFault` changes the answer of a method of the library while a
+  test runs. `MFIntlConformanceTest>>testPlantedFaults` does this with the random cases, for example with a wrong plural form
+  for all ranges. Each of these faults leaves differences without a reason.
 
 #### Messages
 

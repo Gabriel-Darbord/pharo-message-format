@@ -156,6 +156,65 @@ MFRandomComparisonTest >> testIntlDifferences [
 ]
 
 { #category : 'tests' }
+MFRandomComparisonTest >> testIntlElevenThousand [
+	"The library writes `u` before 11 thousand, as LDML does. Before 112 it would be a fault."
+
+	| casesWith |
+	casesWith := [ :last |
+		             { {
+			             'list'.
+			             'es'.
+			             {
+				             '10'.
+				             last }.
+			             #( 'type' 'or' 'style' 'long' ).
+			             ('10 o {1}' format: { last }) } } ].
+	self assert: (self comparisonOf: (casesWith value: '11.000')) explained size equals: 1.
+	MFPlantedFault
+		in: MFSpanishListJoiner
+		at: #startsWithSoundOfO:
+		answering: [ :right | true ]
+		during: [ self assert: (self comparisonOf: (casesWith value: '112')) differences size equals: 1 ]
+]
+
+{ #category : 'tests' }
+MFRandomComparisonTest >> testIntlFaultsOfLibrary [
+	"The library is wrong here, and the texts of Node are right. A habit of ICU must not hide it: each case is without a difference, and has one as soon as the fault is planted."
+
+	| root |
+	root := (MFAllLanguages current data supplementalAt: 'plurals') at: 'root'.
+	{
+		{
+			#rangeCategoryFrom:to:.
+			[ :right | 'one' ].
+			{
+				'unitRange'.
+				'en'.
+				#( '2' '5' ).
+				#( 'unit' 'day' 'unitDisplay' 'long' ).
+				(self unescaped: '2\u20135 days') } }.
+		{
+			#rangeCategoryFrom:to:.
+			[ :right | 'one' ].
+			#( 'cardinalRange' 'pt-PT' #( '1' '3' ) #(  ) 'other' ) }.
+		{
+			#sharedAt:.
+			[ :right | root ].
+			#( 'relativeTime' 'en' '1' #( 'unit' 'day' 'style' 'long' 'numeric' 'always' )
+			   'in 1 day' ) }.
+		{
+			#sharedAt:.
+			[ :right | root ].
+			#( 'cardinal' 'pt-AO' '1' #(  ) 'one' ) } } do: [ :row |
+			self assertEmpty: (self comparisonOf: { row last }) differences.
+			MFPlantedFault
+				in: MFLocale
+				at: row first
+				answering: row second
+				during: [ self assert: (self comparisonOf: { row last }) differences size equals: 1 ] ]
+]
+
+{ #category : 'tests' }
 MFRandomComparisonTest >> testIntlHabits [
 	"Two ranges as Node writes them, each with a habit of ICU, and the same ones with a fault in the last number."
 
@@ -222,6 +281,20 @@ MFRandomComparisonTest >> testIntlLists [
 				              'a o 11.000' } }.
 	self assert: (comparison differences collect: [ :each | each at: 'text' ] as: Array) equals: #( 'a y hijo' 'a o 11.000' ).
 	self assert: comparison explained size equals: 1
+]
+
+{ #category : 'tests' }
+MFRandomComparisonTest >> testIntlPairWithoutPlural [
+	"CLDR has no `pluralRanges` for Breton. ICU answers `other`, which is a reason only when the library has the category of the second number."
+
+	| case |
+	case := #( 'cardinalRange' 'br' #( '5' '21' ) #(  ) 'other' ).
+	self assert: (self comparisonOf: { case }) explained size equals: 1.
+	MFPlantedFault
+		in: MFLocale
+		at: #rangeCategoryFrom:to:
+		answering: [ :right | 'few' ]
+		during: [ self assert: (self comparisonOf: { case }) differences size equals: 1 ]
 ]
 
 { #category : 'tests' }

@@ -1,8 +1,8 @@
 "
-I am a language as ICU 78 sees it. The files of ICU are made from CLDR, but ICU reads some of them in another way, and some of CLDR does not reach them. MFIntlComparison writes a case with me, and a difference has a reason only when my text is the one of `Intl`, sign by sign. My habits are:
+I am a language as ICU 78 sees it. The files of ICU are made from CLDR, but ICU reads some of them in another way, and some of CLDR does not reach them. MFIntlComparison writes a case with me, and a difference has a reason only when my text is the one of `Intl`, sign by sign. A habit must not hide a fault of the library, so where it takes the place of a method I ask this method too, and differ only where CLDR has a gap. My habits are:
 
-- `ranges`: ICU takes `other` for a pair that `pluralRanges` does not name. LDML says to take the category of the second number then.
-- `cut`: ICU searches plural rules by cutting the name, `pt-AO` and then `pt`, where the parent in CLDR is `pt-PT`. It reads `pluralRanges` with the language alone.
+- `ranges`: ICU takes `other` for a pair that `pluralRanges` does not name. LDML says to take the category of the second number then. When the library answers something else than LDML, I keep its answer.
+- `cut`: ICU searches plural rules by cutting the name, `pt-AO` and then `pt`, where the parent in CLDR is `pt-PT`. It reads `pluralRanges` with the language alone. When the library does not find the entry of the nearest parent, I keep what it finds.
 - `many`: ICU tries the rule of `many` before the one of `one`.
 - `large`: ICU chooses the category of a number over 2^53 from a Float.
 - `signs`: a currency can have a pattern, a decimal sign and a group sign of its own. ICU takes all three as soon as there is one, and the missing ones from the digits `latn` of the locale that has the entry. It writes the symbol then also beside the name of the currency.
@@ -62,6 +62,33 @@ MFIntlLocale >> cutNames [
 	^ (parts size to: 1 by: -1) collect: [ :each | '-' join: (parts first: each) ]
 ]
 
+{ #category : 'private' }
+MFIntlLocale >> cutNamesFor: aSection [
+
+	^ aSection = 'pluralRanges'
+		  ifTrue: [ { self canonicalId language } ]
+		  ifFalse: [ self cutNames ]
+]
+
+{ #category : 'private' }
+MFIntlLocale >> entryOf: aSection [
+	"What ICU finds with the habit `cut`, and else what CLDR says."
+
+	^ (habits includes: #cut)
+		  ifTrue: [ self entryOf: aSection in: (self cutNamesFor: aSection) ]
+		  ifFalse: [ self entryOf: aSection in: self namesOfRules ]
+]
+
+{ #category : 'private' }
+MFIntlLocale >> entryOf: aSection in: names [
+	"The entry of the first name that has one, else of the root."
+
+	| all name |
+	all := data supplementalAt: aSection.
+	name := names detect: [ :each | each ~= 'root' and: [ all includesKey: each ] ] ifNone: [ 'root' ].
+	^ all at: name ifAbsent: [ Dictionary new ]
+]
+
 { #category : 'accessing' }
 MFIntlLocale >> habitAt: aSymbol [
 	"What comes with a habit, such as the code of a currency with `regionSigns`, or nil."
@@ -96,6 +123,13 @@ MFIntlLocale >> namesAt: aName [
 ]
 
 { #category : 'private' }
+MFIntlLocale >> namesOfRules [
+	"The parents of CLDR, then the language. The library must find the same entry without me."
+
+	^ self parentNames copyWith: self canonicalId language
+]
+
+{ #category : 'private' }
 MFIntlLocale >> ownSignsOf: aCode in: aLocale [
 
 	^ ((aLocale sectionAt: 'currencies') at: aCode ifAbsent: [ Dictionary new ]) associations
@@ -112,13 +146,17 @@ MFIntlLocale >> powerOf: anAssociation [
 
 { #category : 'plurals' }
 MFIntlLocale >> rangeCategoryFrom: aCategory to: anotherCategory [
+	"Only the pair that CLDR does not name has two answers. The library must have the one of LDML for it, because a fault must stay in the text."
 
-	(habits includes: #ranges) ifFalse: [ ^ super rangeCategoryFrom: aCategory to: anotherCategory ].
-	^ self pluralRanges
-		  at: ('{1}-{2}' format: {
-					   aCategory.
-					   anotherCategory })
-		  ifAbsent: [ 'other' ]
+	| category pair |
+	category := super rangeCategoryFrom: aCategory to: anotherCategory.
+	(habits includes: #ranges) ifFalse: [ ^ category ].
+	pair := '{1}-{2}' format: {
+			        aCategory.
+			        anotherCategory }.
+	^ (category = anotherCategory and: [ ((self entryOf: 'pluralRanges') includesKey: pair) not ])
+		  ifTrue: [ 'other' ]
+		  ifFalse: [ category ]
 ]
 
 { #category : 'private' }
@@ -151,14 +189,13 @@ MFIntlLocale >> sectionAt: aName [
 
 { #category : 'private' }
 MFIntlLocale >> sharedAt: aSection [
+	"What the library finds, also when it is wrong. ICU has something else only where cutting the name gives another entry than the parents of CLDR."
 
-	| all name |
-	(habits includes: #cut) ifFalse: [ ^ super sharedAt: aSection ].
-	all := data supplementalAt: aSection.
-	name := aSection = 'pluralRanges'
-		        ifTrue: [ self canonicalId language ]
-		        ifFalse: [ self cutNames detect: [ :each | all includesKey: each ] ifNone: [ 'root' ] ].
-	^ all at: name ifAbsent: [ Dictionary new ]
+	| found |
+	found := super sharedAt: aSection.
+	^ ((habits includes: #cut) and: [ found = (self entryOf: aSection in: self namesOfRules) ])
+		  ifTrue: [ self entryOf: aSection ]
+		  ifFalse: [ found ]
 ]
 
 { #category : 'private' }

@@ -411,7 +411,7 @@ MFParser >> parseName [
 	start := position.
 	(self peek isNotNil and: [ self class isNameStart: self peek ]) ifFalse: [ self fail: 'Expected a name' ].
 	self skipNameCharacters.
-	name := MFNormalizer normalize: (source copyFrom: start to: position - 1).
+	name := UnicodeNormalizationForm nfc normalize: (source copyFrom: start to: position - 1).
 	self skipDirectionMark.
 	^ name
 ]

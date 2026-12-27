@@ -241,16 +241,6 @@ MFLocaleData >> namesToLoadFor: aString [
 	^ self availableNames select: [ :each | (each copyUpTo: $-) = name ]
 ]
 
-{ #category : 'accessing' }
-MFLocaleData >> normalizer [
-
-	^ values at: #normalizer ifAbsentPut: [
-			  MFNormalizer
-				  decompositions: (self supplementalAt: 'decompositions')
-				  classes: (self supplementalAt: 'combiningClasses')
-				  exclusions: (self supplementalAt: 'compositionExclusions') ]
-]
-
 { #category : 'printing' }
 MFLocaleData >> printOn: aStream [
 

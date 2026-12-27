@@ -110,8 +110,7 @@ then ICU. This page names what was open, and what the library does.
   after 1501 AP, from 2123 on, that leave this rule.
 - Umm al-Qura has the table of ICU for the years 1300 to 1600 AH. Other years are the ones
   of `islamic-civil`. CLDR has the name of this calendar and no table, and no rule can
-  compute it, so this is the only data that do not come from Unicode's CLDR or character
-  database.
+  compute it, so this is the only data that do not come from CLDR.
 - The positions of the sun and the moon, for the Chinese and the Korean calendar, are
   computed as ICU does it.
 

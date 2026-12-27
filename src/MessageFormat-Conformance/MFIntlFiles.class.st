@@ -23,7 +23,6 @@ MFIntlFiles >> buildData [
 	target := directory / 'data-unfinished'.
 	MFDataBuilder new
 		source: directory / 'cldr';
-		unicode: directory / 'ucd';
 		target: target;
 		build.
 	target renameTo: 'data'

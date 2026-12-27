@@ -1,7 +1,7 @@
 "
-I make the files of `data/` from a release of cldr-json and the Unicode character database. Only somebody who changes the version of the data needs me: `scripts/fetch-cldr.sh` fetches the release, and `docs/data.md` says how to call me.
+I make the files of `data/` from a release of cldr-json. Only somebody who changes the version of the data needs me: `scripts/fetch-cldr.sh` fetches the release, and `docs/data.md` says how to call me.
 
-`source` is the directory of the unzipped cldr-json, with `common` of the same version of CLDR in it: see MFLocaleXMLReader. `unicode` is the one that has UnicodeData.txt and CompositionExclusions.txt, and `target` is the directory to write.
+`source` is the directory of the unzipped cldr-json, with `common` of the same version of CLDR in it: see MFLocaleXMLReader. `target` is the directory to write.
 
 For each locale I write one file with a line for each section: numbers, currencies, dates, zones and units. A line holds only what is different from the parent of the locale. `null` says that the parent has a value and the locale has none.
 "
@@ -10,7 +10,6 @@ Class {
 	#superclass : 'Object',
 	#instVars : [
 		'source',
-		'unicode',
 		'target',
 		'supplemental',
 		'sections',
@@ -149,7 +148,6 @@ MFDataBuilder >> supplemental [
 	^ supplemental ifNil: [
 			  supplemental := MFSupplementalDataReader new
 				                  source: source;
-				                  unicode: unicode;
 				                  names: self localeNames;
 				                  sections ]
 ]
@@ -170,12 +168,6 @@ MFDataBuilder >> systemsOf: aName [
 MFDataBuilder >> target: aFileReference [
 
 	target := aFileReference asFileReference
-]
-
-{ #category : 'accessing' }
-MFDataBuilder >> unicode: aFileReference [
-
-	unicode := aFileReference asFileReference
 ]
 
 { #category : 'writing' }

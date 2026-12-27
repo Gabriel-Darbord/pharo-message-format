@@ -25,7 +25,9 @@ The tests need the files of the repository, `data/` and `test-data/` among them.
 | `MessageFormat-Tests` | The tests of the library |
 | `MessageFormat-Conformance` | The tests with the data of others, the sample and the benchmarks |
 
-A package needs only the ones above it.
+A package needs only the ones above it. `MessageFormat-Core` also needs the group `Normalization` of
+[pharo-unicode-segmentation](https://github.com/Gabriel-Darbord/pharo-unicode-segmentation), which puts names and keys in
+the normal form C. The baseline loads it at a pinned commit.
 
 ## Tests
 

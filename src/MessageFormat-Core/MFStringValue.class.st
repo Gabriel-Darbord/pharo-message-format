@@ -46,7 +46,7 @@ MFStringValue >> asPart [
 { #category : 'selecting' }
 MFStringValue >> matches: aKey [
 
-	^ (MFNormalizer normalize: string) = aKey
+	^ (UnicodeNormalizationForm nfc normalize: string) = aKey
 ]
 
 { #category : 'accessing' }

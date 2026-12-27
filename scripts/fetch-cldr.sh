@@ -3,17 +3,15 @@
 #
 #   scripts/fetch-cldr.sh DIRECTORY [49.1.0 | 48.2.0]
 #
-# DIRECTORY then holds `cldr` and `ucd`, the Unicode character database. In `cldr` are
-# cldr-json, and what it leaves out: `common/main` and `common/supplemental/units.xml` of
-# CLDR itself. The scale of Beaufort is only in the tools of the same release of CLDR, in
-# `UnitConverter.java`. CLDR has no table of the Umm al-Qura calendar at all: it comes from
-# `islamcal.cpp` of ICU.
+# DIRECTORY then holds `cldr`: cldr-json, and what it leaves out, which is `common/main` and
+# `common/supplemental/units.xml` of CLDR itself. The scale of Beaufort is only in the tools
+# of the same release of CLDR, in `UnitConverter.java`. CLDR has no table of the Umm al-Qura
+# calendar at all: it comes from `islamcal.cpp` of ICU.
 # docs/data.md says how to make `data/` from them.
 set -eu
 
 directory=${1:?"usage: fetch-cldr.sh DIRECTORY [VERSION]"}
 version=${2:-49.1.0}
-unicode=17.0.0
 icu=release-78.3
 
 case $version in
@@ -34,7 +32,7 @@ check() {
   echo "$1  $2" | shasum -a 256 -c - >/dev/null || { echo "$2 is not the expected file" >&2; exit 1; }
 }
 
-mkdir -p "$directory/cldr" "$directory/ucd"
+mkdir -p "$directory/cldr"
 cd "$directory"
 
 curl -sSfL --retry 5 --retry-all-errors -o cldr.zip "https://github.com/unicode-org/cldr-json/releases/download/$version/cldr-$version-json-full.zip"
@@ -49,10 +47,4 @@ curl -sSfL --retry 5 --retry-all-errors -o cldr/UnitConverter.java "https://raw.
 check "$scale" cldr/UnitConverter.java
 curl -sSfL --retry 5 --retry-all-errors -o cldr/islamcal.cpp "https://raw.githubusercontent.com/unicode-org/icu/$icu/icu4c/source/i18n/islamcal.cpp"
 check a665b4eed397fc890786a27d27e80c754f71620101d79bc6a2b1bfa7d00bb6cb cldr/islamcal.cpp
-
-for file in UnicodeData CompositionExclusions; do
-  curl -sSf --retry 5 --retry-all-errors -o "ucd/$file.txt" "https://www.unicode.org/Public/$unicode/ucd/$file.txt"
-done
-check 2e1efc1dcb59c575eedf5ccae60f95229f706ee6d031835247d843c11d96470c ucd/UnicodeData.txt
-check 2f239196ef3b5b61db5cc476e9bd80f534d15aa1b74e1be1dea5d042a344c85f ucd/CompositionExclusions.txt
-echo "CLDR $version and Unicode $unicode are in $directory"
+echo "CLDR $version is in $directory"

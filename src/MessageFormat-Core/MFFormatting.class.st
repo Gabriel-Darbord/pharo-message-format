@@ -135,7 +135,7 @@ MFFormatting >> normalizedKeyFor: aName [
 	"The names in a message are in the normal form C. The ones of the program may not be."
 
 	(aName allSatisfy: [ :each | each asInteger < 128 ]) ifTrue: [ ^ nil ].
-	^ input keys detect: [ :each | (MFNormalizer normalize: each asString) = aName ] ifNone: [ nil ]
+	^ input keys detect: [ :each | (UnicodeNormalizationForm nfc normalize: each asString) = aName ] ifNone: [ nil ]
 ]
 
 { #category : 'accessing' }

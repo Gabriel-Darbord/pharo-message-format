@@ -4,7 +4,7 @@
 #   checks/intl.sh DIRECTORY [COUNT] [SEED]
 #
 # DIRECTORY then holds:
-# - `cldr` and `ucd`, the release of CLDR that the ICU of Node has;
+# - `cldr`, the release of CLDR that the ICU of Node has;
 # - `zoneinfo`, the time zones that Node has;
 # - `cases`, one file of random cases for each subject, each with about COUNT of them, and
 #   the days from 1900 to 2100 in each calendar.

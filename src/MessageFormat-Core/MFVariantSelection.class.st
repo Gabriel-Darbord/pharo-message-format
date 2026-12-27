@@ -64,5 +64,5 @@ MFVariantSelection >> setSelectors: values formatting: aFormatting [
 { #category : 'private' }
 MFVariantSelection >> textOf: aKey [
 
-	^ MFNormalizer normalize: aKey value
+	^ UnicodeNormalizationForm nfc normalize: aKey value
 ]

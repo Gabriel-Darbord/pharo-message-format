@@ -86,8 +86,12 @@ then ICU. This page names what was open, and what the library does.
 - `5 mb` is an error when the program does not say which unit it expects, although `mb`
   are millibars in the narrow form of English. A name that the format does not write
   itself must have one meaning without a look at the capital letters.
-- The word of a unit that hides the number, as in the Hebrew for one kilometer, means the
-  only integer of its plural category. CLDR writes the same word for half a kilometer.
+- The word of a unit that hides the number is read only when one number has its plural
+  category, as in the Arabic for two days. The Hebrew for one kilometer is an error, because
+  CLDR writes the same word for half a kilometer. No such word shows a minus sign, so the
+  number is positive.
+- Two names together make a unit, as in `3 liters per hour`. The name that the language has
+  for a unit wins: `5 كم/س` in Arabic are kilometers per hour, and not kilometers per siemens.
 - A unit is read without the usage of the format. Feet and inches in one text are not read.
 - Brackets, as in `[1.5E3]`, are not read. CLDR has them in the scientific pattern of a few
   languages of India, and neither this library nor `Intl` writes them.

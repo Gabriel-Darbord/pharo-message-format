@@ -30,6 +30,16 @@ Class {
 	#tag : 'Formatting'
 }
 
+{ #category : 'accessing' }
+MFUnitFormat class >> textAfterPer: forms pattern: aString [
+	"What stands around an amount for the second unit of `liter-per-hour`, such as `{0} per hour`. Many units have such a text, and for the other ones the pattern of the language joins two names."
+
+	| wrapper |
+	forms at: 'per' ifPresent: [ :text | ^ text ].
+	wrapper := forms at: 'one' ifAbsent: [ forms at: 'other' ].
+	^ aString copyReplaceAll: '{1}' with: (wrapper copyReplaceAll: '{0}' with: '') trim
+]
+
 { #category : 'private - reading' }
 MFUnitFormat >> addNamesTo: aLayout [
 
@@ -171,16 +181,11 @@ MFUnitFormat >> keepDigitsOf: aNumber [
 MFUnitFormat >> makeWrapperFor: aCategory [
 	"A unit such as `liter-per-hour` often has no name of its own. The names of both parts are then put together."
 
-	| parts top bottom per |
+	| parts top |
 	(self formsOf: unit) ifNotNil: [ :forms | ^ self form: aCategory of: forms ].
 	parts := self perParts ifNil: [ MFError signal: ('The unit {1} is not known' format: { unit }) ].
 	top := self form: aCategory of: parts first.
-	bottom := parts second.
-	bottom at: 'per' ifPresent: [ :text | ^ text copyReplaceAll: '{0}' with: top ].
-	per := self textAt: 'per'.
-	^ (per copyReplaceAll: '{1}' with: ((self form: 'one' of: bottom) copyReplaceAll: '{0}' with: '') trim)
-		  copyReplaceAll: '{0}'
-		  with: top
+	^ (self class textAfterPer: parts second pattern: (self textAt: 'per')) copyReplaceAll: '{0}' with: top
 ]
 
 { #category : 'private - reading' }

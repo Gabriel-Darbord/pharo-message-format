@@ -76,7 +76,11 @@ measure unit.
   a language with another script.
 - A unit is not converted: a format for kilometers refuses `3 m`. The message
   `asUnit:` of the measure converts it.
-- A word can say the number too, as `يومان` in Arabic, which is two days.
+- Two names together make a unit too: `3 liters per hour` is 3 of the unit
+  `liter-per-hour`, although no language has a name for it. A name of one unit wins
+  when the text has both meanings.
+- A word can say the number too, as `يومان` in Arabic, which is two days. The Hebrew
+  word for one kilometer also stands for half a kilometer, so it is an error.
 - A unit that CLDR has under two names has one answer: `300 Cal` in English are 300
   of the unit `kilocalorie`.
 - A format with a `usage` does not read, because its texts can have another unit, or
@@ -125,7 +129,7 @@ People do not have all signs of CLDR on their keyboard, so these are the same:
 | The minus sign U+2212 | A hyphen, and the other signs that look like it |
 | The apostrophe `’`, as in Swiss German | `'` |
 | The digits of the language, such as `١٢٣` | 0 to 9, with the signs that CLDR has for them |
-| `×10^` before an exponent | `E` or `e` |
+| `×10^` before an exponent, with the digits of the language | `×10^` with 0 to 9, `E` or `e` |
 | Marks of the writing direction | No marks |
 
 These rules are the same for all languages:
@@ -155,6 +159,8 @@ A format with a pattern of the program reads what the pattern writes:
 
 The options for the digits do not limit what is read: a format with two decimals
 also reads three. Check the number afterwards when the program needs a limit.
+
+A format with a `scale` divides by it, exactly. A scale of zero or less is an `MFError`.
 
 [Choices](choices.md#reading-numbers) says why, and
 [Conformance](conformance.md#reading-numbers) compares the reader with ICU.

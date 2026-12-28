@@ -4,6 +4,8 @@ I find the currencies or the units that a text can stand for. One text can have 
 - `texts` are names that stand before or after a number, by their first character.
 - `wrappers` are names around a number: the text before it, then the text after it.
 - `words` are names that say the number too, such as the Arabic word for two days.
+- `pairs` finds the units that are put together from two of my names.
+
 "
 Class {
 	#name : 'MFReadingNames',
@@ -12,7 +14,9 @@ Class {
 		'foldsCase',
 		'texts',
 		'wrappers',
-		'words'
+		'words',
+		'table',
+		'pairs'
 	],
 	#category : 'MessageFormat-Numbers-Reading',
 	#package : 'MessageFormat-Numbers',
@@ -131,38 +135,70 @@ MFReadingNames >> addText: aString name: aName rank: anInteger [
 		in: ((texts at: text first ifAbsentPut: [ Dictionary new ]) at: text ifAbsentPut: [ Dictionary new ])
 ]
 
+{ #category : 'private' }
+MFReadingNames >> addText: aString name: aNameOrNil rank: anInteger around: aDictionary [
+	"The text has {0} in the place of the number."
+
+	| index afters |
+	index := aString findString: '{0}'.
+	afters := aDictionary at: (self fold: (aString first: index - 1)) ifAbsentPut: [ Dictionary new ].
+	self
+		putName: aNameOrNil
+		rank: anInteger
+		in: (afters at: (self fold: (aString allButFirst: index + 2)) ifAbsentPut: [ Dictionary new ])
+]
+
 { #category : 'adding' }
 MFReadingNames >> addUnit: aName forms: aDictionary rank: anInteger rules: somePluralRules [
-	"The forms are by plural category. A form without a place for the number says the number itself, when only one has this category: in Arabic the word for `two days` has no digit."
+	"The forms are by plural category. A form without a place for the number says the number itself: in Arabic the word for `two days` has no digit. When several numbers have the category, the word has several meanings."
 
 	aDictionary keysAndValuesDo: [ :category :text |
-			(text includesSubstring: '{0}')
-				ifTrue: [ category = 'per' ifFalse: [ self addWrapper: text name: aName rank: anInteger ] ]
-				ifFalse: [
-						(somePluralRules onlyIntegerIn: category) ifNotNil: [ :number |
-								self
-									addWord: text
-									value: number
-									name: aName
-									rank: anInteger ] ] ]
+			category = 'per' ifFalse: [
+					(text includesSubstring: '{0}')
+						ifTrue: [ self addWrapper: text name: aName rank: anInteger ]
+						ifFalse: [
+								(somePluralRules numbersIn: category) do: [ :number |
+										self
+											addWord: text
+											value: number
+											name: aName
+											rank: anInteger ] ] ] ]
+]
+
+{ #category : 'adding' }
+MFReadingNames >> addUnits: aDictionary rank: anInteger rules: somePluralRules [
+
+	| pattern |
+	pattern := aDictionary at: 'per' ifAbsent: [ nil ].
+	aDictionary keysAndValuesDo: [ :name :forms |
+			forms isDictionary ifTrue: [
+					self
+						addUnit: (self writtenNameFor: name)
+						forms: forms
+						rank: anInteger
+						rules: somePluralRules.
+					pairs
+						addUnit: name
+						forms: forms
+						pattern: pattern
+						rank: anInteger ] ]
 ]
 
 { #category : 'adding' }
 MFReadingNames >> addUnitsIn: aSection display: aWidthOrNil of: aLocale [
-	"The section has the units by width. The names of the given width have the first rank. Some units are the same under two names, such as `foodcalorie` and `kilocalorie`: both are read as the one that most languages have."
+	"The section has the units by width. A unit without a name in one width is written with the next wider one. The names of the given width have the first rank. Some units are the same under two names, such as `foodcalorie` and `kilocalorie`: both are read as the one that most languages have."
 
-	| table |
+	| units |
 	table := MFUnitTable on: aLocale data.
-	aSection keysAndValuesDo: [ :width :units |
-			units keysAndValuesDo: [ :name :forms |
-					forms isDictionary ifTrue: [
-							self
-								addUnit: (table writtenNameFor: name)
-								forms: forms
-								rank: (width = aWidthOrNil
-										 ifTrue: [ 1 ]
-										 ifFalse: [ 2 ])
-								rules: aLocale cardinalRules ] ] ]
+	units := Dictionary new.
+	#( 'long' 'short' 'narrow' ) do: [ :width |
+			aSection at: width ifPresent: [ :own | units addAll: own ].
+			self
+				addUnits: units
+				rank: (width = aWidthOrNil
+						 ifTrue: [ 1 ]
+						 ifFalse: [ 2 ])
+				rules: aLocale cardinalRules ]
 ]
 
 { #category : 'adding' }
@@ -177,15 +213,12 @@ MFReadingNames >> addWord: aString value: aNumber name: aName rank: anInteger [
 
 { #category : 'adding' }
 MFReadingNames >> addWrapper: aString name: aNameOrNil rank: anInteger [
-	"The text has {0} in the place of the number."
 
-	| index afters |
-	index := aString findString: '{0}'.
-	afters := wrappers at: (self fold: (aString first: index - 1)) ifAbsentPut: [ Dictionary new ].
 	self
-		putName: aNameOrNil
+		addText: aString
+		name: aNameOrNil
 		rank: anInteger
-		in: (afters at: (self fold: (aString allButFirst: index + 2)) ifAbsentPut: [ Dictionary new ])
+		around: wrappers
 ]
 
 { #category : 'private' }
@@ -207,7 +240,8 @@ MFReadingNames >> initialize [
 	foldsCase := false.
 	texts := Dictionary new.
 	wrappers := Dictionary new.
-	words := Dictionary new
+	words := Dictionary new.
+	pairs := MFUnitPairNames of: self
 ]
 
 { #category : 'accessing' }
@@ -215,6 +249,12 @@ MFReadingNames >> meaningsOf: aString [
 	"What a word alone says."
 
 	^ words at: aString ifAbsent: [ #(  ) ]
+]
+
+{ #category : 'accessing' }
+MFReadingNames >> pairs [
+
+	^ pairs
 ]
 
 { #category : 'private' }
@@ -238,6 +278,22 @@ MFReadingNames >> rankOf: aKey in: aDictionary display: aSymbol [
 ]
 
 { #category : 'accessing' }
+MFReadingNames >> startsAt: anIndex in: aFoldedText do: aBlock [
+	"Evaluate the block for each text before the number that stands there. It gets the place after this text, and a block that answers the names, with their ranks, for a text after the number."
+
+	self
+		wrappersAt: anIndex
+		in: aFoldedText
+		do: [ :position :afters | aBlock value: position value: [ :after | afters at: after ifAbsent: [ Dictionary new ] ] ]
+]
+
+{ #category : 'accessing' }
+MFReadingNames >> textsAfterNumbers [
+
+	^ ((wrappers values flatCollect: [ :afters | afters keys ]) , pairs textsAfterNumbers) asSet
+]
+
+{ #category : 'accessing' }
 MFReadingNames >> textsAt: anIndex in: aFoldedText do: aBlock [
 	"Evaluate the block with each name of a currency that stands there, and the ranks of its currencies."
 
@@ -254,7 +310,20 @@ MFReadingNames >> textsIn: aDictionary do: aBlock [
 ]
 
 { #category : 'accessing' }
-MFReadingNames >> wrappers [
+MFReadingNames >> words [
 
-	^ wrappers
+	^ words
+]
+
+{ #category : 'private' }
+MFReadingNames >> wrappersAt: anIndex in: aFoldedText do: aBlock [
+
+	wrappers keysAndValuesDo: [ :before :afters |
+		(aFoldedText has: before at: anIndex) ifTrue: [ aBlock value: anIndex + before size value: afters ] ]
+]
+
+{ #category : 'accessing' }
+MFReadingNames >> writtenNameFor: aName [
+
+	^ table writtenNameFor: aName
 ]

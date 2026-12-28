@@ -66,7 +66,7 @@ MFCurrencyFormat >> amountWithSignsIn: aString ifNone: aBlock [
 		           thenSelect: [ :each | each isNotNil ].
 	^ amounts size = 1
 		  ifTrue: [ amounts first ]
-		  ifFalse: aBlock
+		  ifFalse: [ aBlock value ]
 ]
 
 { #category : 'accessing' }

@@ -112,3 +112,34 @@ MFReadConformanceTest >> testPlantedFaults [
 				during: [ self compareCases ].
 			self denyEmpty: self differences ]
 ]
+
+{ #category : 'tests' }
+MFReadConformanceTest >> testReasonOfLatinExponent [
+	"The E of a currency is no exponent, and a wrong group before an exponent is no habit of ICU. The Northern Sami of Norway has spaces between groups, and its own sign for the exponent."
+
+	| explanationOf |
+	explanationOf := [ :kind :text |
+		                 | case |
+		                 case := MFRandomReadingCase new.
+		                 case
+			                 settings: {
+					                 ('locale' -> 'se').
+					                 ('kind' -> kind).
+					                 ('text' -> text).
+					                 ('strict' -> nil).
+					                 ('lenient' -> nil).
+					                 ('digits' -> nil).
+					                 ('decimal' -> ',').
+					                 ('group' -> Character nbsp asString) } asDictionary
+			                 locale: (MFLocale named: 'se').
+		                 self assert: case isRead.
+		                 case explanation ].
+	#( '5E3' '1 234,5e-3' ',5E3' ) do: [ :text | self assert: (explanationOf value: 'number' value: text) isNotNil ].
+	MFPlantedFault
+		in: MFNumberScanner
+		at: #wrongGroupIn:
+		answering: [ :right | 0 ]
+		during: [
+				self assert: (explanationOf value: 'currency' value: '23 99,00 SEK') isNil.
+				self assert: (explanationOf value: 'number' value: '23 99E3') isNil ]
+]

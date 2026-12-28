@@ -84,6 +84,12 @@ MFFoldedText >> characters [
 ]
 
 { #category : 'private' }
+MFFoldedText >> cutAfter: anInteger [
+
+	characters := characters first: anInteger
+]
+
+{ #category : 'private' }
 MFFoldedText >> fold: aCharacter [
 
 	| character |
@@ -165,4 +171,11 @@ MFFoldedText >> sourceCharacterAt: anIndex [
 MFFoldedText >> sourcePositionAt: anIndex [
 
 	^ positions at: anIndex ifAbsent: [ source size + 1 ]
+]
+
+{ #category : 'converting' }
+MFFoldedText >> upTo: anInteger [
+	"Me without the characters after this place. The other ones keep their positions."
+
+	^ self copy cutAfter: anInteger
 ]

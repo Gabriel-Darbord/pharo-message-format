@@ -45,6 +45,16 @@ MFNumberSigns >> exponentSigns [
 	^ exponentSigns
 ]
 
+{ #category : 'converting' }
+MFNumberSigns >> inOwnDigits: aString [
+	"The text with my digits in the place of all others."
+
+	^ aString collect: [ :each |
+			  (Unicode isDecimalDigit: each)
+				  ifTrue: [ digits keyAtValue: each digitValue ]
+				  ifFalse: [ each ] ]
+]
+
 { #category : 'initialization' }
 MFNumberSigns >> initialize [
 

@@ -70,14 +70,30 @@ MFNumberReading >> errorAt: anInteger kind: aSymbol reason: aString [
 
 { #category : 'private' }
 MFNumberReading >> findNumbersAt: anInteger [
+	"A text after the number can start with a digit. So the number can also end before each place where such a text stands."
 
-	(layout signsAt: anInteger in: text) ifNotNil: [ :signs | ^ (MFNumberScanner for: self signs: signs at: anInteger) numbers ].
-	self
-		note: ((layout hasSpecialAt: anInteger in: text)
-				 ifTrue: [ #special ]
-				 ifFalse: [ #number ])
-		at: anInteger.
-	^ #(  )
+	| signs result |
+	signs := (layout signsAt: anInteger in: text) ifNil: [
+			         self
+				         note: ((layout hasSpecialAt: anInteger in: text)
+						          ifTrue: [ #special ]
+						          ifFalse: [ #number ])
+				         at: anInteger.
+			         ^ #(  ) ].
+	result := (MFNumberScanner
+		           for: self
+		           signs: signs
+		           in: text
+		           at: anInteger) numbers.
+	layout digitTexts do: [ :each |
+			anInteger + 1 to: text size do: [ :place |
+					(text has: each at: place) ifTrue: [
+							result addAll: (MFNumberScanner
+									 for: self
+									 signs: signs
+									 in: (text upTo: place - 1)
+									 at: anInteger) numbers ] ] ].
+	^ result
 ]
 
 { #category : 'accessing' }
@@ -166,7 +182,30 @@ MFNumberReading >> placeAround: anInteger [
 ]
 
 { #category : 'reading' }
-MFNumberReading >> readShape: aShape from: aStep upTo: afters [
+MFNumberReading >> readAfterSignAt: anInteger with: names [
+	"A sign before the name of a unit that stands before the number. When nothing stands between them, the shapes have the sign themselves."
+
+	layout shapesAfterSigns keysAndValuesDo: [ :kind :shapes |
+			(layout textsOfSign: kind) do: [ :sign |
+					(text has: sign at: anInteger) ifTrue: [
+							| start |
+							start := text skipSpacesFrom: anInteger + sign size.
+							names
+								startsAt: start
+								in: text
+								do: [ :position :ranksOf | position > start ifTrue: [ self readShapes: shapes from: position upTo: ranksOf ] ] ] ] ]
+]
+
+{ #category : 'reading' }
+MFNumberReading >> readAt: anInteger with: names [
+
+	meanings addAll: (names meaningsOf: (text restFrom: 1)).
+	names startsAt: anInteger in: text do: [ :position :ranksOf | self readShapes: layout shapes from: position upTo: ranksOf ].
+	self readAfterSignAt: anInteger with: names
+]
+
+{ #category : 'reading' }
+MFNumberReading >> readShape: aShape from: aStep upTo: aBlock [
 
 	| places |
 	places := aShape value
@@ -174,24 +213,23 @@ MFNumberReading >> readShape: aShape from: aStep upTo: afters [
 		          ifNotNil: [ :value | { (aStep position -> value) } ].
 	places do: [ :each |
 			(self match: aShape after from: (aStep movedTo: each key)) do: [ :last |
-					afters
-						at: (text restFrom: last position)
-						ifPresent: [ :ranks |
-								self
-									addMeaningsOf: (aShape decimalFor: each value)
-									shape: aShape
-									step: last
-									ranks: ranks ]
-						ifAbsent: [ self noteRestAt: last position ] ] ]
+					| ranks |
+					ranks := aBlock value: (text restFrom: last position).
+					ranks ifEmpty: [ self noteRestAt: last position ] ifNotEmpty: [
+							self
+								addMeaningsOf: (aShape decimalFor: each value)
+								shape: aShape
+								step: last
+								ranks: ranks ] ] ]
 ]
 
 { #category : 'reading' }
-MFNumberReading >> readShapesFrom: anInteger upTo: afters [
-	"Read a number that starts there. The dictionary has what can stand after it."
+MFNumberReading >> readShapes: aDictionary from: anInteger upTo: aBlock [
+	"Read a number that starts there. The block answers the ranks of the names for what stands after it."
 
-	layout shapes keysAndValuesDo: [ :before :shapes |
+	aDictionary keysAndValuesDo: [ :before :shapes |
 			(self match: before from: (MFReadingStep at: anInteger)) do: [ :step |
-				shapes do: [ :shape | self readShape: shape from: step upTo: afters ] ] ]
+				shapes do: [ :shape | self readShape: shape from: step upTo: aBlock ] ] ]
 ]
 
 { #category : 'errors' }
@@ -216,16 +254,14 @@ MFNumberReading >> reason [
 
 { #category : 'reading' }
 MFNumberReading >> run [
+	"A name of one unit wins over a unit that is put together from two names."
 
-	| start whole |
+	| start |
 	start := text skipSpacesFrom: 1.
 	start > text size ifTrue: [ ^ self note: #empty at: start ].
 	self note: #sign at: start.
-	whole := text restFrom: 1.
-	layout names do: [ :names |
-			meanings addAll: (names meaningsOf: whole).
-			names wrappers keysAndValuesDo: [ :before :afters |
-				(text has: before at: start) ifTrue: [ self readShapesFrom: start + before size upTo: afters ] ] ]
+	layout names do: [ :names | self readAt: start with: names ].
+	meanings ifEmpty: [ layout names do: [ :names | self readAt: start with: names pairs ] ]
 ]
 
 { #category : 'initialization' }

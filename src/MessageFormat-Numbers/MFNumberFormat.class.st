@@ -74,10 +74,11 @@ MFNumberFormat >> addNamesTo: aLayout [
 
 { #category : 'private - reading' }
 MFNumberFormat >> addSignsTo: aNumberSigns [
+	"The sign of an exponent can have digits too, such as the 10 of Swedish. They are typed in the same digits as the number."
 
 	aNumberSigns
 		addDecimal: self decimalSign group: self groupSign;
-		addExponent: (self symbols symbolAt: 'exponential')
+		addExponent: (aNumberSigns inOwnDigits: (self symbols symbolAt: 'exponential'))
 ]
 
 { #category : 'private' }
@@ -172,9 +173,9 @@ MFNumberFormat >> categoryOrOtherOf: aRoundedNumberOrNil [
 MFNumberFormat >> compact: aWidth [
 	"`short` for 1.2M, `long` for 1.2 million."
 
-	notation := MFCompactNotation new
-		            width: aWidth;
-		            yourself
+	self notation: (MFCompactNotation new
+			 width: aWidth;
+			 yourself)
 ]
 
 { #category : 'accessing' }
@@ -187,6 +188,7 @@ MFNumberFormat >> compactPatterns [
 MFNumberFormat >> decimalOf: aNumberMeaning [
 	"The number before my scale: 25% is a quarter."
 
+	(scale isFloat or: [ scale <= 0 ]) ifTrue: [ MFError signal: 'Only a format with a scale greater than zero reads numbers' ].
 	^ aNumberMeaning decimal * (1 / scale)
 ]
 
@@ -477,7 +479,8 @@ MFNumberFormat >> mostSignificant [
 { #category : 'settings' }
 MFNumberFormat >> notation: aNotation [
 
-	notation := aNotation
+	notation := aNotation.
+	reader := nil
 ]
 
 { #category : 'settings' }
@@ -653,9 +656,9 @@ MFNumberFormat >> roundingPriority: aSymbol [
 
 { #category : 'settings' }
 MFNumberFormat >> scale: aNumber [
-	"Multiply each number before the rounding."
+	"Multiply each number before the rounding. A float stands for its shortest decimal number, as in format:, so the digits stay exact."
 
-	scale := aNumber
+	scale := (MFDecimal from: aNumber) asNumber
 ]
 
 { #category : 'settings' }

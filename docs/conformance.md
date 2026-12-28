@@ -119,34 +119,37 @@ both must refuse the text.
 
 | Seed | Texts | Both read | Both refuse | Different | Without a reason |
 | --- | --- | --- | --- | --- | --- |
-| 1 | 21,000 | 9,740 | 8,656 | 2,604 | 0 |
-| 2 | 20,000 | 9,225 | 8,194 | 2,581 | 0 |
-| 3 | 20,000 | 9,250 | 8,216 | 2,534 | 0 |
-| 6 | 100,000 | 46,512 | 40,833 | 12,655 | 0 |
-| 8 | 200,000 | 92,809 | 82,292 | 24,899 | 0 |
-| 9 | 100,000 | 46,099 | 41,284 | 12,617 | 0 |
+| 1 | 21,000 | 9,740 | 8,642 | 2,618 | 0 |
+| 2 | 20,000 | 9,225 | 8,183 | 2,592 | 0 |
+| 3 | 20,000 | 9,250 | 8,209 | 2,541 | 0 |
+| 6 | 100,000 | 46,512 | 40,774 | 12,714 | 0 |
+| 8 | 200,000 | 92,809 | 82,166 | 25,025 | 0 |
+| 9 | 100,000 | 46,099 | 41,229 | 12,672 | 0 |
+| 11 | 20,000 | 9,275 | 8,160 | 2,565 | 0 |
+| 12 | 100,000 | 46,533 | 40,668 | 12,799 | 0 |
+| 29127 | 20,000 | 9,292 | 8,144 | 2,564 | 0 |
 
 CI runs 21,000 texts with the seed 1. These are the reasons, methods of `MFRandomReadingCase` that show the habit for each text:
 
 | Reason | Cases |
 | --- | --- |
 | The strict mode of ICU takes a sign, a currency and a space only where the pattern has them. Its lenient mode reads the same as this library, and the digits alone are right for the strict mode | 2,260 |
-| ICU does not know the name of the currency as the text has it. It needs the special spaces, marks and apostrophes of the data, takes no narrow symbol, and knows the code of a currency only when the language has a name or a symbol for it | 217 |
+| ICU does not know the name of the currency as the text has it. It needs the special spaces, marks and apostrophes of the data, takes no narrow symbol and no word before the name, as in 20 de euro, and knows the code of a currency only when the language has a name or a symbol for it | 217 |
 | ICU reads and writes the amounts of all currencies with the signs of the currency of the region, such as the ones of the euro in the English of Europe. This library uses them for this currency only, as the data asks | 44 |
 | ICU finds a shorter name at the start of the name of the currency, and stops there: the code EUR in euros, or the symbol R in R$. The rest of the name is then an error | 33 |
 | The pattern for scientific numbers has brackets in some languages of India, as [#E0]. ICU4J writes them and reads them. This library writes none, as Intl.NumberFormat, and so reads none | 23 |
+| Where the language has its own sign for the exponent, ICU does not take an E, nor the 10 of the sign in the digits 0 to 9 | 15 |
 | The digits come from two numbering systems. ICU takes them, and this library refuses them | 9 |
 | The first group starts with a zero, as in 0,182. No language writes this, and in many countries it is a decimal number, so this library refuses it. With another first digit it reads the text | 9 |
 | ICU needs the same space between all groups. This library takes any space each time, because people cannot see the difference | 5 |
 | ICU takes spaces, apostrophes and the Arabic group sign for one another | 1 |
 | This library reads no exponent over 1000, because the exact number would fill the memory | 1 |
-| Where the language has its own sign for the exponent, ICU does not take an E | 1 |
 | Several currencies have the symbol. ICU takes the one of the region, and this library says that the text has two meanings | 1 |
 
 These reasons came with other seeds:
 
 - ICU takes the signs of all rupees and of the rupiah for one another, so it finds the currency of the region where this
-  library finds the rupee of India.
+  library finds another rupee, or two of them.
 - For 0 to 9 in a language with other digits, CLDR has signs such as `1,234.5`, and this library reads these. ICU takes only
   the signs of the own digits, and a comma for the decimal one.
 - ICU reads an exponent after the currency or the percent sign, as in `37 JPYe2`.
@@ -160,13 +163,15 @@ leaves differences without a reason.
 rounded number, exactly. An amount is also read without saying its currency. Its symbol can then belong to several currencies,
 which is an error, but it is never read as another currency.
 
-Only this test reads compact numbers and units at random, because ICU4J does not parse them. Three kinds of texts are not
-read back, or not as the same number:
+Only this test reads compact numbers and units at random, because ICU4J does not parse them. Half of the units are put
+together from two names, such as `liter-per-hour`. When such a text is also the one of a unit with a name, it is read as this
+unit. Three kinds of texts are not read back, or not as the same number:
 
-- The word of a unit hides the number, as in the Hebrew for one kilometer, and CLDR has it for half a kilometer too.
+- The word of a unit hides the number, as in the Hebrew for one kilometer, and CLDR has it for half a kilometer too. Such a
+  text is an error. No such word shows that a number is negative.
 - The short words of Bengali are the same for ten million and for a hundred thousand million. Such a text has two meanings,
   and is an error.
-- Traditional Chinese writes a decade as `50 年`, which are also 50 years.
+- Traditional Chinese writes 5 decades as `50 年`, which are also 50 years. Only a format that knows its unit reads it.
 
 ## The units of CLDR
 

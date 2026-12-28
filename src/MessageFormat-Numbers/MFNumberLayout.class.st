@@ -12,7 +12,9 @@ Class {
 		'shapes',
 		'names',
 		'currencyNames',
-		'signs'
+		'signs',
+		'shapesAfterSigns',
+		'digitTexts'
 	],
 	#category : 'MessageFormat-Numbers-Reading',
 	#package : 'MessageFormat-Numbers',
@@ -57,40 +59,29 @@ MFNumberLayout >> addPattern: aNumberPattern [
 { #category : 'adding' }
 MFNumberLayout >> addPattern: aNumberPattern exponent: anInteger value: aNumberOrNil rank: aRank [
 
-	| mark before after |
+	| mark written plain |
 	mark := self markOf: aNumberPattern.
-	#( 0 -1 1 ) do: [ :sign |
-			before := self partsOf: (aNumberPattern prefixFor: sign).
-			after := self partsOf: (aNumberPattern suffixFor: sign).
-			(self
-				 shapesBefore: before
-				 after: after
-				 mark: mark
-				 negative: sign = -1) do: [ :each |
-					each setExponent: anInteger value: aNumberOrNil rank: aRank.
-					self addShape: each ] ].
-	before := self partsOf: (aNumberPattern prefixFor: 0).
-	after := self partsOf: (aNumberPattern suffixFor: 0).
-	#( #minusSign #plusSign ) do: [ :kind |
-			| sign |
-			sign := self partsOf: { (kind -> '') }.
-			{
-				(sign , before).
-				(before , sign) } do: [ :parts |
-					(self
-						 shapesBefore: parts
-						 after: after
-						 mark: mark
-						 negative: kind = #minusSign) do: [ :each |
-							each setExponent: anInteger value: aNumberOrNil rank: aRank.
-							self addShape: each ] ] ]
+	written := #( 0 -1 1 ) collect: [ :sign |
+			           self
+				           shapesBefore: (self partsOf: (aNumberPattern prefixFor: sign))
+				           after: (self partsOf: (aNumberPattern suffixFor: sign))
+				           mark: mark
+				           negative: sign = -1 ].
+	plain := written first reject: [ :each | each hasSign ].
+	written , { (self shapesWithFreeSign: plain) } do: [ :each |
+			each do: [ :shape |
+					shape setExponent: anInteger value: aNumberOrNil rank: aRank.
+					self addShape: shape to: shapes ] ].
+	plain do: [ :each |
+			self addShape: each to: (shapesAfterSigns at: #plusSign).
+			self addShape: each asNegative to: (shapesAfterSigns at: #minusSign) ]
 ]
 
 { #category : 'adding' }
-MFNumberLayout >> addShape: aShape [
+MFNumberLayout >> addShape: aShape to: aDictionary [
 
 	| known |
-	known := shapes at: aShape before ifAbsentPut: [ OrderedCollection new ].
+	known := aDictionary at: aShape before ifAbsentPut: [ OrderedCollection new ].
 	(known includes: aShape) ifFalse: [ known add: aShape ]
 ]
 
@@ -98,6 +89,23 @@ MFNumberLayout >> addShape: aShape [
 MFNumberLayout >> currencyNames [
 
 	^ currencyNames
+]
+
+{ #category : 'accessing' }
+MFNumberLayout >> digitTexts [
+	"What can stand directly after a number and starts with a digit itself, such as the `0` that Traditional Chinese writes after the number of decades."
+
+	^ digitTexts ifNil: [ digitTexts := self findDigitTexts ]
+]
+
+{ #category : 'private' }
+MFNumberLayout >> findDigitTexts [
+
+	| texts |
+	texts := Set new.
+	shapes do: [ :some | some do: [ :shape | shape after do: [ :part | texts addAll: part value ] ] ].
+	names do: [ :each | texts addAll: each textsAfterNumbers ].
+	^ texts select: [ :each | each isNotEmpty and: [ self isDigit: each first ] ]
 ]
 
 { #category : 'accessing' }
@@ -155,7 +163,10 @@ MFNumberLayout >> makeSigns [
 			  result digits: each symbols digits.
 			  each addSignsTo: result.
 			  format addSignsTo: result.
-			  #( 'E' 'e' ) do: [ :sign | result addExponent: sign ].
+			  {
+				  (each symbols symbolAt: 'exponential').
+				  'E'.
+				  'e' } do: [ :sign | result addExponent: sign ].
 			  result ]
 ]
 
@@ -212,6 +223,8 @@ MFNumberLayout >> setFormat: aNumberFormat foldsCase: aBoolean [
 	format := aNumberFormat.
 	foldsCase := aBoolean.
 	shapes := Dictionary new.
+	shapesAfterSigns := Dictionary new.
+	#( #minusSign #plusSign ) do: [ :each | shapesAfterSigns at: each put: Dictionary new ].
 	names := OrderedCollection new.
 	currencyNames := OrderedCollection new.
 	signs := self makeSigns
@@ -222,6 +235,13 @@ MFNumberLayout >> shapes [
 	"By what they have before the digits."
 
 	^ shapes
+]
+
+{ #category : 'accessing' }
+MFNumberLayout >> shapesAfterSigns [
+	"The shapes that follow a sign and the name of a unit, as in the Turkish `-%40`: by the kind of the sign, and then as shapes."
+
+	^ shapesAfterSigns
 ]
 
 { #category : 'private' }
@@ -241,6 +261,19 @@ MFNumberLayout >> shapesBefore: before after: after mark: aKindOrNil negative: a
 		  (MFNumberShape before: left , mark after: right negative: aBoolean).
 		  (MFNumberShape before: left after: mark , right negative: aBoolean).
 		  (MFNumberShape before: left after: right , mark negative: aBoolean) }
+]
+
+{ #category : 'private' }
+MFNumberLayout >> shapesWithFreeSign: someShapes [
+	"The same shapes with a sign before everything, and with a sign directly before the digits. A shape that has a sign of its own gets no second one."
+
+	^ #( #minusSign #plusSign ) flatCollect: [ :kind |
+			  | sign |
+			  sign := self partsOf: { (kind -> '') }.
+			  someShapes flatCollect: [ :each |
+					  {
+						  (sign , each before).
+						  (each before , sign) } collect: [ :before | MFNumberShape before: before after: each after negative: kind = #minusSign ] ] ]
 ]
 
 { #category : 'accessing' }
@@ -266,4 +299,10 @@ MFNumberLayout >> textsFor: aPart [
 					         (self plainTextFor: aPart key).
 					         (format symbols textFor: aPart key) } ].
 	^ ((texts collect: [ :each | MFFoldedText fold: each foldsCase: foldsCase ]) reject: [ :each | each isEmpty ]) asSet asArray
+]
+
+{ #category : 'accessing' }
+MFNumberLayout >> textsOfSign: aKind [
+
+	^ self textsFor: aKind -> ''
 ]

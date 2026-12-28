@@ -264,6 +264,35 @@ MFReadNumberTest >> testDescription [
 ]
 
 { #category : 'tests' }
+MFReadNumberTest >> testDigitAfterNumber [
+	"Traditional Chinese writes 5 decades as `50` with the word for years."
+
+	| format decades error |
+	format := MFNumberFormat pattern: '0''2''' locale: 'en'.
+	self assert: format reads: '52' as: 5.
+	self assert: format reads: '522' as: 52.
+	self
+		assert: format
+		refuses: '5'
+		at: 2
+		kind: #sign.
+	decades := (MFUnitFormat locale: 'zh-Hant')
+		           unit: 'decade';
+		           yourself.
+	self assert: decades reads: (decades format: 1234) as: 1234.
+	error := [ (MFUnitFormat locale: 'zh-Hant') readMeasure: (decades format: 5) ]
+		         on: MFReadError
+		         do: [ :signaled | signaled ].
+	self assert: error reason equals: 'this can be 5 decade or 50 year'.
+	self
+		assert: ((MFUnitFormat locale: 'zh-Hant')
+				 unit: 'year';
+				 yourself)
+		reads: (decades format: 5)
+		as: 50
+]
+
+{ #category : 'tests' }
 MFReadNumberTest >> testDigits [
 	"The digits of the language, the digits 0 to 9, and never both in one number."
 
@@ -278,6 +307,23 @@ MFReadNumberTest >> testDigits [
 		at: 2
 		kind: #digits.
 	self assert: (self numbers: 'hi') reads: (self unescaped: '\u0967\u0968') as: 12
+]
+
+{ #category : 'tests' }
+MFReadNumberTest >> testDigitsInExponentSign [
+	"The 10 is typed in the same digits as the number."
+
+	| format |
+	format := (self numbers: 'fa')
+		          notation: MFScientificNotation new;
+		          yourself.
+	#( '\u06F2\u00D7\u06F1\u06F0^\u06F3' '2\u00D710^3' '2E3' ) do: [ :text |
+		self assert: format reads: (self unescaped: text) as: 2000 ].
+	self
+		assert: format
+		refuses: (self unescaped: '2\u00D7\u06F1\u06F0^3')
+		at: 2
+		kind: #unexpected
 ]
 
 { #category : 'tests' }
@@ -313,6 +359,18 @@ MFReadNumberTest >> testExponent [
 		refuses: '1E'
 		at: 2
 		kind: #unexpected
+]
+
+{ #category : 'tests' }
+MFReadNumberTest >> testFirstWrongGroup [
+	"What follows a wrong group is no news."
+
+	#( '1,2345' '1,2345 6' '1,23 4' '1,234,56 7' '1,234 5' ) with: #( 2 2 2 6 6 ) do: [ :text :place |
+			self
+				assert: (self numbers: 'en')
+				refuses: text
+				at: place
+				kind: #group ]
 ]
 
 { #category : 'tests' }
@@ -363,6 +421,23 @@ MFReadNumberTest >> testInfinity [
 ]
 
 { #category : 'tests' }
+MFReadNumberTest >> testMeasureOfTwoUnits [
+	"Most pairs of units have no name. Korean writes the second unit first."
+
+	#( #( 'en' 'liter-per-hour' '3 liters per hour' ) #( 'en' 'mile-per-day' '3 miles per day' )
+	   #( 'en' 'gram-per-square-meter' '3 grams per square meter' ) #( 'en' 'kilogram-per-square-meter' '3 kg/m\u00B2' )
+	   #( 'ko' 'liter-per-hour' '\uC2DC\uAC04\uB2F9 3\uB9AC\uD130' ) #( 'en' 'liter-per-hour' '-3 liters per hour'
+	      -3 ) #( 'ar' 'mile-per-day' '\u0645\u064A\u0644\u0627\u0646 \u0641\u064A \u0627\u0644\u064A\u0648\u0645'
+	      2 ) ) do: [ :each |
+			| measure |
+			measure := (MFUnitFormat locale: each first)
+				           display: 'long';
+				           readMeasure: (self unescaped: each third).
+			self assert: measure number equals: (each at: 4 ifAbsent: [ 3 ]).
+			self assert: measure unit equals: each second ]
+]
+
+{ #category : 'tests' }
 MFReadNumberTest >> testMeasureWithTwoMeanings [
 
 	#( '7 mb' 'At 3: this can be 7 megabit or 7 megabyte.' '5 c' 'At 3: this can be 5 century or 5 cup.' ) pairsDo: [
@@ -387,6 +462,20 @@ MFReadNumberTest >> testMeasures [
 			| measure |
 			measure := (MFUnitFormat locale: each first) readMeasure: (self unescaped: each second).
 			self assert: measure number equals: each third.
+			self assert: measure unit equals: each fourth ]
+]
+
+{ #category : 'tests' }
+MFReadNumberTest >> testNameWinsOverTwoUnits [
+	"The same text could be put together from two units: kilometers and siemens, meters and seconds of an angle, kilowatts and hours."
+
+	#( #( 'ar' 'short' '5 \u0643\u0645/\u0633' 'kilometer-per-hour' ) #( 'az' 'long' '5 metr/saniy\u0259' 'meter-per-second' )
+	   #( 'az' 'narrow' '5 kVt/saat' 'kilowatt-hour' ) ) do: [ :each |
+			| measure |
+			measure := (MFUnitFormat locale: each first)
+				           display: each second;
+				           readMeasure: (self unescaped: each third).
+			self assert: measure number equals: 5.
 			self assert: measure unit equals: each fourth ]
 ]
 
@@ -466,6 +555,35 @@ MFReadNumberTest >> testReadError [
 ]
 
 { #category : 'tests' }
+MFReadNumberTest >> testScale [
+	"A scale can be a float, and the answer is still exact."
+
+	| format read |
+	format := (self numbers: 'en')
+		          scale: 1.0;
+		          yourself.
+	self assert: format reads: '9,007,199,254,740,993' as: 9007199254740993.
+	read := format read: '0.1'.
+	self assert: read equals: 1 / 10.
+	self deny: read isFloat.
+	self
+		assert: ((self numbers: 'en')
+				 scale: 0.1;
+				 yourself)
+		reads: '0.3'
+		as: 3.
+	#( 0 -1 ) do: [ :scale |
+			self
+				should: [
+						(self numbers: 'en')
+							scale: scale;
+							read: '5' ]
+				raise: MFError
+				whoseDescriptionIncludes: 'scale greater than zero'
+				description: 'Every number would be zero, or have the wrong sign' ]
+]
+
+{ #category : 'tests' }
 MFReadNumberTest >> testScientific [
 	"The part before the exponent has no groups, so the comma is a mistake."
 
@@ -479,6 +597,43 @@ MFReadNumberTest >> testScientific [
 		refuses: '4,394E7'
 		at: 2
 		kind: #group
+]
+
+{ #category : 'tests' }
+MFReadNumberTest >> testSignBeforeName [
+	"Swahili and Turkish write the unit and the percent sign first."
+
+	| percents liters |
+	percents := (MFPercentFormat locale: 'tr') compact: 'short'.
+	#( '-%40' '%-40' '- % 40' ) do: [ :text | self assert: percents reads: text as: -2 / 5 ].
+	self assert: ((MFPercentFormat locale: 'sw') compact: 'short') reads: '-asilimia 40' as: -2 / 5.
+	liters := (MFUnitFormat locale: 'sw')
+		          unit: 'liter';
+		          display: 'long';
+		          yourself.
+	self assert: liters reads: '-lita 3' as: -3.
+	self assert: liters reads: '+lita 3' as: 3.
+	self
+		assert: liters
+		refuses: '-lita -3'
+		at: 7
+		kind: #number
+]
+
+{ #category : 'tests' }
+MFReadNumberTest >> testSignInPattern [
+	"The pattern has a sign for each number, so there is no place for another one."
+
+	| format |
+	format := MFNumberFormat pattern: '+0;-0' locale: 'en'.
+	self assert: format reads: '+5' as: 5.
+	self assert: format reads: '-5' as: -5.
+	#( '++5' '+-5' '-+5' ) do: [ :text |
+			self
+				assert: format
+				refuses: text
+				at: 2
+				kind: #number ]
 ]
 
 { #category : 'tests' }
@@ -560,4 +715,28 @@ MFReadNumberTest >> testUnits [
 		at: 3
 		kind: #name.
 	self assert: (format copy compact: 'short') reads: '1.2K km' as: 1200
+]
+
+{ #category : 'tests' }
+MFReadNumberTest >> testWordOfUnitWithTwoMeanings [
+	"In Hebrew `one degree` is also written for half a degree. In Arabic the word for two days is for 2 only."
+
+	| format |
+	format := (MFUnitFormat locale: 'he')
+		          unit: 'degree';
+		          display: 'long';
+		          yourself.
+	{
+		1.
+		(1 / 2) } do: [ :each |
+			self
+				assert: format
+				refuses: (format format: each)
+				at: 1
+				kind: #ambiguous ].
+	self assert: format reads: (format format: 2) as: 2.
+	format := (MFUnitFormat locale: 'ar')
+		          unit: 'day';
+		          yourself.
+	self assert: format reads: (format format: 2) as: 2
 ]

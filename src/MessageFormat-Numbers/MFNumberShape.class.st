@@ -40,6 +40,20 @@ MFNumberShape >> after [
 	^ after
 ]
 
+{ #category : 'converting' }
+MFNumberShape >> asNegative [
+
+	^ self copy
+		  beNegative;
+		  yourself
+]
+
+{ #category : 'initialization' }
+MFNumberShape >> beNegative [
+
+	isNegative := true
+]
+
 { #category : 'accessing' }
 MFNumberShape >> before [
 
@@ -62,6 +76,12 @@ MFNumberShape >> description [
 		  exponent.
 		  value.
 		  rank }
+]
+
+{ #category : 'testing' }
+MFNumberShape >> hasSign [
+
+	^ before , after anySatisfy: [ :each | #( #minusSign #plusSign ) includes: each key ]
 ]
 
 { #category : 'comparing' }

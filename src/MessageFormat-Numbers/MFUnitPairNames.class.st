@@ -1,0 +1,136 @@
+"
+I find the units that a text puts together from two names, such as `liter-per-hour` in `3 liters per hour`. So I know each unit that two names can make, and need no list of them.
+
+- `names` has the names of the first unit.
+- `perTexts` are the texts for the second unit, which stand around the number with its first unit. They are kept by the text before and the text after.
+
+A reading asks me only when no name of one unit fits: in Arabic the short form of `kilometer-per-hour` could also be put together from kilometers and siemens.
+"
+Class {
+	#name : 'MFUnitPairNames',
+	#superclass : 'Object',
+	#instVars : [
+		'names',
+		'perTexts'
+	],
+	#category : 'MessageFormat-Numbers-Reading',
+	#package : 'MessageFormat-Numbers',
+	#tag : 'Reading'
+}
+
+{ #category : 'instance creation' }
+MFUnitPairNames class >> of: someReadingNames [
+
+	^ self new
+		  setNames: someReadingNames;
+		  yourself
+]
+
+{ #category : 'private' }
+MFUnitPairNames >> addMeanings: meanings per: units to: aCollection [
+
+	(meanings reject: [ :each | self isPair: each name ]) do: [ :each |
+			units keysAndValuesDo: [ :name :rank |
+					aCollection add: (MFNumberMeaning
+							 decimal: each decimal
+							 name: (self nameOf: each name per: name)
+							 rank: (rank max: each rank)
+							 place: each place) ] ]
+]
+
+{ #category : 'adding' }
+MFUnitPairNames >> addUnit: aName forms: aDictionary pattern: aStringOrNil rank: anInteger [
+	"The unit as the second one of a pair. A unit that is already a pair is none."
+
+	((self isPair: aName) or: [ (aDictionary includesKey: 'other') not ]) ifTrue: [ ^ self ].
+	(aStringOrNil isNil and: [ (aDictionary includesKey: 'per') not ]) ifTrue: [ ^ self ].
+	names
+		addText: (MFUnitFormat textAfterPer: aDictionary pattern: aStringOrNil)
+		name: (names writtenNameFor: aName)
+		rank: anInteger
+		around: perTexts
+]
+
+{ #category : 'testing' }
+MFUnitPairNames >> isPair: aName [
+
+	^ aName isNotNil and: [ aName includesSubstring: '-per-' ]
+]
+
+{ #category : 'accessing' }
+MFUnitPairNames >> meaningsOf: aString [
+	"What a word with a second unit says, such as the Arabic for `two liters per hour`."
+
+	| result |
+	result := OrderedCollection new.
+	perTexts keysAndValuesDo: [ :before :afters |
+			(aString beginsWith: before) ifTrue: [
+					self
+						placesIn: (aString allButFirst: before size) trim
+						of: names words
+						and: afters
+						do: [ :meanings :units | self addMeanings: meanings per: units to: result ] ] ].
+	^ result
+]
+
+{ #category : 'private' }
+MFUnitPairNames >> nameOf: aName per: anotherName [
+
+	^ names writtenNameFor: ('{1}-per-{2}' format: {
+				   aName.
+				   anotherName })
+]
+
+{ #category : 'private' }
+MFUnitPairNames >> placesIn: aString of: firstTexts and: secondTexts do: aBlock [
+	"Evaluate the block for each place that cuts the text into one of the first texts and one of the second ones."
+
+	0 to: aString size do: [ :size |
+			firstTexts
+				at: (aString first: size) trim
+				ifPresent: [ :first |
+				secondTexts at: (aString allButFirst: size) trim ifPresent: [ :second | aBlock value: first value: second ] ] ]
+]
+
+{ #category : 'private' }
+MFUnitPairNames >> ranksOf: aString in: afters and: unitAfters [
+	"The ranks of all units that two names make when this text stands after the number."
+
+	| result |
+	result := Dictionary new.
+	self
+		placesIn: aString
+		of: afters
+		and: unitAfters
+		do: [ :tops :bottoms |
+				tops keysAndValuesDo: [ :top :rank |
+						(self isPair: top) ifFalse: [
+							bottoms keysAndValuesDo: [ :bottom :other |
+								names putName: (self nameOf: top per: bottom) rank: (rank max: other) in: result ] ] ] ].
+	^ result
+]
+
+{ #category : 'initialization' }
+MFUnitPairNames >> setNames: someReadingNames [
+
+	names := someReadingNames.
+	perTexts := Dictionary new
+]
+
+{ #category : 'accessing' }
+MFUnitPairNames >> startsAt: anIndex in: aFoldedText do: aBlock [
+	"As the message of the names. The text for the second unit can stand before the number, as in Korean."
+
+	perTexts keysAndValuesDo: [ :before :units |
+			(aFoldedText has: before at: anIndex) ifTrue: [
+					names
+						wrappersAt: (aFoldedText skipSpacesFrom: anIndex + before size)
+						in: aFoldedText
+						do: [ :position :afters | aBlock value: position value: [ :after | self ranksOf: after in: afters and: units ] ] ] ]
+]
+
+{ #category : 'accessing' }
+MFUnitPairNames >> textsAfterNumbers [
+
+	^ perTexts values flatCollect: [ :afters | afters keys ]
+]

@@ -20,10 +20,14 @@ Class {
 }
 
 { #category : 'instance creation' }
-MFNumberScanner class >> for: aReading signs: aNumberSigns at: anInteger [
+MFNumberScanner class >> for: aReading signs: aNumberSigns in: aFoldedText at: anInteger [
+	"The text is the one of the reading, or its beginning."
 
 	^ self new
-		  setReading: aReading signs: aNumberSigns position: anInteger;
+		  setReading: aReading
+		  signs: aNumberSigns
+		  text: aFoldedText
+		  position: anInteger;
 		  yourself
 ]
 
@@ -96,7 +100,7 @@ MFNumberScanner >> scanDigits [
 
 { #category : 'scanning' }
 MFNumberScanner >> scanInteger [
-	"The integer digits without their group signs. When the groups are wrong, only the first digits count, and the sign after them can still be part of a name."
+	"The integer digits without their group signs. When the groups are wrong, only the first digits count, and the sign after them can still be part of a name. What follows the last group is then no mistake of its own."
 
 	| runs places sign wrong |
 	runs := OrderedCollection with: self scanDigits.
@@ -108,19 +112,20 @@ MFNumberScanner >> scanInteger [
 					places add: position.
 					position := position + 1.
 					runs add: self scanDigits ] ].
-	self noteSeparator.
 	wrong := self wrongGroupIn: runs.
-	wrong = 0 ifTrue: [ ^ '' join: runs ].
+	wrong = 0 ifTrue: [
+			self noteSeparator.
+			^ '' join: runs ].
 	reading note: #group at: (places at: wrong).
 	position := places first.
 	^ runs first
 ]
 
 { #category : 'initialization' }
-MFNumberScanner >> setReading: aReading signs: aNumberSigns position: anInteger [
+MFNumberScanner >> setReading: aReading signs: aNumberSigns text: aFoldedText position: anInteger [
 
 	reading := aReading.
-	text := aReading text.
+	text := aFoldedText.
 	layout := aReading layout.
 	signs := aNumberSigns.
 	position := anInteger.

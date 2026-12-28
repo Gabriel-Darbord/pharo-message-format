@@ -28,6 +28,18 @@ MFReadBackTest >> anyNumber [
 ]
 
 { #category : 'private' }
+MFReadBackTest >> anyUnit [
+	"With a name of its own, or put together from two units. Such a pair often has no name."
+
+	| units |
+	self perhaps ifTrue: [ ^ self one: self unitNames ].
+	units := self unitNames reject: [ :each | each includesSubstring: '-per-' ].
+	^ '-per-' join: {
+			  (self one: units).
+			  (self one: units) }
+]
+
+{ #category : 'private' }
 MFReadBackTest >> assertNoFailures [
 
 	self assert: failures isEmpty description: [ String lf join: (failures first: (30 min: failures size)) ]
@@ -70,12 +82,23 @@ MFReadBackTest >> hasTwoMeanings: aFormat [
 ]
 
 { #category : 'private' }
-MFReadBackTest >> isLost: aNumber in: aFormattedNumber by: aFormat [
-	"Whether the word of a unit hides the number and stands for another one. In Hebrew the category of `one kilometer` has also 0.5, and no word says that a number is negative."
+MFReadBackTest >> is: aUnit sameAs: anotherUnit in: aTable [
+	"Some units have two names, and each of the two units of a pair can have them."
 
-	| category |
-	category := aFormat categoryOf: aFormattedNumber number.
-	^ (aFormat wrapperHidesNumber: category) and: [ (aFormat locale cardinalRules onlyIntegerIn: category) ~= aNumber ]
+	| name |
+	name := '-per-' join: ((anotherUnit splitOn: '-per-') collect: [ :each | aTable writtenNameFor: each ]).
+	^ {
+		  anotherUnit.
+		  name } anySatisfy: [ :each | (aTable writtenNameFor: each) = (aTable writtenNameFor: aUnit) ]
+]
+
+{ #category : 'private' }
+MFReadBackTest >> meaningOfWordFor: aNumber in: aFormattedNumber by: aFormat [
+	"The word of a unit can hide the number. In Hebrew the category of `one kilometer` has also 0.5, so the text has two meanings. No word says that a number is negative."
+
+	^ (aFormat locale cardinalRules numbersIn: (aFormat categoryOf: aFormattedNumber number)) size = 1
+		  ifTrue: [ aNumber abs ]
+		  ifFalse: [ #ambiguous ]
 ]
 
 { #category : 'private' }
@@ -114,11 +137,12 @@ MFReadBackTest >> readBack: aFormat scale: aScale [
 	| written expected actual |
 	written := aFormat formatDecimal: (MFDecimal from: self anyNumber).
 	expected := self numberIn: written scale: aScale.
-	(self isLost: expected in: written by: aFormat) ifTrue: [ ^ self ].
+	(aFormat wrapperHidesNumber: (aFormat categoryOf: written number)) ifTrue: [
+		expected := self meaningOfWordFor: expected in: written by: aFormat ].
 	actual := aFormat read: written text ifError: [ :error |
 			          (error kind = #ambiguous and: [ self hasTwoMeanings: aFormat ])
 				          ifTrue: [ expected ]
-				          ifFalse: [ error description ] ].
+				          ifFalse: [ error kind ] ].
 	actual = expected ifFalse: [
 			failures add: ('{1} {2}: {3} instead of {4}' format: {
 						 aFormat.
@@ -208,29 +232,30 @@ MFReadBackTest >> testCurrencies [
 
 { #category : 'tests' }
 MFReadBackTest >> testMeasures [
-	"Without a unit given before. A text can have two meanings, and is then an error, but never another unit."
+	"Without a unit given before. A text can have two meanings, and is then an error, but never another number. It is read as another unit only when that one has a name in the language and is written the same."
 
 	| table |
 	table := MFUnitTable on: self data.
 	3000 timesRepeat: [
-			| format unit text read |
+			| format unit text failure |
 			format := self format: MFUnitFormat.
 			format display: (self one: #( 'narrow' 'short' 'long' )).
-			unit := self one: self unitNames.
-			text := format copy
-				        unit: unit;
-				        format: 5.
-			read := [ (format readMeasure: text) unit ]
-				        on: MFReadError
-				        do: [ :error |
-						        error kind = #ambiguous
-							        ifTrue: [ unit ]
-							        ifFalse: [ error description ] ].
-			(table writtenNameFor: read) = (table writtenNameFor: unit) ifFalse: [
+			unit := self anyUnit.
+			text := self write: 5 of: unit with: format.
+			failure := [
+				           | measure |
+				           measure := format readMeasure: text.
+				           (measure number = 5 and: [
+						            (self is: measure unit sameAs: unit in: table) or: [
+							            (self unitNames includes: measure unit) and: [ (self write: 5 of: measure unit with: format) = text ] ] ])
+					           ifFalse: [ measure printString ] ]
+				           on: MFReadError
+				           do: [ :error | error kind = #ambiguous ifFalse: [ error description ] ].
+			failure ifNotNil: [
 					failures add: ('{1} {2}: {3} instead of {4}' format: {
 								 format.
 								 text printString.
-								 read.
+								 failure.
 								 unit }) ] ].
 	self assertNoFailures
 ]
@@ -273,22 +298,29 @@ MFReadBackTest >> testUnits [
 
 { #category : 'private' }
 MFReadBackTest >> unitFormat [
-	"For any unit that has a name, and some that have none of their own."
 
 	| format |
 	format := self format: MFUnitFormat.
 	self perhaps ifTrue: [ self compact: format ].
 	^ format
 		  display: (self one: #( 'narrow' 'short' 'long' ));
-		  unit: (self one: self unitNames , #( 'liter-per-hour' 'gram-per-square-meter' 'mile-per-day' ));
+		  unit: self anyUnit;
 		  yourself
 ]
 
 { #category : 'private' }
 MFReadBackTest >> unitNames [
-	"The ones that English has a name for. Not the decade: traditional Chinese writes five of them as `50` with the sign for years, and this is read as 50 years."
+	"The ones that English has a name for."
 
 	^ ((((self locale: 'en') sectionAt: 'units') at: 'long') associations
-		   select: [ :each | each value isDictionary and: [ each key ~= 'decade' ] ]
+		   select: [ :each | each value isDictionary ]
 		   thenCollect: [ :each | each key ]) sorted
+]
+
+{ #category : 'private' }
+MFReadBackTest >> write: aNumber of: aUnit with: aFormat [
+
+	^ aFormat copy
+		  unit: aUnit;
+		  format: aNumber
 ]

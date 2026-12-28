@@ -47,14 +47,18 @@ MFNumberReader >> looseLayout [
 MFNumberReader >> meaningOf: aString [
 	"The one meaning of the text. Signal an MFReadError when there is none, or more than one."
 
-	| reading meaning |
+	| reading found |
 	reading := MFNumberReading read: aString with: self exactLayout.
-	reading meanings ifNotEmpty: [ :meanings |
-			meaning := self only: (self nearestOf: meanings) in: reading.
-			(self isSure: meaning) ifTrue: [ ^ meaning ] ].
+	found := reading meanings.
+	found ifNotEmpty: [
+			| meaning |
+			meaning := self only: (self nearestOf: found) in: reading.
+			(self isSure: meaning) ifTrue: [ ^ meaning ].
+			found := { meaning } ].
 	reading := MFNumberReading read: aString with: self looseLayout.
-	reading meanings ifEmpty: [ ^ reading error signal ].
-	^ self only: reading meanings in: reading
+	found := found , reading meanings.
+	found ifEmpty: [ ^ reading error signal ].
+	^ self only: found in: reading
 ]
 
 { #category : 'private' }

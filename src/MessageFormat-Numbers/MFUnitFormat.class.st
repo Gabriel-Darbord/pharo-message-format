@@ -153,6 +153,12 @@ MFUnitFormat >> hasLimits [
 		  roundingIncrement } anySatisfy: [ :each | each isNotNil ]
 ]
 
+{ #category : 'private - reading' }
+MFUnitFormat >> hasNameForPair: aNameOrNil [
+
+	^ aNameOrNil isNotNil and: [ (aNameOrNil includesSubstring: '-per-') and: [ (self formsOf: aNameOrNil) isNotNil ] ]
+]
+
 { #category : 'initialization' }
 MFUnitFormat >> initialize [
 

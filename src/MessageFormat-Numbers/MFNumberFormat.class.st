@@ -326,6 +326,13 @@ MFNumberFormat >> grouping: aSymbol [
 	grouping := aSymbol
 ]
 
+{ #category : 'private - reading' }
+MFNumberFormat >> hasNameForPair: aNameOrNil [
+	"Whether this is one unit per another, and the language has a name for both together. Only units have such names."
+
+	^ false
+]
+
 { #category : 'testing' }
 MFNumberFormat >> hasSignIn: parts [
 

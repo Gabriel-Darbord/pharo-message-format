@@ -40,7 +40,7 @@ MFNumberReading >> addMeaningsOf: aDecimal shape: aShape step: aStep ranks: rank
 
 { #category : 'private' }
 MFNumberReading >> addNamed: someMeanings [
-	"The meanings so far are the units that two names make. When a unit with a name is one of them, it is the one that the text means: in Arabic the short names of kilometer and hour are also the ones of kilometer and siemens. But the text has two meanings when the format writes only the other unit so: `5 km/t` is the narrow text for kilometers per hour in Danish, and the short one for kilometers per tonne. It also has two when the unit with a name is none of them: the narrow name of kilowatt-hour in Azerbaijani is written as kilowatts per hour. The same amount under another name is no second meaning."
+	"The meanings so far are the units that two names make. A unit with a name wins over them only when the format would write them in another way: `5 m/s` in the short form of English are no minutes per second. In Arabic hour and siemens have the same short name, so the text for kilometers per hour is also the one for kilometers per siemens, and has two meanings. The name can come from another width than the text for two units: `5 km/t` are kilometers per hour in the narrow form of Danish, and kilometers per tonne in the short one. This makes two meanings too. The same amount under another name is no second meaning."
 
 	| same others |
 	same := meanings select: [ :each | someMeanings anySatisfy: [ :named | self is: each sameAs: named ] ].
@@ -48,7 +48,7 @@ MFNumberReading >> addNamed: someMeanings [
 	same ifNotEmpty: [
 			| best |
 			best := (someMeanings , same collect: [ :each | each rank ]) min.
-			others := others select: [ :each | each rank < best ] thenCollect: [ :each | each withRank: best ] ].
+			others := others select: [ :each | each rank <= best ] thenCollect: [ :each | each withRank: best ] ].
 	meanings := someMeanings , (same select: [ :each | someMeanings includes: each ]) , others
 ]
 

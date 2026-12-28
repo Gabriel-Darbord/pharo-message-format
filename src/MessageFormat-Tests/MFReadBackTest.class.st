@@ -140,6 +140,19 @@ MFReadBackTest >> one: aCollection [
 ]
 
 { #category : 'private' }
+MFReadBackTest >> pairsWrittenAs: aString with: aFormat [
+	"All units of two names with this text for 5."
+
+	| single |
+	single := self unitNames reject: [ :each | each includesSubstring: '-per-' ].
+	^ (single select: [ :top | aString beginsWith: (self write: 5 of: top with: aFormat) trim ]) flatCollect: [ :top |
+			  (single collect: [ :bottom |
+					   '-per-' join: {
+							   top.
+							   bottom } ]) select: [ :pair | (self write: 5 of: pair with: aFormat) = aString ] ]
+]
+
+{ #category : 'private' }
 MFReadBackTest >> perhaps [
 
 	^ (random nextInteger: 2) = 1
@@ -352,6 +365,35 @@ MFReadBackTest >> testUnits [
 
 	3000 timesRepeat: [ self readBack: self unitFormat ].
 	self assertNoFailures
+]
+
+{ #category : 'tests' }
+MFReadBackTest >> testUnitsWithOneText [
+	"When a unit with a name and two other units together are written the same, the text has no meaning without a unit."
+
+	| count |
+	count := 0.
+	(1 to: 40) do: [ :index |
+			| format pairs |
+			format := (MFUnitFormat locale: (self locale: (self one: names)))
+				          display: (self one: #( 'narrow' 'short' 'long' ));
+				          yourself.
+			pairs := self unitNames select: [ :each | (each includesSubstring: '-per-') and: [ (each beginsWith: 'part-') not ] ].
+			pairs do: [ :named |
+					| text |
+					text := self write: 5 of: named with: format.
+					(self pairsWrittenAs: text with: format) do: [ :other |
+							(format isUnit: other equalTo: named) ifFalse: [
+									count := count + 1.
+									[
+										failures add: ('{1} {2}: {3}' format: {
+													 format.
+													 text printString.
+													 (format readMeasure: text) }) ]
+										on: MFReadError
+										do: [ :error | self assert: error kind equals: #ambiguous ] ] ] ] ].
+	self assertNoFailures.
+	self assert: count > 10
 ]
 
 { #category : 'tests' }

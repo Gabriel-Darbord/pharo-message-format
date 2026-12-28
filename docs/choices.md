@@ -91,14 +91,17 @@ then ICU. This page names what was open, and what the library does.
 - The word of a unit that hides the number is read only when it stands for one number, as in
   the Arabic for two days. The Hebrew for one degree is an error, because
   CLDR writes the same word for half a degree. A sign can stand before the word.
-- Two names together make a unit, as in `3 liters per hour`. When the text is also the name of
-  a unit, and this unit is one that the two names can make, the text means this one: `5 كم/س`
-  in Arabic are kilometers per hour, and not kilometers per siemens. The text has two meanings
-  when the two names make only other units: `5 kVt/saat` in the narrow form of Azerbaijani
-  are kilowatt-hours or kilowatts per hour. It also has two when the name comes from another
-  width, and the format itself writes the text for another unit: `5 km/t` in the short form of
-  Danish are kilometers per tonne, and in the narrow form they are kilometers per hour. A
-  format that knows its unit reads such a text.
+- Two names together make a unit, as in `3 liters per hour`. The text can also be the name of
+  one unit, or be put together from two other ones. It has two meanings when the format writes
+  the same text for both units: `5 كم/س` in Arabic are kilometers per hour or kilometers per
+  siemens, and `5m/s` in the narrow form of English are meters or minutes per second. The
+  short form writes `5 m/s` only for meters per second, and reads it so. The text also
+  has two when the name comes from another width: `5 km/t` are kilometers per tonne in the
+  short form of Danish, and kilometers per hour in the narrow one. A format that knows its
+  unit reads such a text.
+- A unit with a name of its own is not taken for a mistake in the capital letters. `5 km/h`
+  are kilometers per hour in each width of English, although `km/H` are kilometers per henry.
+  `5 KM/H` can be both, and is an error.
 - `3 g/ppm` is not read. In LDML `gram-per-part-per-1e6` are grams per part and per million,
   and no name says grams per (part per million). For the same reason the library writes no
   text for a unit with two `per`, although ICU writes `3 g/ppm` for this one.

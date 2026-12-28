@@ -32,9 +32,9 @@ MFNumberReader >> exactLayout [
 
 { #category : 'testing' }
 MFNumberReader >> isSure: aNumberMeaning [
-	"A text that the format does not write itself can be a mistake in the capital letters: `3 mb` is written for millibars, and also for megabytes by people in a hurry. When the program expects a unit or currency, it is the right one here."
+	"A text that the format does not write itself can be a mistake in the capital letters: `3 mb` is written for millibars, and also for megabytes by people in a hurry. When the program expects a unit or currency, it is the right one here. Kilometers per hour have a name of their own, so `3 km/h` is no mistake for kilometers per henry, which are written `km/H`."
 
-	^ aNumberMeaning rank = 1 or: [ format expectedName isNotNil ]
+	^ aNumberMeaning rank = 1 or: [ format expectedName isNotNil or: [ format hasNameForPair: aNumberMeaning name ] ]
 ]
 
 { #category : 'private' }

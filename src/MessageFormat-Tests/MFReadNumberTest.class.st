@@ -15,6 +15,24 @@ MFReadNumberTest >> assert: aFormat reads: aString as: aNumber [
 	self assert: (aFormat read: aString ifError: [ :error | error description ]) equals: aNumber
 ]
 
+{ #category : 'tests' }
+MFReadNumberTest >> assert: aFormat reads: aString asEither: unitNames [
+	"An error without a unit, and 5 with each of the two."
+
+	| error |
+	error := [ aFormat readMeasure: aString ]
+		         on: MFReadError
+		         do: [ :signaled | signaled ].
+	self assert: error reason equals: ('this can be 5 {1} or 5 {2}' format: unitNames).
+	unitNames do: [ :unit |
+			self
+				assert: (aFormat copy
+						 unit: unit;
+						 yourself)
+				reads: aString
+				as: 5 ]
+]
+
 { #category : 'private' }
 MFReadNumberTest >> assert: aFormat refuses: aString at: anInteger kind: aSymbol [
 
@@ -512,30 +530,32 @@ MFReadNumberTest >> testMeasures [
 ]
 
 { #category : 'tests' }
+MFReadNumberTest >> testNameIsAlsoTwoUnits [
+	"The format writes the same text for the unit with a name and for two other units."
+
+	#( #( 'uk' 'narrow' #( 'mile-per-gallon' 'milliliter-per-gallon' ) )
+	   #( 'da' 'narrow' #( 'kilometer-per-hour' 'kilometer-per-tonne' ) )
+	   #( 'en' 'narrow' #( 'meter-per-second' 'minute-per-second' ) ) #( 'ar' 'short' #( 'kilometer-per-hour' 'kilometer-per-siemens' ) )
+	   #( 'az' 'long' #( 'meter-per-arc-second' 'meter-per-second' ) ) ) do: [ :each |
+			| format texts |
+			format := (MFUnitFormat locale: each first)
+				          display: each second;
+				          yourself.
+			texts := each third collect: [ :unit |
+					         format copy
+						         unit: unit;
+						         format: 5 ].
+			self assert: texts first equals: texts second.
+			self assert: format reads: texts first asEither: each third ]
+]
+
+{ #category : 'tests' }
 MFReadNumberTest >> testNameOfOtherWidthIsAlsoTwoUnits [
 	"The narrow name of a unit can be the text that the short format writes for two other units. The program that says the unit gets it."
 
 	#( #( 'uk' '5 \u043C\u043B/\u0433\u0430\u043B' #( 'mile-per-gallon' 'milliliter-per-gallon' ) )
 	   #( 'da' '5 km/t' #( 'kilometer-per-hour' 'kilometer-per-tonne' ) ) ) do: [ :each |
-			| format text error |
-			format := MFUnitFormat locale: each first.
-			text := self unescaped: each second.
-			error := [ format readMeasure: text ]
-				         on: MFReadError
-				         do: [ :signaled | signaled ].
-			self assert: error reason equals: ('this can be 5 {1} or 5 {2}' format: each third).
-			each third do: [ :unit |
-					self
-						assert: (format copy
-								 unit: unit;
-								 yourself)
-						reads: text
-						as: 5 ].
-			self
-				assert: ((format copy
-						  display: 'narrow';
-						  yourself) readMeasure: text) unit
-				equals: each third first ]
+		self assert: (MFUnitFormat locale: each first) reads: (self unescaped: each second) asEither: each third ]
 ]
 
 { #category : 'tests' }
@@ -556,16 +576,17 @@ MFReadNumberTest >> testNameThatSaysTwoOtherUnits [
 
 { #category : 'tests' }
 MFReadNumberTest >> testNameWinsOverTwoUnits [
-	"The name can be put together from the names of two units. The same text then also stands for kilometers and siemens, or meters and seconds of an angle: these are no second meaning. A knot is a nautical mile per hour, which is no second meaning either."
+	"The name can be put together from the names of two units. The same text then also stands for meters and minutes in the narrow form, which the format does not write, and with other capital letters for kilometers per henry: these are no second meaning. A knot is a nautical mile per hour, which is no second meaning either."
 
-	#( #( 'ar' 'short' '5 \u0643\u0645/\u0633' 'kilometer-per-hour' ) #( 'az' 'long' '5 metr/saniy\u0259' 'meter-per-second' )
-	   #( 'en' 'short' '5 m/s' 'meter-per-second' ) #( 'vi' 'long' '5 h\u1EA3i l\u00FD/gi\u1EDD' 'knot' ) ) do: [ :each |
+	#( #( 'en' 'short' '5 m/s' 'meter-per-second' ) #( 'en' 'long' '5 km/h' 'kilometer-per-hour' )
+	   #( 'pl' 'long' '5 km/h' 'kilometer-per-hour' ) #( 'vi' 'long' '5 h\u1EA3i l\u00FD/gi\u1EDD' 'knot' ) ) do: [ :each |
 			| measure |
 			measure := (MFUnitFormat locale: each first)
 				           display: each second;
 				           readMeasure: (self unescaped: each third).
 			self assert: measure number equals: 5.
-			self assert: measure unit equals: each fourth ]
+			self assert: measure unit equals: each fourth ].
+	self assert: (MFUnitFormat locale: 'en') reads: '5 KM/H' asEither: #( 'kilometer-per-henry' 'kilometer-per-hour' )
 ]
 
 { #category : 'tests' }

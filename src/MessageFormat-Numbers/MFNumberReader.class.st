@@ -45,7 +45,7 @@ MFNumberReader >> looseLayout [
 
 { #category : 'reading' }
 MFNumberReader >> meaningOf: aString [
-	"The one meaning of the text. Signal an MFReadError when there is none, or more than one."
+	"The one meaning of the text. Signal an MFReadError when there is none, or more than one. A format for kilometers per hour takes `5 KM/H` for its unit, because kilometers per henry have no name of their own. A format for megabytes does not take `5 mB`, because megabits have one."
 
 	| reading found |
 	reading := MFNumberReading read: aString with: self exactLayout.
@@ -58,6 +58,7 @@ MFNumberReader >> meaningOf: aString [
 	reading := MFNumberReading read: aString with: self looseLayout.
 	found := found , reading meanings.
 	found ifEmpty: [ ^ reading error signal ].
+	(format hasNameForPair: format expectedName) ifTrue: [ found := self nearestOf: found ].
 	^ self only: found in: reading
 ]
 

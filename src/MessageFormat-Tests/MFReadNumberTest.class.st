@@ -164,6 +164,32 @@ MFReadNumberTest >> testCapitalLetters [
 ]
 
 { #category : 'tests' }
+MFReadNumberTest >> testCapitalLettersOfTwoUnits [
+	"With capital letters only, kilometers per hour are also kilometers per henry. A format takes the text for its unit when this unit has a name of its own."
+
+	| format error |
+	format := MFUnitFormat locale: 'en'.
+	error := [ format readMeasure: '5 KM/H' ]
+		         on: MFReadError
+		         do: [ :signaled | signaled ].
+	self assert: error reason equals: 'this can be 5 kilometer-per-henry or 5 kilometer-per-hour'.
+	self assert: (format readMeasure: '5 km/H') unit equals: 'kilometer-per-henry'.
+	format unit: 'kilometer-per-hour'.
+	self assert: format reads: '5 KM/H' as: 5.
+	self
+		assert: format
+		refuses: '5 km/H'
+		at: 3
+		kind: #other.
+	format unit: 'kilometer-per-henry'.
+	self
+		assert: format
+		refuses: '5 KM/H'
+		at: 3
+		kind: #ambiguous
+]
+
+{ #category : 'tests' }
 MFReadNumberTest >> testCommasOfUrdu [
 	"With Arabic digits CLDR has the Arabic comma for the decimal sign, and the comma for the groups. In other languages one is typed for the other."
 
@@ -585,8 +611,7 @@ MFReadNumberTest >> testNameWinsOverTwoUnits [
 				           display: each second;
 				           readMeasure: (self unescaped: each third).
 			self assert: measure number equals: 5.
-			self assert: measure unit equals: each fourth ].
-	self assert: (MFUnitFormat locale: 'en') reads: '5 KM/H' asEither: #( 'kilometer-per-henry' 'kilometer-per-hour' )
+			self assert: measure unit equals: each fourth ]
 ]
 
 { #category : 'tests' }

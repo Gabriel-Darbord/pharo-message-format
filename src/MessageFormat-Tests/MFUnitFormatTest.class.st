@@ -45,6 +45,20 @@ MFUnitFormatTest >> testPlural [
 ]
 
 { #category : 'tests' }
+MFUnitFormatTest >> testSecondUnitWithNarrowSpace [
+	"The narrow name of a henry in English has a narrow space before it, which is no part of the name."
+
+	| texts |
+	texts := #( 'kilometer-per-henry' 'kilogram-per-siemens' 'kilometer-per-hour' ) collect: [ :each |
+			         self
+				         format: 5
+				         unit: each
+				         display: 'narrow'
+				         in: 'en' ].
+	self assert: texts equals: #( '5km/H' '5kg/S' '5km/h' )
+]
+
+{ #category : 'tests' }
 MFUnitFormatTest >> testSignWithWordThatSaysTheNumber [
 	"The Arabic word for two days has no place for a sign, so minus two days has its digits."
 

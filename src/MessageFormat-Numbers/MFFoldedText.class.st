@@ -1,5 +1,5 @@
 "
-I am a text without the differences that people do not see or do not type: all spaces are the normal one, all minus signs are the one of ASCII, and the marks of the writing direction are gone. I know where each of my characters was in the text.
+I am a text without the differences that people do not see or do not type: all spaces are the normal one, all minus signs are the one of ASCII, and the marks of the writing direction are gone. The spaces beside a slash are gone too, so `km / h` is `km/h`. I know where each of my characters was in the text.
 
 ```
 (MFFoldedText from: (String with: $1 with: Character nbsp with: (Character codePoint: 16r2212))) characters
@@ -90,6 +90,12 @@ MFFoldedText >> cutAfter: anInteger [
 ]
 
 { #category : 'private' }
+MFFoldedText >> does: someIndexes endWith: aCharacter [
+
+	^ someIndexes isNotEmpty and: [ (characters at: someIndexes last) = aCharacter ]
+]
+
+{ #category : 'private' }
 MFFoldedText >> fold: aCharacter [
 
 	| character |
@@ -117,6 +123,19 @@ MFFoldedText >> has: aString at: anIndex [
 	offset + aString size > characters size ifTrue: [ ^ false ].
 	aString withIndexDo: [ :each :index | (characters at: offset + index) = each ifFalse: [ ^ false ] ].
 	^ true
+]
+
+{ #category : 'private' }
+MFFoldedText >> leaveOutSpacesBesideSlashes [
+	"In `km / h` too, each character that stays keeps its place in the source."
+
+	| kept |
+	kept := OrderedCollection new.
+	characters withIndexDo: [ :each :index |
+			each = $/ ifTrue: [ [ self does: kept endWith: Character space ] whileTrue: [ kept removeLast ] ].
+			(each = Character space and: [ self does: kept endWith: $/ ]) ifFalse: [ kept add: index ] ].
+	positions := kept collect: [ :index | positions at: index ].
+	characters := String streamContents: [ :stream | kept do: [ :index | stream nextPut: (characters at: index) ] ]
 ]
 
 { #category : 'accessing' }
@@ -151,7 +170,8 @@ MFFoldedText >> setSource: aString foldsCase: aBoolean [
 			              aString withIndexDo: [ :each :index |
 					              (self fold: each) ifNotNil: [ :character |
 							              stream nextPut: character.
-							              positions add: index ] ] ]
+							              positions add: index ] ] ].
+	(characters includes: $/) ifTrue: [ self leaveOutSpacesBesideSlashes ]
 ]
 
 { #category : 'accessing' }

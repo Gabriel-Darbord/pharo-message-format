@@ -151,6 +151,9 @@ These rules are the same for all languages:
   `5 eur`. `5 Mb` and `5 MB` are two units, and `5 mb` could be both.
 - A text that the format itself writes wins over another meaning: `5 m` are meters
   in the short form of English, and `m` stands for minutes only in the narrow form.
+- Spaces beside a slash do not count: `5 km / h` is `5 km/h`. Other spaces in the
+  name of a unit must be the ones of the language, so `3 liters  per hour` with two
+  spaces is an error.
 - Parentheses for a negative amount need `isAccounting: true`.
 - Infinity and `NaN` are errors. An exponent can be 1000 at most.
 

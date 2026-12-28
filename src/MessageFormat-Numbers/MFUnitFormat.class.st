@@ -32,12 +32,13 @@ Class {
 
 { #category : 'accessing' }
 MFUnitFormat class >> textAfterPer: forms pattern: aString [
-	"What stands around an amount for the second unit of `liter-per-hour`, such as `{0} per hour`. Many units have such a text, and for the other ones the pattern of the language joins two names."
+	"What stands around an amount for the second unit of `liter-per-hour`, such as `{0} per hour`. Many units have such a text, and for the other ones the pattern of the language joins two names. The space between a number and its unit, which can be a narrow one, is no part of the name."
 
-	| wrapper |
+	| wrapper second |
 	forms at: 'per' ifPresent: [ :text | ^ text ].
 	wrapper := forms at: 'one' ifAbsent: [ forms at: 'other' ].
-	^ aString copyReplaceAll: '{1}' with: (wrapper copyReplaceAll: '{0}' with: '') trim
+	second := (wrapper copyReplaceAll: '{0}' with: '') trimBoth: [ :each | each isSeparator or: [ Unicode isSpaceSeparator: each ] ].
+	^ aString copyReplaceAll: '{1}' with: second
 ]
 
 { #category : 'private - reading' }

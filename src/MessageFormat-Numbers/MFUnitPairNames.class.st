@@ -41,15 +41,16 @@ MFUnitPairNames >> addMeanings: meanings per: units to: aCollection [
 MFUnitPairNames >> addUnit: aName forms: aDictionary pattern: aStringOrNil rank: anInteger [
 	"The unit as the second one of a pair. A unit that is already a pair is none: `3 kg/mpg` are kilograms per (mile per gallon), but in CLDR `kilogram-per-mile-per-gallon` are kilograms per mile and per gallon."
 
-	| name |
+	| name text index |
 	name := names writtenNameFor: aName.
 	((self isPair: name) or: [ (aDictionary includesKey: 'other') not ]) ifTrue: [ ^ self ].
 	(aStringOrNil isNil and: [ (aDictionary includesKey: 'per') not ]) ifTrue: [ ^ self ].
+	text := MFUnitFormat textAfterPer: aDictionary pattern: aStringOrNil.
+	index := text findString: '{0}'.
 	names
-		addText: (MFUnitFormat textAfterPer: aDictionary pattern: aStringOrNil)
-		name: name
+		putName: name
 		rank: anInteger
-		around: perTexts
+		in: (names ranksBetween: (names fold: (text first: index - 1)) and: (names foldEnd: (text allButFirst: index + 2)) in: perTexts)
 ]
 
 { #category : 'testing' }
@@ -85,13 +86,16 @@ MFUnitPairNames >> nameOf: aName per: anotherName [
 
 { #category : 'private' }
 MFUnitPairNames >> placesIn: aString of: firstTexts and: secondTexts do: aBlock [
-	"Evaluate the block for each place that cuts the text into one of the first texts and one of the second ones."
+	"Evaluate the block for each place that cuts the text into one of the first texts and one of the second ones. The space between them must be the one of the language. When the first text is empty, as in the Swahili `lita 3 kwa saa`, this is the space after the number, which does not count."
 
-	0 to: (aString size min: names longest) do: [ :size |
+	firstTexts at: '' ifPresent: [ :first |
+			{
+				aString.
+				(' ' , aString) } do: [ :rest | secondTexts at: rest ifPresent: [ :second | aBlock value: first value: second ] ] ].
+	1 to: (aString size min: names longest) do: [ :size |
 			firstTexts
-				at: (aString first: size) trim
-				ifPresent: [ :first |
-				secondTexts at: (aString allButFirst: size) trim ifPresent: [ :second | aBlock value: first value: second ] ] ]
+				at: (aString first: size)
+				ifPresent: [ :first | secondTexts at: (aString allButFirst: size) ifPresent: [ :second | aBlock value: first value: second ] ] ]
 ]
 
 { #category : 'private' }
@@ -134,5 +138,5 @@ MFUnitPairNames >> startsAt: anIndex in: aFoldedText do: aBlock [
 { #category : 'accessing' }
 MFUnitPairNames >> textsAfterNumbers [
 
-	^ perTexts values flatCollect: [ :afters | afters keys ]
+	^ perTexts values flatCollect: [ :afters | afters keys collect: [ :each | each trim ] ]
 ]

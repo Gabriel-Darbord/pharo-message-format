@@ -822,6 +822,46 @@ MFReadNumberTest >> testSpaces [
 ]
 
 { #category : 'tests' }
+MFReadNumberTest >> testSpacesBesideSlash [
+	"People type spaces around the slash. They do not change the unit, and the capital letters still do."
+
+	| format error |
+	format := MFUnitFormat locale: 'en'.
+	#( #( '5 km / h' 'kilometer-per-hour' ) #( '5 km/ h' 'kilometer-per-hour' ) #( '5 km /h' 'kilometer-per-hour' )
+	   #( '5km  /\u00A0h' 'kilometer-per-hour' ) #( '5 kg / s' 'kilogram-per-second' ) #( '5 km / H' 'kilometer-per-henry' )
+	   #( '5 kg / S' 'kilogram-per-siemens' ) ) do: [ :each |
+			| measure |
+			measure := format readMeasure: (self unescaped: each first).
+			self assert: measure number equals: 5.
+			self assert: measure unit equals: each second ].
+	error := [ format readMeasure: '5 KM / H' ]
+		         on: MFReadError
+		         do: [ :signaled | signaled ].
+	self assert: error reason equals: 'this can be 5 kilometer-per-henry or 5 kilometer-per-hour'
+]
+
+{ #category : 'tests' }
+MFReadNumberTest >> testSpacesBetweenTwoUnits [
+	"Between two names stands the space of the language, as within one name. In Hebrew the long name of dots per inch, put together from two names, says points per inch. A second space must not change the one into the other."
+
+	| format text |
+	format := (MFUnitFormat locale: 'en')
+		          display: 'long';
+		          yourself.
+	self assert: (format readMeasure: '5 liters per hour') unit equals: 'liter-per-hour'.
+	#( '5 liters  per hour' '5 litersper hour' '5 miles  per hour' ) do: [ :each |
+		self should: [ format readMeasure: each ] raise: MFReadError ].
+	format := (MFUnitFormat locale: 'he')
+		          display: 'long';
+		          yourself.
+	text := (format copy
+		         unit: 'dot-per-inch';
+		         yourself) format: 5.
+	self assert: (format readMeasure: text) unit equals: 'pixel-per-inch'.
+	self should: [ format readMeasure: (text copyReplaceAll: ' ' with: '  ') ] raise: MFReadError
+]
+
+{ #category : 'tests' }
 MFReadNumberTest >> testUnitIsMissing [
 
 	self

@@ -102,6 +102,10 @@ then ICU. This page names what was open, and what the library does.
 - A unit with a name of its own is not taken for a mistake in the capital letters. `5 km/h`
   are kilometers per hour in each width of English, although `km/H` are kilometers per henry.
   `5 KM/H` can be both, and is an error, but a format for kilometers per hour reads it.
+- Spaces beside a slash do not change a unit: `5 km / h` are kilometers per hour. Between two
+  names without a slash the space must be the one of the language, as within one name. In
+  Hebrew the long name of dots per inch is also two names that say points per inch. If
+  a second space were accepted between two names only, it would change the unit.
 - `3 g/ppm` is not read. In LDML `gram-per-part-per-1e6` are grams per part and per million,
   and no name says grams per (part per million). For the same reason the library writes no
   text for a unit with two `per`, although ICU writes `3 g/ppm` for this one.

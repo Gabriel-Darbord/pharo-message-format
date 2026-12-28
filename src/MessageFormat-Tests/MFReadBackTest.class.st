@@ -108,6 +108,21 @@ MFReadBackTest >> is: aUnit sameAs: anotherUnit in: aTable [
 ]
 
 { #category : 'private' }
+MFReadBackTest >> is: aString writtenFor: aMeasure with: aFormat [
+	"In any width, in the language of the format or in a parent of it. The spaces do not count here, because the ones after a number are free."
+
+	| withoutSpaces |
+	withoutSpaces := [ :text | text reject: [ :each | Unicode isSpaceSeparator: each ] ].
+	^ aFormat locale parentNames anySatisfy: [ :name |
+			  #( 'narrow' 'short' 'long' ) anySatisfy: [ :width |
+					  | format |
+					  format := (MFUnitFormat locale: (self locale: name))
+						            display: width;
+						            yourself.
+					  (withoutSpaces value: (self write: aMeasure number of: aMeasure unit with: format)) = (withoutSpaces value: aString) ] ]
+]
+
+{ #category : 'private' }
 MFReadBackTest >> meaningOfWordFor: aNumber in: aFormattedNumber by: aFormat [
 	"The word of a unit can hide the number. In Hebrew the word for `one degree` is also written for half a degree, and in Welsh one word stands for 0, 1, 2, 3 and 6 times the speed of light. Such a text has several meanings."
 
@@ -360,6 +375,33 @@ MFReadBackTest >> testSigns [
 ]
 
 { #category : 'tests' }
+MFReadBackTest >> testSpacesInMeasures [
+	"A space too many or too few is accepted or refused. It makes another measure only when the language or a parent of it writes that one so: British English has `dessertspoons`, and English has `dessert spoons` for the smaller spoon of the United States."
+
+	| table |
+	table := MFUnitTable on: self data.
+	3000 timesRepeat: [
+			| format unit text measure |
+			format := (MFUnitFormat locale: (self locale: (self one: names)))
+				          display: (self one: #( 'narrow' 'short' 'long' ));
+				          yourself.
+			unit := self anyUnit.
+			text := self withOtherSpaces: (self write: 5 of: unit with: format).
+			measure := [ format readMeasure: text ]
+				           on: MFReadError
+				           do: [ nil ].
+			(measure isNil or: [
+				 (measure number = 5 and: [ self is: measure unit sameAs: unit in: table ]) or: [
+					 self is: text writtenFor: measure with: format ] ]) ifFalse: [
+					failures add: ('{1} {2}: {3} instead of {4}' format: {
+								 format.
+								 text printString.
+								 measure.
+								 unit }) ] ].
+	self assertNoFailures
+]
+
+{ #category : 'tests' }
 MFReadBackTest >> testUnits [
 	"With the unit known."
 
@@ -439,6 +481,19 @@ MFReadBackTest >> unitNames [
 	^ ((((self locale: 'en') sectionAt: 'units') at: 'long') associations
 		   select: [ :each | each value isDictionary ]
 		   thenCollect: [ :each | each key ]) sorted
+]
+
+{ #category : 'private' }
+MFReadBackTest >> withOtherSpaces: aString [
+	"The text with one more space, or with one space less."
+
+	| spaces index |
+	spaces := (1 to: aString size) select: [ :each | Unicode isSpaceSeparator: (aString at: each) ].
+	(spaces isEmpty or: [ self perhaps ]) ifTrue: [
+			index := random nextInteger: aString size.
+			^ aString copyReplaceFrom: index + 1 to: index with: ' ' ].
+	index := self one: spaces.
+	^ aString copyReplaceFrom: index to: index with: ''
 ]
 
 { #category : 'private' }

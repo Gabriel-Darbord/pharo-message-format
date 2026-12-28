@@ -136,19 +136,6 @@ MFReadingNames >> addText: aString name: aName rank: anInteger [
 		in: ((texts at: text first ifAbsentPut: [ Dictionary new ]) at: text ifAbsentPut: [ Dictionary new ])
 ]
 
-{ #category : 'private' }
-MFReadingNames >> addText: aString name: aNameOrNil rank: anInteger around: aDictionary [
-	"The text has {0} in the place of the number."
-
-	| index afters |
-	index := aString findString: '{0}'.
-	afters := aDictionary at: (self fold: (aString first: index - 1)) ifAbsentPut: [ Dictionary new ].
-	self
-		putName: aNameOrNil
-		rank: anInteger
-		in: (afters at: (self fold: (aString allButFirst: index + 2)) ifAbsentPut: [ Dictionary new ])
-]
-
 { #category : 'adding' }
 MFReadingNames >> addUnit: aName forms: aDictionary rank: anInteger rules: somePluralRules [
 	"The forms are by plural category. A form without a place for the number says the number itself: in Arabic the word for `two days` has no digit. When several numbers have the category, the word has several meanings."
@@ -214,12 +201,14 @@ MFReadingNames >> addWord: aString value: aNumber name: aName rank: anInteger [
 
 { #category : 'adding' }
 MFReadingNames >> addWrapper: aString name: aNameOrNil rank: anInteger [
+	"The text has {0} in the place of the number."
 
+	| index |
+	index := aString findString: '{0}'.
 	self
-		addText: aString
-		name: aNameOrNil
+		putName: aNameOrNil
 		rank: anInteger
-		around: wrappers
+		in: (self ranksBetween: (self fold: (aString first: index - 1)) and: (self fold: (aString allButFirst: index + 2)) in: wrappers)
 ]
 
 { #category : 'private' }
@@ -227,6 +216,16 @@ MFReadingNames >> fold: aString [
 
 	| text |
 	text := MFFoldedText fold: aString foldsCase: foldsCase.
+	longest := longest max: text size.
+	^ text
+]
+
+{ #category : 'private' }
+MFReadingNames >> foldEnd: aString [
+	"The text after the first unit of a pair, with the space at its start: `kilometers per hour` has one there, and `km/h` has none."
+
+	| text |
+	text := (MFFoldedText from: aString foldsCase: foldsCase) characters trimRight.
 	longest := longest max: text size.
 	^ text
 ]
@@ -287,6 +286,13 @@ MFReadingNames >> rankOf: aKey in: aDictionary display: aSymbol [
 				  ifTrue: [ 2 ]
 				  ifFalse: [ 1 ] ].
 	^ 1
+]
+
+{ #category : 'private' }
+MFReadingNames >> ranksBetween: before and: after in: aDictionary [
+	"The names of the two folded texts around a number, with their ranks."
+
+	^ (aDictionary at: before ifAbsentPut: [ Dictionary new ]) at: after ifAbsentPut: [ Dictionary new ]
 ]
 
 { #category : 'accessing' }

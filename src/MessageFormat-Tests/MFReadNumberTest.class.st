@@ -421,6 +421,25 @@ MFReadNumberTest >> testInfinity [
 ]
 
 { #category : 'tests' }
+MFReadNumberTest >> testLongTexts [
+	"The time grows with the size of the text, and not with its square."
+
+	| digits |
+	digits := String new: 20000 withAll: $2.
+	self
+		should: [
+				self assert: (MFNumberFormat pattern: '0''2''' locale: 'en') reads: digits as: digits allButLast asNumber.
+				self
+					assert: ((MFUnitFormat locale: 'en')
+							 unit: 'meter';
+							 yourself)
+					refuses: '1 ' , (String new: 100000 withAll: $x)
+					at: 3
+					kind: #name ]
+		notTakeMoreThan: 5 seconds
+]
+
+{ #category : 'tests' }
 MFReadNumberTest >> testMeasureOfTwoUnits [
 	"Most pairs of units have no name. Korean writes the second unit first."
 
@@ -466,11 +485,27 @@ MFReadNumberTest >> testMeasures [
 ]
 
 { #category : 'tests' }
+MFReadNumberTest >> testNameThatSaysTwoOtherUnits [
+	"The narrow name of kilowatt-hour in Azerbaijani says kilowatts per hour, which is another unit."
+
+	| format error |
+	format := (MFUnitFormat locale: 'az')
+		          display: 'narrow';
+		          yourself.
+	error := [ format readMeasure: '5 kVt/saat' ]
+		         on: MFReadError
+		         do: [ :signaled | signaled ].
+	self assert: error reason equals: 'this can be 5 kilowatt-hour or 5 kilowatt-per-hour'.
+	format unit: 'kilowatt-hour'.
+	self assert: format reads: '5 kVt/saat' as: 5
+]
+
+{ #category : 'tests' }
 MFReadNumberTest >> testNameWinsOverTwoUnits [
-	"The same text could be put together from two units: kilometers and siemens, meters and seconds of an angle, kilowatts and hours."
+	"The name can be put together from the names of two units. The same text then also stands for kilometers and siemens, or meters and seconds of an angle: these are no second meaning. A knot is a nautical mile per hour, which is no second meaning either."
 
 	#( #( 'ar' 'short' '5 \u0643\u0645/\u0633' 'kilometer-per-hour' ) #( 'az' 'long' '5 metr/saniy\u0259' 'meter-per-second' )
-	   #( 'az' 'narrow' '5 kVt/saat' 'kilowatt-hour' ) ) do: [ :each |
+	   #( 'en' 'short' '5 m/s' 'meter-per-second' ) #( 'vi' 'long' '5 h\u1EA3i l\u00FD/gi\u1EDD' 'knot' ) ) do: [ :each |
 			| measure |
 			measure := (MFUnitFormat locale: each first)
 				           display: each second;
@@ -600,6 +635,18 @@ MFReadNumberTest >> testScientific [
 ]
 
 { #category : 'tests' }
+MFReadNumberTest >> testSecondUnitOfTwoParts [
+	"The name of the second unit can say two units itself."
+
+	#( #( '3 g/ppm' 'gram-per-part-per-1e6' ) #( '3 m/ppb' 'meter-per-part-per-1e9' ) #( '3 kg/mpg' 'kilogram-per-mile-per-gallon' ) )
+		do: [ :each |
+				| measure |
+				measure := (MFUnitFormat locale: 'en') readMeasure: each first.
+				self assert: measure number equals: 3.
+				self assert: measure unit equals: each second ]
+]
+
+{ #category : 'tests' }
 MFReadNumberTest >> testSignBeforeName [
 	"Swahili and Turkish write the unit and the percent sign first."
 
@@ -618,6 +665,24 @@ MFReadNumberTest >> testSignBeforeName [
 		refuses: '-lita -3'
 		at: 7
 		kind: #number
+]
+
+{ #category : 'tests' }
+MFReadNumberTest >> testSignBeforeWordOfUnit [
+	"The word says the number, and people can write a sign before it: `minus two days`."
+
+	| days miles |
+	days := (MFUnitFormat locale: 'ar')
+		        unit: 'day';
+		        display: 'long';
+		        yourself.
+	#( '-' -2 '\u2212' -2 '- ' -2 '+' 2 ) pairsDo: [ :sign :number |
+		self assert: days reads: (self unescaped: sign , '\u064A\u0648\u0645\u0627\u0646') as: number ].
+	miles := (MFUnitFormat locale: 'ar')
+		         unit: 'mile-per-day';
+		         display: 'long';
+		         yourself.
+	self assert: miles reads: (self unescaped: '-\u0645\u064A\u0644\u0627\u0646 \u0641\u064A \u0627\u0644\u064A\u0648\u0645') as: -2
 ]
 
 { #category : 'tests' }
@@ -739,4 +804,33 @@ MFReadNumberTest >> testWordOfUnitWithTwoMeanings [
 		          unit: 'day';
 		          yourself.
 	self assert: format reads: (format format: 2) as: 2
+]
+
+{ #category : 'tests' }
+MFReadNumberTest >> testWrongGroupBeforeSuffix [
+	"The group is the mistake, and not what follows it."
+
+	| euros |
+	euros := self currency: 'EUR' in: 'fr'.
+	#( '1 23,50 \u20AC' '1 2345,50 \u20AC' '1 23' ) do: [ :text |
+			self
+				assert: euros
+				refuses: (self unescaped: text)
+				at: 2
+				kind: #group ].
+	self
+		assert: euros
+		refuses: '1 234,50 x'
+		at: 10
+		kind: #name.
+	self
+		assert: (MFPercentFormat locale: 'fr')
+		refuses: '1 23 %'
+		at: 2
+		kind: #group.
+	self
+		assert: (MFPercentFormat locale: 'fr')
+		refuses: '12 x %'
+		at: 4
+		kind: #sign
 ]

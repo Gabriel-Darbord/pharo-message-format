@@ -16,7 +16,8 @@ Class {
 		'wrappers',
 		'words',
 		'table',
-		'pairs'
+		'pairs',
+		'longest'
 	],
 	#category : 'MessageFormat-Numbers-Reading',
 	#package : 'MessageFormat-Numbers',
@@ -224,7 +225,10 @@ MFReadingNames >> addWrapper: aString name: aNameOrNil rank: anInteger [
 { #category : 'private' }
 MFReadingNames >> fold: aString [
 
-	^ MFFoldedText fold: aString foldsCase: foldsCase
+	| text |
+	text := MFFoldedText fold: aString foldsCase: foldsCase.
+	longest := longest max: text size.
+	^ text
 ]
 
 { #category : 'initialization' }
@@ -241,7 +245,15 @@ MFReadingNames >> initialize [
 	texts := Dictionary new.
 	wrappers := Dictionary new.
 	words := Dictionary new.
+	longest := 0.
 	pairs := MFUnitPairNames of: self
+]
+
+{ #category : 'accessing' }
+MFReadingNames >> longest [
+	"The size of my longest text."
+
+	^ longest
 ]
 
 { #category : 'accessing' }

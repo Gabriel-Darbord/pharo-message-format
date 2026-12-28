@@ -52,6 +52,17 @@ MFNumberMeaning >> name [
 ]
 
 { #category : 'accessing' }
+MFNumberMeaning >> negative: aBoolean place: anInteger [
+	"Me after a sign, with the name at this place."
+
+	^ self class
+		  decimal: (MFDecimal negative: aBoolean magnitude: decimal magnitude)
+		  name: name
+		  rank: rank
+		  place: anInteger
+]
+
+{ #category : 'accessing' }
 MFNumberMeaning >> place [
 	"Where the text has the name."
 

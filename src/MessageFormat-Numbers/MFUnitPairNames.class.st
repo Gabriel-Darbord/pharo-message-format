@@ -2,9 +2,8 @@
 I find the units that a text puts together from two names, such as `liter-per-hour` in `3 liters per hour`. So I know each unit that two names can make, and need no list of them.
 
 - `names` has the names of the first unit.
-- `perTexts` are the texts for the second unit, which stand around the number with its first unit. They are kept by the text before and the text after.
+- `perTexts` are the texts for the second unit, which stand around the number with its first unit. They are kept by the text before and the text after. The second unit can be a pair itself when it has a name, such as `ppm`.
 
-A reading asks me only when no name of one unit fits: in Arabic the short form of `kilometer-per-hour` could also be put together from kilometers and siemens.
 "
 Class {
 	#name : 'MFUnitPairNames',
@@ -40,9 +39,9 @@ MFUnitPairNames >> addMeanings: meanings per: units to: aCollection [
 
 { #category : 'adding' }
 MFUnitPairNames >> addUnit: aName forms: aDictionary pattern: aStringOrNil rank: anInteger [
-	"The unit as the second one of a pair. A unit that is already a pair is none."
+	"The unit as the second one of a pair."
 
-	((self isPair: aName) or: [ (aDictionary includesKey: 'other') not ]) ifTrue: [ ^ self ].
+	(aDictionary includesKey: 'other') ifFalse: [ ^ self ].
 	(aStringOrNil isNil and: [ (aDictionary includesKey: 'per') not ]) ifTrue: [ ^ self ].
 	names
 		addText: (MFUnitFormat textAfterPer: aDictionary pattern: aStringOrNil)
@@ -53,6 +52,7 @@ MFUnitPairNames >> addUnit: aName forms: aDictionary pattern: aStringOrNil rank:
 
 { #category : 'testing' }
 MFUnitPairNames >> isPair: aName [
+	"A pair is not the first unit of another one, because in `a-per-b-per-c` the first unit is `a`."
 
 	^ aName isNotNil and: [ aName includesSubstring: '-per-' ]
 ]
@@ -85,7 +85,7 @@ MFUnitPairNames >> nameOf: aName per: anotherName [
 MFUnitPairNames >> placesIn: aString of: firstTexts and: secondTexts do: aBlock [
 	"Evaluate the block for each place that cuts the text into one of the first texts and one of the second ones."
 
-	0 to: aString size do: [ :size |
+	0 to: (aString size min: names longest) do: [ :size |
 			firstTexts
 				at: (aString first: size) trim
 				ifPresent: [ :first |

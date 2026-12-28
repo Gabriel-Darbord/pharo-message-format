@@ -19,7 +19,7 @@ MFPercentFormat >> addNamesTo: aLayout [
 	"The compact form can have a word, such as `asilimia 5%`. People write the sign alone."
 
 	| names |
-	notation isCompact ifFalse: [ ^ super addNamesTo: aLayout ].
+	self isCompact ifFalse: [ ^ super addNamesTo: aLayout ].
 	names := self unitFormat ownNamesFoldingCase: aLayout foldsCase.
 	#( '{0}%' '%{0}' ) do: [ :each | names addWrapper: each name: 'percent' rank: 1 ].
 	aLayout addNames: names
@@ -43,7 +43,7 @@ MFPercentFormat >> initialize [
 MFPercentFormat >> patternPath [
 	"In the compact form a small number has no word, and wrapperFor: gives its percent sign too."
 
-	^ notation isCompact
+	^ self isCompact
 		  ifTrue: [ #( 'decimal' ) ]
 		  ifFalse: [ #( 'percent' ) ]
 ]
@@ -60,7 +60,7 @@ MFPercentFormat >> unitFormat [
 MFPercentFormat >> wrapperFor: aCategory [
 	"A compact pattern has no percent sign. The unit `percent` gives it, as in ICU."
 
-	^ notation isCompact ifTrue: [ self unitFormat wrapperFor: aCategory ]
+	^ self isCompact ifTrue: [ self unitFormat wrapperFor: aCategory ]
 ]
 
 { #category : 'private' }

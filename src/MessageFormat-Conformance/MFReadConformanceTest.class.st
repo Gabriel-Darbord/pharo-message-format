@@ -19,6 +19,39 @@ MFReadConformanceTest >> addSetting: aLine to: aDictionary [
 ]
 
 { #category : 'private' }
+MFReadConformanceTest >> case: aKind of: aString in: aName reading: aDictionaryOrNil [
+	"A random text that ICU4J refuses in the strict mode, and reads so in the lenient mode."
+
+	^ self
+		  case: aKind
+		  of: aString
+		  in: aName
+		  strict: nil
+		  lenient: aDictionaryOrNil
+]
+
+{ #category : 'private' }
+MFReadConformanceTest >> case: aKind of: aString in: aName strict: aDictionaryOrNil lenient: anotherOrNil [
+	"A random text with what the two modes of ICU4J read, or nil."
+
+	| locale format |
+	locale := MFLocale named: aName.
+	format := MFNumberFormat locale: locale.
+	^ MFRandomReadingCase new
+		  settings: {
+				  ('locale' -> aName).
+				  ('kind' -> aKind).
+				  ('text' -> aString).
+				  ('strict' -> aDictionaryOrNil).
+				  ('lenient' -> anotherOrNil).
+				  ('digits' -> nil).
+				  ('decimal' -> format decimalSign).
+				  ('group' -> format groupSign) } asDictionary
+		  locale: locale;
+		  yourself
+]
+
+{ #category : 'private' }
 MFReadConformanceTest >> caseFor: aLine names: names head: aDictionary [
 
 	| settings |
@@ -73,6 +106,19 @@ MFReadConformanceTest >> compareCases [
 				in: [ each text ] ]
 ]
 
+{ #category : 'private' }
+MFReadConformanceTest >> explanationWithAnyGroupsOf: aCase [
+	"With a fault in the reader: no group is wrong."
+
+	MFPlantedFault
+		in: MFNumberScanner
+		at: #wrongGroupIn:
+		answering: [ :right | 0 ]
+		during: [
+				self assert: aCase isRead.
+				^ aCase explanation ]
+]
+
 { #category : 'tests' }
 MFReadConformanceTest >> testCases [
 
@@ -114,32 +160,125 @@ MFReadConformanceTest >> testPlantedFaults [
 ]
 
 { #category : 'tests' }
+MFReadConformanceTest >> testReasonOfAsciiDigits [
+	"Bengali writes the same groups with both kinds of digits. The number must be the one that the text says. For the own digits, the reason is only for the comma that ICU takes as a decimal sign."
+
+	| caseOf own reading |
+	caseOf := [ :text |
+		          self
+			          case: 'number'
+			          of: text
+			          in: 'bn'
+			          reading: nil ].
+	self assert: (caseOf value: '-3,63,263.5') explanation isNotNil.
+	self assert: (self explanationWithAnyGroupsOf: (caseOf value: '-3,63,26.5')) isNil.
+	own := caseOf value: (self unescaped: '\u09E7,\u09E8\u09E9\u09EA.\u09EB').
+	self assert: own isRead.
+	self assert: own explanation isNil.
+	reading := Dictionary newFromPairs: #( 'number' '1234' 'rest' 0 ).
+	own := self
+		       case: 'number'
+		       of: (self unescaped: '\u0661\u066C\u0662\u0663\u0664,')
+		       in: 'ar-LB'
+		       strict: reading
+		       lenient: reading.
+	self deny: own isRead.
+	self assert: own explanation isNotNil.
+	MFPlantedFault
+		in: MFNumberShape
+		at: #decimalFor:
+		answering: [ :right | right * 2 ]
+		during: [ #( '-3,63,263.5' '12.5' ) do: [ :text | self assert: (caseOf value: text) explanation isNil ] ]
+]
+
+{ #category : 'tests' }
 MFReadConformanceTest >> testReasonOfLatinExponent [
 	"The E of a currency is no exponent, and a wrong group before an exponent is no habit of ICU. The Northern Sami of Norway has spaces between groups, and its own sign for the exponent."
 
-	| explanationOf |
-	explanationOf := [ :kind :text |
-		                 | case |
-		                 case := MFRandomReadingCase new.
-		                 case
-			                 settings: {
-					                 ('locale' -> 'se').
-					                 ('kind' -> kind).
-					                 ('text' -> text).
-					                 ('strict' -> nil).
-					                 ('lenient' -> nil).
-					                 ('digits' -> nil).
-					                 ('decimal' -> ',').
-					                 ('group' -> Character nbsp asString) } asDictionary
-			                 locale: (MFLocale named: 'se').
-		                 self assert: case isRead.
-		                 case explanation ].
-	#( '5E3' '1 234,5e-3' ',5E3' ) do: [ :text | self assert: (explanationOf value: 'number' value: text) isNotNil ].
+	#( '5E3' '1 234,5e-3' ',5E3' ) do: [ :text |
+			| case |
+			case := self
+				        case: 'number'
+				        of: text
+				        in: 'se'
+				        reading: nil.
+			self assert: case isRead.
+			self assert: case explanation isNotNil ].
+	#( 'currency' '23 99,00 SEK' 'number' '23 99E3' ) pairsDo: [ :kind :text |
+			self assert: (self explanationWithAnyGroupsOf: (self
+						  case: kind
+						  of: text
+						  in: 'se'
+						  reading: nil)) isNil ]
+]
+
+{ #category : 'tests' }
+MFReadConformanceTest >> testReasonOfOtherRupee [
+	"A code says which rupee it is. The symbol of India is no symbol of Pakistan."
+
+	| explanationOf rupee |
+	explanationOf := [ :text |
+		                 (self
+			                  case: 'currency'
+			                  of: text
+			                  in: 'en'
+			                  reading: (Dictionary newFromPairs: #( 'number' '5' 'currency' 'INR' 'rest' 0 ))) explanation ].
+	rupee := (Character codePoint: 16r20B9) asString.
 	MFPlantedFault
-		in: MFNumberScanner
-		at: #wrongGroupIn:
-		answering: [ :right | 0 ]
+		in: MFNumberReader
+		at: #nearestOf:
+		answering: [ :right |
+				right collect: [ :each |
+						MFNumberMeaning
+							decimal: each decimal
+							name: 'PKR'
+							rank: 1
+							place: 1 ] ]
 		during: [
-				self assert: (explanationOf value: 'currency' value: '23 99,00 SEK') isNil.
-				self assert: (explanationOf value: 'number' value: '23 99E3') isNil ]
+				{
+					'INR 5'.
+					(rupee , '5').
+					'5 Indian rupees' } do: [ :text | self assert: (explanationOf value: text) isNil ] ].
+	self assert: (explanationOf value: 'Rs 5') isNotNil
+]
+
+{ #category : 'tests' }
+MFReadConformanceTest >> testReasonOfTwoSpaces [
+	"The space before the percent sign is not one between groups."
+
+	self assert: (self explanationWithAnyGroupsOf: (self
+				  case: 'percent'
+				  of: (self unescaped: '9 00\u00A0%')
+				  in: 'fr'
+				  reading: nil)) isNil
+]
+
+{ #category : 'tests' }
+MFReadConformanceTest >> testReasonOfUnknownName [
+	"ICU does not know the name, but the currency must be one that the text says."
+
+	| caseOf |
+	caseOf := [ :text |
+		          self
+			          case: 'currency'
+			          of: text
+			          in: 'en'
+			          reading: nil ].
+	self assert: (caseOf value: '5 usd') isRead.
+	self assert: (caseOf value: '5 usd') hasCurrencyOfAnswer.
+	self assert: (caseOf value: '5 us dollars') hasCurrencyOfAnswer.
+	MFPlantedFault
+		in: MFNumberReader
+		at: #nearestOf:
+		answering: [ :right |
+				right collect: [ :each |
+						MFNumberMeaning
+							decimal: each decimal
+							name: 'PKR'
+							rank: 1
+							place: 1 ] ]
+		during: [
+				#( '$5' '5 usd' '5 US dollars' ) do: [ :text |
+						self assert: (caseOf value: text) isRead.
+						self assert: (caseOf value: text) explanation isNil ] ]
 ]

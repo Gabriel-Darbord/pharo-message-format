@@ -120,6 +120,21 @@ MFFoldedText >> has: aString at: anIndex [
 ]
 
 { #category : 'accessing' }
+MFFoldedText >> placeBefore: anInteger [
+	"The first place that has at most this number of characters from there to the end. Spaces do not count."
+
+	| place left |
+	place := characters size + 1.
+	left := anInteger.
+	[ place > 1 ] whileTrue: [
+			(characters at: place - 1) = Character space ifFalse: [
+					left = 0 ifTrue: [ ^ place ].
+					left := left - 1 ].
+			place := place - 1 ].
+	^ place
+]
+
+{ #category : 'accessing' }
 MFFoldedText >> restFrom: anIndex [
 	"What follows, without the spaces at the ends."
 

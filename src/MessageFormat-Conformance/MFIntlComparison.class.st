@@ -747,11 +747,11 @@ MFIntlComparison >> hasWordForFraction: aCase [
 
 { #category : 'explaining' }
 MFIntlComparison >> hasWordWithoutNumbers: aCase [
-	"In Nepali the long form for one mile is the word alone, and CLDR gives this form to the pair of 0 and 1."
+	"In Nepali the long form for one mile is the word alone, and CLDR gives this form to the pair of 0 and 1. In Arabic the word for two days has no place for a minus sign."
 
 	<reason:
-	'ICU writes a range with the form of a unit that has no place for a number, and both numbers are lost. This library takes the form other then'
-	kinds: #( 'unitRange' )>
+	'ICU writes a range, or a number with a sign, with the form of a unit that has no place for a number, so the numbers or the sign are lost. This library takes the form other then'
+	kinds: #( 'unit' 'unitRange' )>
 	^ self is: aCase writtenWith: #hidden
 ]
 
@@ -978,7 +978,7 @@ MFIntlComparison >> numberHabitsOf: aCase [
 			  ((#( 'cardinal' 'ordinal' ) includes: kind) and: [ self hasOtherCompactForms: aCase ]) ifTrue: [ stream nextPut: #language ].
 			  ((aCase at: 'kind') = 'cardinalRange' and: [ self isPairOfEquals: aCase ]) ifTrue: [ stream nextPut: #pair ].
 			  (self hasNameOutsideNumbers: aCase) ifTrue: [ stream nextPut: #outside ].
-			  (isRange and: [ kind = 'unit' ]) ifTrue: [ stream nextPut: #hidden ] ]
+			  kind = 'unit' ifTrue: [ stream nextPut: #hidden ] ]
 ]
 
 { #category : 'private' }
@@ -1153,13 +1153,16 @@ MFIntlComparison >> withOuterPrefix: aString of: aCase [
 
 { #category : 'habits' }
 MFIntlComparison >> withoutNumbers: aString of: aCase [
-	"The text of the second number, when it is a word without a digit."
+	"The text of the number without its sign, or of the second one of a range, when it is a word without a digit."
 
 	| single text |
 	single := aCase copy.
 	single
 		at: 'kind' put: (self singleKindOf: aCase);
-		at: 'value' put: (aCase at: 'value') last.
+		at: 'value' put: ((self valuesOf: aCase) last withoutPrefix: '-');
+		at: 'options' put: ((aCase at: 'options') copy
+				 at: 'signDisplay' put: 'never';
+				 yourself).
 	text := self textFor: single.
 	^ (text anySatisfy: [ :each | self isDigit: each ])
 		  ifTrue: [ aString ]

@@ -39,16 +39,29 @@ MFNumberReading >> addMeaningsOf: aDecimal shape: aShape step: aStep ranks: rank
 ]
 
 { #category : 'private' }
-MFNumberReading >> currenciesAt: anInteger [
+MFNumberReading >> addNamed: someMeanings [
+	"The meanings so far are the units that two names make. When a unit with a name is one of them, it is the one that the text means: in Arabic the short names of kilometer and hour are also the ones of kilometer and siemens. When it is none of them, the text says something else than the name, and has two meanings: the narrow name of kilowatt-hour in Azerbaijani is written as kilowatts per hour. The same amount under another name is no second meaning."
 
-	| steps |
+	| others |
+	others := (meanings anySatisfy: [ :each | someMeanings includes: each ])
+		          ifTrue: [ #(  ) ]
+		          ifFalse: [
+		          meanings reject: [ :each | someMeanings anySatisfy: [ :named | layout format isUnit: each name equalTo: named name ] ] ].
+	meanings := someMeanings , others
+]
+
+{ #category : 'private' }
+MFNumberReading >> currenciesFrom: anInteger [
+
+	| steps position |
 	steps := OrderedCollection new.
+	position := text skipSpacesFrom: anInteger.
 	layout currencyNames do: [ :names |
 			names
-				textsAt: anInteger
+				textsAt: position
 				in: text
-				do: [ :found :ranks | steps add: (MFReadingStep at: anInteger + found size names: ranks place: anInteger) ] ].
-	steps ifEmpty: [ self note: #name at: anInteger ].
+				do: [ :found :ranks | steps add: (MFReadingStep at: position + found size names: ranks place: position) ] ].
+	steps ifEmpty: [ self note: #name at: (self placeOfMistakeFrom: anInteger) ].
 	^ steps
 ]
 
@@ -70,7 +83,7 @@ MFNumberReading >> errorAt: anInteger kind: aSymbol reason: aString [
 
 { #category : 'private' }
 MFNumberReading >> findNumbersAt: anInteger [
-	"A text after the number can start with a digit. So the number can also end before each place where such a text stands."
+	"A text after the number can start with a digit. So the number can also end before each place where such a text stands, near enough to the end of the text."
 
 	| signs result |
 	signs := (layout signsAt: anInteger in: text) ifNil: [
@@ -80,19 +93,11 @@ MFNumberReading >> findNumbersAt: anInteger [
 						          ifFalse: [ #number ])
 				         at: anInteger.
 			         ^ #(  ) ].
-	result := (MFNumberScanner
-		           for: self
-		           signs: signs
-		           in: text
-		           at: anInteger) numbers.
-	layout digitTexts do: [ :each |
-			anInteger + 1 to: text size do: [ :place |
-					(text has: each at: place) ifTrue: [
-							result addAll: (MFNumberScanner
-									 for: self
-									 signs: signs
-									 in: (text upTo: place - 1)
-									 at: anInteger) numbers ] ] ].
+	result := OrderedCollection withAll: (self scan: text at: anInteger signs: signs).
+	layout digitTexts ifEmpty: [ ^ result ].
+	(anInteger + 1 max: (text placeBefore: layout longestEnd)) to: text size do: [ :place |
+			(layout digitTexts anySatisfy: [ :each | text has: each at: place ]) ifTrue: [
+				result addAll: (self scan: (text upTo: place - 1) at: anInteger signs: signs) ] ].
 	^ result
 ]
 
@@ -114,9 +119,9 @@ MFNumberReading >> matchPart: aPart from: aStep [
 
 	| position |
 	position := text skipSpacesFrom: aStep position.
-	aPart key = #currency ifTrue: [ ^ self currenciesAt: position ].
+	aPart key = #currency ifTrue: [ ^ self currenciesFrom: aStep position ].
 	aPart value do: [ :each | (text has: each at: position) ifTrue: [ ^ { (aStep movedTo: position + each size) } ] ].
-	self noteMissing: aPart key at: position.
+	self noteMissing: aPart key at: (self placeOfMistakeFrom: aStep position).
 	^ #(  )
 ]
 
@@ -149,11 +154,9 @@ MFNumberReading >> noteMissing: aKind at: anInteger [
 
 { #category : 'errors' }
 MFNumberReading >> noteRestAt: anInteger [
-	"A space with a digit after it is itself the mistake."
 
 	| position |
-	position := text skipSpacesFrom: anInteger.
-	(layout isDigit: (text at: position)) ifTrue: [ position := anInteger ].
+	position := self placeOfMistakeFrom: anInteger.
 	self
 		note: (layout format readsNames
 				 ifTrue: [ #name ]
@@ -181,15 +184,28 @@ MFNumberReading >> placeAround: anInteger [
 		  ifFalse: [ position ]
 ]
 
+{ #category : 'errors' }
+MFNumberReading >> placeOfMistakeFrom: anInteger [
+	"The next character, but a space with a digit after it is itself the mistake."
+
+	| position |
+	position := text skipSpacesFrom: anInteger.
+	^ (layout isDigit: (text at: position))
+		  ifTrue: [ anInteger ]
+		  ifFalse: [ position ]
+]
+
 { #category : 'reading' }
 MFNumberReading >> readAfterSignAt: anInteger with: names [
-	"A sign before the name of a unit that stands before the number. When nothing stands between them, the shapes have the sign themselves."
+	"A sign before a word that says the number, or before the name of a unit that stands before the number. When nothing stands between the sign and the digits, the shapes have the sign themselves."
 
 	layout shapesAfterSigns keysAndValuesDo: [ :kind :shapes |
 			(layout textsOfSign: kind) do: [ :sign |
 					(text has: sign at: anInteger) ifTrue: [
 							| start |
 							start := text skipSpacesFrom: anInteger + sign size.
+							meanings addAll:
+								((names meaningsOf: (text restFrom: start)) collect: [ :each | each negative: kind = #minusSign place: start ]).
 							names
 								startsAt: start
 								in: text
@@ -254,14 +270,26 @@ MFNumberReading >> reason [
 
 { #category : 'reading' }
 MFNumberReading >> run [
-	"A name of one unit wins over a unit that is put together from two names."
 
-	| start |
+	| start named |
 	start := text skipSpacesFrom: 1.
 	start > text size ifTrue: [ ^ self note: #empty at: start ].
 	self note: #sign at: start.
 	layout names do: [ :names | self readAt: start with: names ].
-	meanings ifEmpty: [ layout names do: [ :names | self readAt: start with: names pairs ] ]
+	named := meanings.
+	meanings := OrderedCollection new.
+	layout names do: [ :names | self readAt: start with: names pairs ].
+	named ifNotEmpty: [ self addNamed: named ]
+]
+
+{ #category : 'private' }
+MFNumberReading >> scan: aFoldedText at: anInteger signs: someSigns [
+
+	^ (MFNumberScanner
+		   for: self
+		   signs: someSigns
+		   in: aFoldedText
+		   at: anInteger) numbers
 ]
 
 { #category : 'initialization' }

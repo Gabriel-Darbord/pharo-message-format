@@ -14,7 +14,8 @@ Class {
 		'currencyNames',
 		'signs',
 		'shapesAfterSigns',
-		'digitTexts'
+		'digitTexts',
+		'longestEnd'
 	],
 	#category : 'MessageFormat-Numbers-Reading',
 	#package : 'MessageFormat-Numbers',
@@ -108,6 +109,16 @@ MFNumberLayout >> findDigitTexts [
 	^ texts select: [ :each | each isNotEmpty and: [ self isDigit: each first ] ]
 ]
 
+{ #category : 'private' }
+MFNumberLayout >> findLongestEnd [
+	"A unit can have two names after the number."
+
+	| result |
+	result := 0.
+	shapes do: [ :some | some do: [ :shape | result := result max: (shape after sumNumbers: [ :part | self longestTextOf: part ]) ] ].
+	^ result + (2 * (self longestIn: names))
+]
+
 { #category : 'accessing' }
 MFNumberLayout >> foldsCase [
 
@@ -140,6 +151,26 @@ MFNumberLayout >> hasSpecialAt: anIndex in: aFoldedText [
 MFNumberLayout >> isDigit: aCharacterOrNil [
 
 	^ signs anySatisfy: [ :each | each isDigit: aCharacterOrNil ]
+]
+
+{ #category : 'accessing' }
+MFNumberLayout >> longestEnd [
+	"How many characters can stand after a number at most, without the spaces."
+
+	^ longestEnd ifNil: [ longestEnd := self findLongestEnd ]
+]
+
+{ #category : 'private' }
+MFNumberLayout >> longestIn: someReadingNames [
+
+	^ someReadingNames inject: 0 into: [ :size :each | size max: each longest ]
+]
+
+{ #category : 'private' }
+MFNumberLayout >> longestTextOf: aPart [
+
+	aPart key = #currency ifTrue: [ ^ self longestIn: currencyNames ].
+	^ aPart value inject: 0 into: [ :size :each | size max: each size ]
 ]
 
 { #category : 'private' }

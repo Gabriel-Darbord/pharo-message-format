@@ -57,6 +57,15 @@ MFRandomReadingCase >> answerFor: aString in: aFormat [
 		  do: [ :error | error ]
 ]
 
+{ #category : 'private' }
+MFRandomReadingCase >> asciiDigitsIn: aString [
+
+	^ (MFFoldedText from: aString) characters collect: [ :each |
+			  (Unicode isDecimalDigit: each)
+				  ifTrue: [ Character digitValue: each digitValue ]
+				  ifFalse: [ each ] ]
+]
+
 { #category : 'accessing' }
 MFRandomReadingCase >> currencies [
 	"What the language says about each currency."
@@ -64,22 +73,44 @@ MFRandomReadingCase >> currencies [
 	^ format locale sectionAt: 'currencies'
 ]
 
+{ #category : 'private' }
+MFRandomReadingCase >> digitsIn: aString signs: signs [
+	"From the first to the last digit, and the same with the sign that stands directly before or after them. A space there belongs to no number."
+
+	| isSign start end result |
+	isSign := [ :index |
+	          (index between: 1 and: aString size) and: [
+		          (aString at: index) ~= Character space and: [ signs includes: (aString at: index) ] ] ].
+	start := aString findFirst: [ :each | each isDigit ].
+	start = 0 ifTrue: [ ^ #(  ) ].
+	end := aString findLast: [ :each | each isDigit ].
+	(isSign value: end + 1) ifTrue: [ end := end + 1 ].
+	result := OrderedCollection new.
+	(isSign value: start - 1) ifTrue: [ result add: (aString copyFrom: start - 1 to: end) ].
+	(result isEmpty or: [ start > 2 and: [ (aString at: start - 2) isLetter ] ]) ifTrue: [
+		result add: (aString copyFrom: start to: end) ].
+	^ result
+]
+
 { #category : 'testing' }
 MFRandomReadingCase >> endsWithNumber: aString [
-	"Whether there are digits before an exponent, and not the name of a currency. Their groups must be the ones that this library writes, because a wrong group is no habit of ICU."
+	"Whether there are digits before an exponent, and not the name of a currency. Their groups must be right, because a wrong group is no habit of ICU."
 
-	| decimals groups number integer sizes written |
+	| decimals groups number integer |
 	decimals := self signsFor: [ :each | each decimalSign ].
 	groups := self signsFor: [ :each | each groupSign ].
 	number := aString allButFirst:
 		          (aString findLast: [ :each | (Unicode isDecimalDigit: each) not and: [ (decimals , groups includes: each) not ] ]).
 	integer := number first: (number detectIndex: [ :each | decimals includes: each ] ifNone: [ number size + 1 ]) - 1.
-	sizes := self sizesOfGroupsIn: integer.
-	sizes size < 2 ifTrue: [ ^ number anySatisfy: [ :each | Unicode isDecimalDigit: each ] ].
-	written := (MFNumberFormat locale: format locale)
-		           grouping: #always;
-		           format: (10 raisedTo: sizes sum - 1).
-	^ sizes = (self sizesOfGroupsIn: written)
+	^ (number anySatisfy: [ :each | Unicode isDecimalDigit: each ]) and: [ self hasRightGroups: integer ]
+]
+
+{ #category : 'private' }
+MFRandomReadingCase >> entriesOf: aCode [
+	"What the language and its parents say about the currency."
+
+	^ format locale parentNames collect: [ :parent |
+		  ((format locale data recordNamed: parent) sectionAt: 'currencies') at: aCode ifAbsent: [ Dictionary new ] ]
 ]
 
 { #category : 'accessing' }
@@ -87,6 +118,13 @@ MFRandomReadingCase >> expected [
 	"What the strict mode reads, or nil."
 
 	^ self readingAt: 'strict'
+]
+
+{ #category : 'explaining' }
+MFRandomReadingCase >> explanation [
+	"A number or a currency that the text does not say is a fault, whatever ICU does."
+
+	^ (self isRead not or: [ self hasRightNumber and: [ self hasCurrencyOfAnswer ] ]) ifTrue: [ super explanation ]
 ]
 
 { #category : 'private' }
@@ -100,6 +138,40 @@ MFRandomReadingCase >> formatFor: aLocale [
 	^ result
 ]
 
+{ #category : 'private' }
+MFRandomReadingCase >> formatOfAnswer [
+	"With the currency that this library read, which can have signs of its own."
+
+	^ (self isAmount and: [ self isRead ])
+		  ifTrue: [
+				  format copy
+					  currency: self actual second;
+					  yourself ]
+		  ifFalse: [ format ]
+]
+
+{ #category : 'private' }
+MFRandomReadingCase >> formatsForDigits [
+	"The digits 0 to 9 can have the signs that the language has for them, and the ones of its own digits."
+
+	| own |
+	own := self formatOfAnswer.
+	^ self hasAsciiDigits
+		  ifTrue: [
+				  {
+					  own.
+					  (own copy
+						   numberingSystem: 'latn';
+						   yourself) } ]
+		  ifFalse: [ { own } ]
+]
+
+{ #category : 'testing' }
+MFRandomReadingCase >> hasAsciiDigits [
+
+	^ self text anySatisfy: [ :each | each between: $0 and: $9 ]
+]
+
 { #category : 'reasons' }
 MFRandomReadingCase >> hasBracketsInPattern [
 
@@ -109,6 +181,21 @@ MFRandomReadingCase >> hasBracketsInPattern [
 			  self isOnlyIcus and: [
 					  (self text includesAny: '[]') and: [
 						  (self answerFor: (self textWithOwnDigits reject: [ :each | '[]' includes: each ]) in: format) = self expected ] ] ]
+]
+
+{ #category : 'testing' }
+MFRandomReadingCase >> hasCurrencyOfAnswer [
+	"Whether the text has the code, a symbol or a name of the currency that this library read, in capital letters or not. This does not ask the reader, so it finds its faults."
+
+	| code text fold |
+	self isAmount ifFalse: [ ^ true ].
+	code := self actual second.
+	fold := [ :string | (MFFoldedText from: string) characters asLowercase ].
+	text := fold value: self text.
+	^ (self hasName: code asLowercase in: text) or: [
+			  (self entriesOf: code) anySatisfy: [ :names |
+					  names associations anySatisfy: [ :each |
+						  (#( 'pattern' 'decimal' 'group' ) includes: each key) not and: [ self hasName: (fold value: each value) in: text ] ] ] ]
 ]
 
 { #category : 'reasons' }
@@ -161,15 +248,31 @@ MFRandomReadingCase >> hasLatinExponent [
 ]
 
 { #category : 'private' }
+MFRandomReadingCase >> hasMinusSign: aString [
+	"A name can have a hyphen inside. Brackets around everything say the same as a sign."
+
+	| isInName |
+	((aString beginsWith: '(') and: [ aString endsWith: ')' ]) ifTrue: [ ^ true ].
+	isInName := [ :index | (index between: 1 and: aString size) and: [ ('0123456789., ' includes: (aString at: index)) not ] ].
+	^ (1 to: aString size) anySatisfy: [ :index |
+		  (aString at: index) = $- and: [ ((isInName value: index - 1) and: [ isInName value: index + 1 ]) not ] ]
+]
+
+{ #category : 'testing' }
 MFRandomReadingCase >> hasName: aString [
 	"Not as a part of a longer word."
 
+	^ self hasName: aString in: self text
+]
+
+{ #category : 'testing' }
+MFRandomReadingCase >> hasName: aString in: aText [
+
 	| start end |
-	start := self text findString: aString.
+	start := aText findString: aString.
 	start = 0 ifTrue: [ ^ false ].
 	end := start + aString size.
-	^ (start > 1 and: [ (self text at: start - 1) isLetter ]) not and: [
-		  (end <= self text size and: [ (self text at: end) isLetter ]) not ]
+	^ (start > 1 and: [ (aText at: start - 1) isLetter ]) not and: [ (end <= aText size and: [ (aText at: end) isLetter ]) not ]
 ]
 
 { #category : 'reasons' }
@@ -190,14 +293,19 @@ MFRandomReadingCase >> hasOtherRupee [
 	rupees := #( 'IDR' 'INR' 'LKR' 'MUR' 'NPR' 'PKR' 'SCR' ).
 	(rupees includes: reading second) ifFalse: [ ^ false ].
 	self isRead ifTrue: [
-		^ self actual first = reading first and: [ self actual second ~= reading second and: [ rupees includes: self actual second ] ] ].
+			| code |
+			code := self actual second.
+			^ self actual first = reading first and: [
+					  code ~= reading second and: [
+						  (rupees includes: code) and: [ (self hasSymbolOf: code) and: [ (self hasSymbolOf: reading second) not ] ] ] ] ].
 	^ self actual kind = #ambiguous and: [
 			  rupees anySatisfy: [ :code |
-					  (self answerFor: self text in: (format copy
-							    currency: code;
-							    yourself)) = {
-						  reading first.
-						  code } ] ]
+					  (self hasSymbolOf: code) and: [
+							  (self answerFor: self text in: (format copy
+									    currency: code;
+									    yourself)) = {
+								  reading first.
+								  code } ] ] ]
 ]
 
 { #category : 'reasons' }
@@ -210,12 +318,50 @@ MFRandomReadingCase >> hasOwnName [
 ]
 
 { #category : 'testing' }
+MFRandomReadingCase >> hasRightCurrency [
+	"Whether the text has a name of the currency that this library read."
+
+	^ self isAmount not or: [ self knownNames anySatisfy: [ :name | self hasName: name ] ]
+]
+
+{ #category : 'testing' }
 MFRandomReadingCase >> hasRightDigits [
 
 	^ (self readingAt: 'digits') ifNil: [ false ] ifNotNil: [ :reading |
 			  reading first = (self actual first abs * (self kind = 'percent'
 				    ifTrue: [ 100 ]
 				    ifFalse: [ 1 ])) ]
+]
+
+{ #category : 'testing' }
+MFRandomReadingCase >> hasRightGroups: aString [
+	"Whether the digits stand together as the language writes them, or all together. No language writes a zero before the first group sign, and a number with an exponent has no groups. An amount with the name of its currency has the groups of a plain number."
+
+	| sizes formats |
+	sizes := self sizesOfGroupsIn: aString.
+	sizes size < 2 ifTrue: [ ^ true ].
+	(self kind = 'scientific' or: [ (aString detect: [ :each | Unicode isDecimalDigit: each ]) digitValue = 0 ]) ifTrue: [ ^ false ].
+	formats := self isAmount
+		           ifTrue: [
+				           {
+					           (self formatOfAnswer copy
+						            display: #never;
+						            yourself).
+					           (MFNumberFormat locale: format locale) } ]
+		           ifFalse: [ { format copy } ].
+	^ formats anySatisfy: [ :each |
+			  each
+				  grouping: #always;
+				  maximumFractionDigits: 0.
+			  sizes = (self sizesOfGroupsIn: (each format: (10 raisedTo: sizes sum - 1) / (self kind = 'percent'
+						     ifTrue: [ 100 ]
+						     ifFalse: [ 1 ]))) ]
+]
+
+{ #category : 'testing' }
+MFRandomReadingCase >> hasRightNumber [
+
+	^ self isRead not or: [ self numbersInText includes: self actual first ]
 ]
 
 { #category : 'reasons' }
@@ -246,21 +392,17 @@ MFRandomReadingCase >> hasSignsOfAsciiDigits [
 
 	<reason:
 	'The language has its own digits. For 0 to 9, CLDR has other signs, as in 1,234.5, and this library reads these. ICU takes only the signs of the own digits, and a comma for the decimal one'>
-	| decimal group |
+	| decimal |
 	(format symbols system = 'latn' or: [ (self text includesAny: ',.') not ]) ifTrue: [ ^ false ].
+	(self isRead
+		 ifTrue: [ self hasAsciiDigits ]
+		 ifFalse: [ self numbersInText isEmpty ]) ifFalse: [ ^ false ].
+	self expected ifNil: [ ^ self isRead and: [ self hasRightCurrency ] ].
 	decimal := self signAt: 'decimal'.
-	group := self signAt: 'group'.
-	({
-		 self text.
-		 self textWithOwnGroups } anySatisfy: [ :each |
-		 (self answerFor: (self replace: ',' by: decimal in: each) in: format) = self expected ]) ifTrue: [ ^ true ].
-	^ self isRead and: [
-			  {
-				  ('.' -> ',').
-				  (',' -> '.') } anySatisfy: [ :signs |
-					  | text |
-					  text := self replace: signs key by: decimal in: self text.
-					  (self answerFor: (text copyReplaceAll: signs value with: group) in: format) = self actual ] ]
+	^ {
+		  self text.
+		  self textWithOwnGroups } anySatisfy: [ :each |
+		  (self answerFor: (self replace: ',' by: decimal in: each) in: format) = self expected ]
 ]
 
 { #category : 'reasons' }
@@ -274,6 +416,15 @@ MFRandomReadingCase >> hasSignsOfRegion [
 	reading := self expected ifNil: [ self readingAt: 'lenient' ].
 	answer := self answerFor: self textWithSignsOfRegion in: format.
 	^ answer = reading or: [ self expected isNil and: [ answer ~= self actual ] ]
+]
+
+{ #category : 'testing' }
+MFRandomReadingCase >> hasSymbolOf: aCode [
+	"Whether the text has a symbol of the currency, and not its code or its name."
+
+	^ (self entriesOf: aCode) anySatisfy: [ :names |
+			  #( 'symbol' 'narrow' ) anySatisfy: [ :key |
+				  names at: key ifPresent: [ :symbol | symbol ~= aCode and: [ self hasName: symbol ] ] ifAbsent: [ false ] ] ]
 ]
 
 { #category : 'reasons' }
@@ -323,6 +474,20 @@ MFRandomReadingCase >> hasZeroBeforeGroup [
 			  (text at: index) digitValue = 0 and: [
 					  text at: index put: (Character codePoint: (text at: index) codePoint + 1).
 					  self isExpectedWithOne: (self answerFor: text in: format) ] ]
+]
+
+{ #category : 'private' }
+MFRandomReadingCase >> integerIn: aString [
+	"The digits can have signs between them."
+
+	| result |
+	result := aString inject: 0 into: [ :sum :each |
+			          (Unicode isDecimalDigit: each)
+				          ifTrue: [ sum * 10 + each digitValue ]
+				          ifFalse: [ sum ] ].
+	^ (aString beginsWith: '-')
+		  ifTrue: [ result negated ]
+		  ifFalse: [ result ]
 ]
 
 { #category : 'testing' }
@@ -381,10 +546,74 @@ MFRandomReadingCase >> knownNames [
 		  name anySatisfy: [ :each | #( 16r200E 16r200F 16r61C ) includes: each codePoint ] ]
 ]
 
+{ #category : 'private' }
+MFRandomReadingCase >> mantissaAndExponent [
+	"The digits become the ones of ASCII, also in a sign for the exponent that has some."
+
+	| text |
+	text := self asciiDigitsIn: self text.
+	{
+		(self asciiDigitsIn: (self signAt: 'exponential')).
+		'E'.
+		'e' } do: [ :sign |
+			(text allRangesOfSubstring: sign) do: [ :range |
+					| before after |
+					before := text first: range first - 1.
+					after := text allButFirst: range last.
+					((self endsWithNumber: before) and: [ self startsWithInteger: after ]) ifTrue: [
+							^ {
+								  before.
+								  after } ] ] ].
+	^ {
+		  text.
+		  '0' }
+]
+
 { #category : 'accessing' }
 MFRandomReadingCase >> numberIn: aDictionary [
 
 	^ (MFDecimal readFrom: ((aDictionary at: 'number') copyWithout: $+)) ifNotNil: [ :decimal | decimal asNumber ]
+]
+
+{ #category : 'private' }
+MFRandomReadingCase >> numberIn: digits decimal: decimal group: group [
+	"nil when this is no number with these signs."
+
+	| integer fraction |
+	integer := digits copyUpTo: decimal first.
+	fraction := digits copyAfter: decimal first.
+	^ ((integer allSatisfy: [ :each | each isDigit or: [ group includes: each ] ]) and: [
+			   (fraction allSatisfy: [ :each | each isDigit ]) and: [
+				   (integer isEmpty or: [ integer first isDigit and: [ integer last isDigit ] ]) and: [ self hasRightGroups: integer ] ] ])
+		  ifTrue: [ (self integerIn: integer , fraction) / (10 raisedTo: fraction size) ]
+]
+
+{ #category : 'private' }
+MFRandomReadingCase >> numbersIn: aString [
+	"Each decimal sign can come with each group sign."
+
+	| formats decimals groups numbers |
+	formats := self formatsForDigits.
+	decimals := formats collect: [ :each | (MFFoldedText from: each decimalSign) characters ] as: Set.
+	groups := formats collect: [ :each | (MFFoldedText from: each groupSign) characters ] as: Set.
+	numbers := Set new.
+	decimals do: [ :decimal |
+			groups do: [ :group |
+					(self digitsIn: aString signs: ',.' , decimal , group) do: [ :digits |
+						(self numberIn: digits decimal: decimal group: group) ifNotNil: [ :number | numbers add: number ] ] ] ].
+	^ numbers
+]
+
+{ #category : 'private' }
+MFRandomReadingCase >> numbersInText [
+	"What the text says with the signs of the language. This does not ask the reader, so it finds its faults."
+
+	| parts factor |
+	parts := self mantissaAndExponent.
+	factor := 10 raisedTo: (self integerIn: parts second).
+	self kind = 'percent' ifTrue: [ factor := factor / 100 ].
+	(self hasMinusSign: parts first) ifTrue: [ factor := factor negated ].
+	^ (self numbersIn: parts first) collect: [ :each | each * factor ]
 ]
 
 { #category : 'printing' }

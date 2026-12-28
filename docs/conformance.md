@@ -93,7 +93,7 @@ from the place of the sign. The test compares these texts without them.
 `MFReadConformanceTest` reads the lines of
 [numberformattestspecification.txt](https://github.com/unicode-org/icu/blob/release-78.3/icu4c/source/test/testdata/numberformattestspecification.txt)
 that have a text to parse, 526 of them. The others only write numbers, with settings that no
-longer exist in ICU. 342 agree. The other ones have a reason, and each reason is a method of
+longer exist in ICU. 344 agree. The other ones have a reason, and each reason is a method of
 `MFIcuParseCase` that shows it for the case:
 
 | Reason | Cases |
@@ -107,7 +107,7 @@ longer exist in ICU. 342 agree. The other ones have a reason, and each reason is
 | The symbol belongs to several currencies in this language, and ICU takes one of them | 10 |
 | ICU does not always take the symbols of the root, such as US$ in English, or takes them in capital letters only. This library knows them as another form | 5 |
 | ICU takes the digits of all scripts. This library takes the ones of the language and 0 to 9 | 3 |
-| ICU itself has another answer than its file, which says so in the column breaks | 3 |
+| ICU itself has another answer than its file, which says so in the column breaks | 1 |
 
 ### ICU4J, at random
 
@@ -154,6 +154,9 @@ These reasons came with other seeds:
   the signs of the own digits, and a comma for the decimal one.
 - ICU reads an exponent after the currency or the percent sign, as in `37 JPYe2`.
 
+No reason counts for a number or a currency that the text does not say. `MFRandomReadingCase` works out the number itself,
+from the digits, the groups and the signs of the text, and looks for the currency in the data, both without the reader.
+
 `testPlantedFaultsInReading` puts a fault in the reader, such as a wrong decimal sign or a group sign at any place. Each one
 leaves differences without a reason.
 
@@ -165,10 +168,11 @@ which is an error, but it is never read as another currency.
 
 Only this test reads compact numbers and units at random, because ICU4J does not parse them. Half of the units are put
 together from two names, such as `liter-per-hour`. When such a text is also the one of a unit with a name, it is read as this
-unit. Three kinds of texts are not read back, or not as the same number:
+unit, or it has two meanings. The words that say the number themselves are all tried, also with a sign. Three kinds of texts
+are not read back, or not as the same number:
 
-- The word of a unit hides the number, as in the Hebrew for one kilometer, and CLDR has it for half a kilometer too. Such a
-  text is an error. No such word shows that a number is negative.
+- The word of a unit hides the number, and stands for several: the Hebrew for one degree is also the one for half a degree.
+  Such a text is an error.
 - The short words of Bengali are the same for ten million and for a hundred thousand million. Such a text has two meanings,
   and is an error.
 - Traditional Chinese writes 5 decades as `50 年`, which are also 50 years. Only a format that knows its unit reads it.
@@ -418,7 +422,8 @@ Reasons that only other seeds found:
 - Two numbers with the same digits are written once, with the plural of one number. `Intl.PluralRules` answers the one of
   the pair in `pluralRanges`.
 - ICU writes a range with the form of a unit that has no place for a number: in Nepali, 0 to 1 miles is the word for mile
-  alone. This library takes the form `other`, which has both numbers.
+  alone. It writes a number with a sign so too: minus two days in Arabic is the word for two days. This library takes the
+  form `other`, which has the numbers and the sign.
 
 The comments of `MFIntlDateRangeFormat` and `MFIntlCalendar` explain the habits of ICU in ranges of dates and in calendars,
 with the entries of CLDR.

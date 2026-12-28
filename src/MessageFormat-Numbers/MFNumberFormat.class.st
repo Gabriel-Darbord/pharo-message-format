@@ -138,9 +138,9 @@ MFNumberFormat >> basicPrecision [
 					^ MFPrecision new
 						  setSignificant: self leastSignificant to: self mostSignificant;
 						  yourself ].
-			(notation isCompact and: [ hasFraction not ]) ifTrue: [ ^ MFPrecision compact ].
+			(self isCompact and: [ hasFraction not ]) ifTrue: [ ^ MFPrecision compact ].
 			^ MFPrecision fraction: self leastFraction to: self mostFraction ].
-	(notation isCompact and: [ hasFraction not and: [ hasSignificant not ] ]) ifTrue: [ ^ MFPrecision compact ].
+	(self isCompact and: [ hasFraction not and: [ hasSignificant not ] ]) ifTrue: [ ^ MFPrecision compact ].
 	^ MFPrecision new
 		  setSignificant: self leastSignificant to: self mostSignificant;
 		  setFraction: self leastFraction to: self mostFraction;
@@ -326,6 +326,12 @@ MFNumberFormat >> grouping: aSymbol [
 	grouping := aSymbol
 ]
 
+{ #category : 'testing' }
+MFNumberFormat >> hasSignIn: parts [
+
+	^ parts anySatisfy: [ :each | #( #minusSign #plusSign ) includes: each key ]
+]
+
 { #category : 'initialization' }
 MFNumberFormat >> initialize [
 
@@ -353,6 +359,13 @@ MFNumberFormat >> integerDigitsOf: aRoundedNumber [
 	^ digits size < minimum
 		  ifTrue: [ digits padLeftTo: minimum with: $0 ]
 		  ifFalse: [ digits ]
+]
+
+{ #category : 'testing' }
+MFNumberFormat >> isCompact [
+	"Whether I write large numbers with a word or a letter, such as `1.2K`."
+
+	^ notation isCompact
 ]
 
 { #category : 'private' }
@@ -395,7 +408,7 @@ MFNumberFormat >> leastSignificant [
 { #category : 'private' }
 MFNumberFormat >> literalKind [
 
-	^ notation isCompact
+	^ self isCompact
 		  ifTrue: [ #compact ]
 		  ifFalse: [ #literal ]
 ]
@@ -714,9 +727,13 @@ MFNumberFormat >> wrap: parts category: aCategory [
 
 { #category : 'private' }
 MFNumberFormat >> wrap: parts for: aRoundedNumber [
-	"Add what stands around the number with its sign, such as the name of a unit."
+	"Add what stands around the number with its sign, such as the name of a unit. A word that says the number, such as the Arabic for `two days`, has no place for the sign. So a number with a sign keeps its digits, and has the form for all other numbers."
 
-	^ self wrap: parts category: (self categoryOrOtherOf: aRoundedNumber)
+	| category |
+	category := self categoryOrOtherOf: aRoundedNumber.
+	^ self wrap: parts category: (((self hasSignIn: parts) and: [ self wrapperHidesNumber: category ])
+			   ifTrue: [ 'other' ]
+			   ifFalse: [ category ])
 ]
 
 { #category : 'private' }

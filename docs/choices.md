@@ -86,12 +86,14 @@ then ICU. This page names what was open, and what the library does.
 - `5 mb` is an error when the program does not say which unit it expects, although `mb`
   are millibars in the narrow form of English. A name that the format does not write
   itself must have one meaning without a look at the capital letters.
-- The word of a unit that hides the number is read only when one number has its plural
-  category, as in the Arabic for two days. The Hebrew for one kilometer is an error, because
-  CLDR writes the same word for half a kilometer. No such word shows a minus sign, so the
-  number is positive.
-- Two names together make a unit, as in `3 liters per hour`. The name that the language has
-  for a unit wins: `5 كم/س` in Arabic are kilometers per hour, and not kilometers per siemens.
+- The word of a unit that hides the number is read only when it stands for one number, as in
+  the Arabic for two days. The Hebrew for one degree is an error, because
+  CLDR writes the same word for half a degree. A sign can stand before the word.
+- Two names together make a unit, as in `3 liters per hour`. When the text is also the name of
+  a unit, and this unit is one that the two names can make, the text means this one: `5 كم/س`
+  in Arabic are kilometers per hour, and not kilometers per siemens. When the two names make
+  only other units, the text has two meanings: `5 kVt/saat` in the narrow form of Azerbaijani
+  are kilowatt-hours or kilowatts per hour.
 - A unit is read without the usage of the format. Feet and inches in one text are not read.
 - Brackets, as in `[1.5E3]`, are not read. CLDR has them in the scientific pattern of a few
   languages of India, and neither this library nor `Intl` writes them.
@@ -177,6 +179,8 @@ then ICU. This page names what was open, and what the library does.
   written.
 - Arabic and Hebrew have a word for one day and for two days that says the number too. A range
   whose plural form is this one takes the form `other`, because both numbers must be seen.
+  A single number with a sign does the same: minus two days is `-2 يوم`. ICU writes `يومان`,
+  and the sign is lost.
 - A language can lack the plural form of a pair in `pluralRanges`. LDML then takes the form of
   the second number. ICU takes `other`.
 - Two numbers that look the same are written once, with the sign "~" of the language, and with

@@ -29,13 +29,13 @@ MFReadBackTest >> anyNumber [
 
 { #category : 'private' }
 MFReadBackTest >> anyUnit [
-	"With a name of its own, or put together from two units. Such a pair often has no name."
+	"With a name of its own, or put together from two units. Such a pair often has no name. The second unit can be a pair itself, such as parts per million."
 
 	| units |
-	self perhaps ifTrue: [ ^ self one: self unitNames ].
-	units := self unitNames reject: [ :each | each includesSubstring: '-per-' ].
+	units := self unitNames.
+	self perhaps ifTrue: [ ^ self one: units ].
 	^ '-per-' join: {
-			  (self one: units).
+			  (self one: (units reject: [ :each | each includesSubstring: '-per-' ])).
 			  (self one: units) }
 ]
 
@@ -78,15 +78,29 @@ MFReadBackTest >> format: aClass [
 MFReadBackTest >> hasTwoMeanings: aFormat [
 	"The short words of Bengali in CLDR are the same for ten million and for a hundred thousand million."
 
-	^ aFormat compactPatterns isNotNil and: [ aFormat locale id language = 'bn' ]
+	^ aFormat isCompact and: [ aFormat locale id language = 'bn' ]
+]
+
+{ #category : 'private' }
+MFReadBackTest >> is: aFormattedNumber hiddenBy: aFormat [
+	"Whether the word of the unit says the number. A number with a sign keeps its digits."
+
+	^ (aFormat wrapperHidesNumber: (aFormat categoryOf: aFormattedNumber number)) and: [
+		  aFormattedNumber parts noneSatisfy: [ :each | #( #minusSign #plusSign ) includes: each key ] ]
 ]
 
 { #category : 'private' }
 MFReadBackTest >> is: aUnit sameAs: anotherUnit in: aTable [
 	"Some units have two names, and each of the two units of a pair can have them."
 
-	| name |
-	name := '-per-' join: ((anotherUnit splitOn: '-per-') collect: [ :each | aTable writtenNameFor: each ]).
+	| index name |
+	index := anotherUnit findString: '-per-'.
+	name := index = 0
+		        ifTrue: [ aTable writtenNameFor: anotherUnit ]
+		        ifFalse: [
+				        '-per-' join: {
+						        (aTable writtenNameFor: (anotherUnit first: index - 1)).
+						        (aTable writtenNameFor: (anotherUnit allButFirst: index + 4)) } ].
 	^ {
 		  anotherUnit.
 		  name } anySatisfy: [ :each | (aTable writtenNameFor: each) = (aTable writtenNameFor: aUnit) ]
@@ -94,10 +108,16 @@ MFReadBackTest >> is: aUnit sameAs: anotherUnit in: aTable [
 
 { #category : 'private' }
 MFReadBackTest >> meaningOfWordFor: aNumber in: aFormattedNumber by: aFormat [
-	"The word of a unit can hide the number. In Hebrew the category of `one kilometer` has also 0.5, so the text has two meanings. No word says that a number is negative."
+	"The word of a unit can hide the number. In Hebrew the word for `one degree` is also written for half a degree, and in Welsh one word stands for 0, 1, 2, 3 and 6 times the speed of light. Such a text has several meanings."
 
-	^ (aFormat locale cardinalRules numbersIn: (aFormat categoryOf: aFormattedNumber number)) size = 1
-		  ifTrue: [ aNumber abs ]
+	| rules word numbers |
+	rules := aFormat locale cardinalRules.
+	word := aFormat wrapperFor: (aFormat categoryOf: aFormattedNumber number).
+	numbers := Set new.
+	#( 'zero' 'one' 'two' 'few' 'many' 'other' ) do: [ :each |
+		(aFormat wrapperFor: each) = word ifTrue: [ numbers addAll: (rules numbersIn: each) ] ].
+	^ numbers size = 1
+		  ifTrue: [ aNumber ]
 		  ifFalse: [ #ambiguous ]
 ]
 
@@ -131,14 +151,13 @@ MFReadBackTest >> readBack: aFormat [
 ]
 
 { #category : 'private' }
-MFReadBackTest >> readBack: aFormat scale: aScale [
+MFReadBackTest >> readBack: aNumber of: aFormat scale: aScale [
 	"Write a number and read it."
 
 	| written expected actual |
-	written := aFormat formatDecimal: (MFDecimal from: self anyNumber).
+	written := aFormat formatDecimal: (MFDecimal from: aNumber).
 	expected := self numberIn: written scale: aScale.
-	(aFormat wrapperHidesNumber: (aFormat categoryOf: written number)) ifTrue: [
-		expected := self meaningOfWordFor: expected in: written by: aFormat ].
+	(self is: written hiddenBy: aFormat) ifTrue: [ expected := self meaningOfWordFor: expected in: written by: aFormat ].
 	actual := aFormat read: written text ifError: [ :error |
 			          (error kind = #ambiguous and: [ self hasTwoMeanings: aFormat ])
 				          ifTrue: [ expected ]
@@ -149,6 +168,25 @@ MFReadBackTest >> readBack: aFormat scale: aScale [
 						 written text printString.
 						 actual.
 						 expected }) ]
+]
+
+{ #category : 'private' }
+MFReadBackTest >> readBack: aFormat scale: aScale [
+
+	self readBack: self anyNumber of: aFormat scale: aScale
+]
+
+{ #category : 'private' }
+MFReadBackTest >> readBackWord: aNumber of: aFormat [
+
+	self readBack: aNumber of: aFormat scale: 1.
+	self readBack: aNumber negated of: aFormat scale: 1.
+	self
+		readBack: aNumber
+		of: (aFormat copy
+				 signDisplay: #always;
+				 yourself)
+		scale: 1
 ]
 
 { #category : 'running' }
@@ -294,6 +332,30 @@ MFReadBackTest >> testUnits [
 
 	3000 timesRepeat: [ self readBack: self unitFormat ].
 	self assertNoFailures
+]
+
+{ #category : 'tests' }
+MFReadBackTest >> testWordsOfUnits [
+	"Each word that says the number itself, in all languages, also with a sign."
+
+	| count |
+	count := 0.
+	names do: [ :name |
+			| locale |
+			locale := self locale: name.
+			(locale sectionAt: 'units') keysAndValuesDo: [ :width :units |
+					units keysAndValuesDo: [ :unit :forms |
+							forms isDictionary ifTrue: [
+									forms keysAndValuesDo: [ :category :text |
+											(category = 'per' or: [ text includesSubstring: '{0}' ]) ifFalse: [
+													(locale cardinalRules numbersIn: category) do: [ :number |
+															count := count + 1.
+															self readBackWord: number of: ((MFUnitFormat locale: locale)
+																	 unit: unit;
+																	 display: width;
+																	 yourself) ] ] ] ] ] ] ].
+	self assertNoFailures.
+	self assert: count > 100
 ]
 
 { #category : 'private' }

@@ -170,6 +170,19 @@ MFUnitFormat >> isKnown [
 	^ (self formsOf: unit) isNotNil or: [ self perParts isNotNil ]
 ]
 
+{ #category : 'testing' }
+MFUnitFormat >> isUnit: aString equalTo: anotherString [
+	"Whether one of both is the same amount, as a knot and a nautical mile per hour. A scale such as `beaufort` is equal to nothing else."
+
+	^ [
+		  | unitA unitB |
+		  unitA := self table unitNamed: aString.
+		  unitB := self table unitNamed: anotherString.
+		  unitA form = unitB form and: [ unitA factor = unitB factor and: [ unitA scale isNil and: [ unitB scale isNil ] ] ] ]
+		  on: MFError
+		  do: [ false ]
+]
+
 { #category : 'accessing' }
 MFUnitFormat >> keepDigitsOf: aNumber [
 	"I write a number that was rounded before, together with larger units. To round it again could change it: of 160 seconds in steps of 50, 2 minutes and 40 seconds stay."

@@ -77,10 +77,13 @@ measure unit.
 - A unit is not converted: a format for kilometers refuses `3 m`. The message
   `asUnit:` of the measure converts it.
 - Two names together make a unit too: `3 liters per hour` is 3 of the unit
-  `liter-per-hour`, although no language has a name for it. A name of one unit wins
-  when the text has both meanings.
-- A word can say the number too, as `يومان` in Arabic, which is two days. The Hebrew
-  word for one kilometer also stands for half a kilometer, so it is an error.
+  `liter-per-hour`, although no language has a name for it.
+- A unit with a name of its own can have the name of two others: `5 kVt/saat` in the
+  narrow form of Azerbaijani are kilowatt-hours, but the text says kilowatts per hour.
+  This is an error for `readMeasure:`.
+- A word can say the number too, as `يومان` in Arabic, which is two days. `-يومان` is
+  minus two days. The Hebrew word for one degree also stands for half a degree, so it is
+  an error.
 - A unit that CLDR has under two names has one answer: `300 Cal` in English are 300
   of the unit `kilocalorie`.
 - A format with a `usage` does not read, because its texts can have another unit, or

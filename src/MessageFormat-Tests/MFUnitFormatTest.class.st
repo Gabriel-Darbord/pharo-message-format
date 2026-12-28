@@ -45,6 +45,23 @@ MFUnitFormatTest >> testPlural [
 ]
 
 { #category : 'tests' }
+MFUnitFormatTest >> testSignWithWordThatSaysTheNumber [
+	"The Arabic word for two days has no place for a sign, so minus two days has its digits."
+
+	| texts |
+	texts := #( auto 2 auto -2 always 2 ) pairsCollect: [ :sign :number |
+			         (MFUnitFormat locale: 'ar')
+				         unit: 'day';
+				         display: 'long';
+				         signDisplay: sign;
+				         format: number ].
+	self
+		assert: texts asArray
+		equals: ({ '\u064A\u0648\u0645\u0627\u0646'. '\u200E-2 \u064A\u0648\u0645'. '\u200E+2 \u064A\u0648\u0645' } collect: [ :each |
+				 self unescaped: each ])
+]
+
+{ #category : 'tests' }
 MFUnitFormatTest >> testUnitOfTwoParts [
 
 	self

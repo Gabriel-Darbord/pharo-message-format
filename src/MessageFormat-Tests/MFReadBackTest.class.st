@@ -371,14 +371,14 @@ MFReadBackTest >> testUnits [
 MFReadBackTest >> testUnitsWithOneText [
 	"When a unit with a name and two other units together are written the same, the text has no meaning without a unit."
 
-	| count |
+	| count pairs |
 	count := 0.
-	(1 to: 40) do: [ :index |
-			| format pairs |
+	pairs := self unitNames select: [ :each | (each includesSubstring: '-per-') and: [ (each beginsWith: 'part-') not ] ].
+	40 timesRepeat: [
+			| format |
 			format := (MFUnitFormat locale: (self locale: (self one: names)))
 				          display: (self one: #( 'narrow' 'short' 'long' ));
 				          yourself.
-			pairs := self unitNames select: [ :each | (each includesSubstring: '-per-') and: [ (each beginsWith: 'part-') not ] ].
 			pairs do: [ :named |
 					| text |
 					text := self write: 5 of: named with: format.

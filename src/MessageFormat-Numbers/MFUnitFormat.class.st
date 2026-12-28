@@ -241,13 +241,15 @@ MFUnitFormat >> partsFrom: aDecimal to: anotherDecimal [
 
 { #category : 'private' }
 MFUnitFormat >> perParts [
-	"The forms of both units of `a-per-b`, or nil."
+	"The forms of both units of `a-per-b`, or nil. In `a-per-b-per-c` CLDR divides by b and by c. So the name of `b-per-c`, such as `mpg`, would say another unit."
 
-	| index top bottom |
+	| index top below bottom |
 	index := unit findString: '-per-'.
 	index = 0 ifTrue: [ ^ nil ].
+	below := unit allButFirst: index + 4.
+	((self table writtenNameFor: below) includesSubstring: '-per-') ifTrue: [ ^ nil ].
 	top := (self formsOf: (unit first: index - 1)) ifNil: [ ^ nil ].
-	bottom := (self formsOf: (unit allButFirst: index + 4)) ifNil: [ ^ nil ].
+	bottom := (self formsOf: below) ifNil: [ ^ nil ].
 	^ {
 		  top.
 		  bottom }

@@ -40,14 +40,16 @@ MFNumberReading >> addMeaningsOf: aDecimal shape: aShape step: aStep ranks: rank
 
 { #category : 'private' }
 MFNumberReading >> addNamed: someMeanings [
-	"The meanings so far are the units that two names make. When a unit with a name is one of them, it is the one that the text means: in Arabic the short names of kilometer and hour are also the ones of kilometer and siemens. When it is none of them, the text says something else than the name, and has two meanings: the narrow name of kilowatt-hour in Azerbaijani is written as kilowatts per hour. The same amount under another name is no second meaning."
+	"The meanings so far are the units that two names make. When a unit with a name is one of them, it is the one that the text means: in Arabic the short names of kilometer and hour are also the ones of kilometer and siemens. But the text has two meanings when the format writes only the other unit so: `5 km/t` is the narrow text for kilometers per hour in Danish, and the short one for kilometers per tonne. It also has two when the unit with a name is none of them: the narrow name of kilowatt-hour in Azerbaijani is written as kilowatts per hour. The same amount under another name is no second meaning."
 
-	| others |
-	others := (meanings anySatisfy: [ :each | someMeanings includes: each ])
-		          ifTrue: [ #(  ) ]
-		          ifFalse: [
-		          meanings reject: [ :each | someMeanings anySatisfy: [ :named | layout format isUnit: each name equalTo: named name ] ] ].
-	meanings := someMeanings , others
+	| same others |
+	same := meanings select: [ :each | someMeanings anySatisfy: [ :named | self is: each sameAs: named ] ].
+	others := meanings reject: [ :each | same includes: each ].
+	same ifNotEmpty: [
+			| best |
+			best := (someMeanings , same collect: [ :each | each rank ]) min.
+			others := others select: [ :each | each rank < best ] thenCollect: [ :each | each withRank: best ] ].
+	meanings := someMeanings , (same select: [ :each | someMeanings includes: each ]) , others
 ]
 
 { #category : 'private' }
@@ -99,6 +101,14 @@ MFNumberReading >> findNumbersAt: anInteger [
 			(layout digitTexts anySatisfy: [ :each | text has: each at: place ]) ifTrue: [
 				result addAll: (self scan: (text upTo: place - 1) at: anInteger signs: signs) ] ].
 	^ result
+]
+
+{ #category : 'private' }
+MFNumberReading >> is: aMeaning sameAs: anotherMeaning [
+	"Whether both say the same amount, also when the unit has two names."
+
+	^ aMeaning = anotherMeaning or: [
+		  aMeaning decimal = anotherMeaning decimal and: [ layout format isUnit: aMeaning name equalTo: anotherMeaning name ] ]
 ]
 
 { #category : 'accessing' }

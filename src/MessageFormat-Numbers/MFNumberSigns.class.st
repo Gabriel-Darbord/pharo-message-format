@@ -19,10 +19,14 @@ Class {
 
 { #category : 'initialization' }
 MFNumberSigns >> addDecimal: aString group: anotherString [
-	"Signs that already have a role keep it."
+	"Signs that already have a role keep it. The two signs of Urdu with Arabic digits, U+060C and the comma, are the same character after the folding. The decimal sign then stays as it is."
 
-	decimalSigns := decimalSigns , (self withoutKnown: aString).
-	groupSigns := groupSigns , (self withoutKnown: anotherString)
+	| decimal group |
+	decimal := (MFFoldedText from: aString) characters.
+	group := (MFFoldedText from: anotherString) characters.
+	decimal = group ifTrue: [ decimal := aString ].
+	decimalSigns := decimalSigns , (self withoutKnown: decimal).
+	groupSigns := groupSigns , (self withoutKnown: group)
 ]
 
 { #category : 'initialization' }
@@ -83,6 +87,18 @@ MFNumberSigns >> isGroup: aCharacterOrNil [
 ]
 
 { #category : 'accessing' }
+MFNumberSigns >> signAt: anIndex in: aFoldedText [
+	"The folded character there, or the typed one when that is a decimal sign itself. nil after the end."
+
+	| folded typed |
+	folded := (aFoldedText at: anIndex) ifNil: [ ^ nil ].
+	typed := aFoldedText sourceCharacterAt: anIndex.
+	^ (decimalSigns includes: typed)
+		  ifTrue: [ typed ]
+		  ifFalse: [ folded ]
+]
+
+{ #category : 'accessing' }
 MFNumberSigns >> valueOf: aCharacterOrNil [
 	"The value of a digit, or nil."
 
@@ -91,7 +107,6 @@ MFNumberSigns >> valueOf: aCharacterOrNil [
 
 { #category : 'private' }
 MFNumberSigns >> withoutKnown: aString [
-	"After the folding a sign is one character."
 
-	^ (MFFoldedText from: aString) characters reject: [ :each | (decimalSigns includes: each) or: [ groupSigns includes: each ] ]
+	^ aString reject: [ :each | (decimalSigns includes: each) or: [ groupSigns includes: each ] ]
 ]

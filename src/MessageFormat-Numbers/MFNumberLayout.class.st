@@ -315,7 +315,8 @@ MFNumberLayout >> signsAt: anIndex in: aFoldedText [
 	character := aFoldedText at: anIndex.
 	^ signs
 		  detect: [ :each |
-		  (each isDigit: character) or: [ (each isDecimal: character) and: [ each isDigit: (aFoldedText at: anIndex + 1) ] ] ]
+				  (each isDigit: character) or: [
+					  (each isDecimal: (each signAt: anIndex in: aFoldedText)) and: [ each isDigit: (aFoldedText at: anIndex + 1) ] ] ]
 		  ifNone: [ nil ]
 ]
 

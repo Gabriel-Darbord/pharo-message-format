@@ -146,6 +146,33 @@ MFReadNumberTest >> testCapitalLetters [
 ]
 
 { #category : 'tests' }
+MFReadNumberTest >> testCommasOfUrdu [
+	"With Arabic digits CLDR has the Arabic comma for the decimal sign, and the comma for the groups. In other languages one is typed for the other."
+
+	| format |
+	format := (self numbers: 'ur')
+		          numberingSystem: 'arab';
+		          yourself.
+	#( '\u0661,\u0662\u0663\u0664,\u0665\u0666\u0667' '\u0661,\u0662\u0663\u0664' '\u0661\u060C\u0662\u0663\u0664'
+	   '\u0661,\u0662\u0663\u0664\u060C\u0665' '\u060C\u0665' '1234\u060C5' )
+		with: {
+				1234567.
+				1234.
+				(1234 / 1000).
+				(2469 / 2).
+				(1 / 2).
+				(2469 / 2) }
+		do: [ :text :number | self assert: format reads: (self unescaped: text) as: number ].
+	self assert: (format format: 2469 / 2) equals: (self unescaped: '\u0661,\u0662\u0663\u0664\u060C\u0665').
+	self
+		assert: format
+		refuses: (self unescaped: '\u0661,\u0665')
+		at: 2
+		kind: #group.
+	self assert: (self numbers: 'de') reads: (self unescaped: '1\u060C5') as: 3 / 2
+]
+
+{ #category : 'tests' }
 MFReadNumberTest >> testCompact [
 	"The words of both widths count, and a number without a word."
 
@@ -485,6 +512,33 @@ MFReadNumberTest >> testMeasures [
 ]
 
 { #category : 'tests' }
+MFReadNumberTest >> testNameOfOtherWidthIsAlsoTwoUnits [
+	"The narrow name of a unit can be the text that the short format writes for two other units. The program that says the unit gets it."
+
+	#( #( 'uk' '5 \u043C\u043B/\u0433\u0430\u043B' #( 'mile-per-gallon' 'milliliter-per-gallon' ) )
+	   #( 'da' '5 km/t' #( 'kilometer-per-hour' 'kilometer-per-tonne' ) ) ) do: [ :each |
+			| format text error |
+			format := MFUnitFormat locale: each first.
+			text := self unescaped: each second.
+			error := [ format readMeasure: text ]
+				         on: MFReadError
+				         do: [ :signaled | signaled ].
+			self assert: error reason equals: ('this can be 5 {1} or 5 {2}' format: each third).
+			each third do: [ :unit |
+					self
+						assert: (format copy
+								 unit: unit;
+								 yourself)
+						reads: text
+						as: 5 ].
+			self
+				assert: ((format copy
+						  display: 'narrow';
+						  yourself) readMeasure: text) unit
+				equals: each third first ]
+]
+
+{ #category : 'tests' }
 MFReadNumberTest >> testNameThatSaysTwoOtherUnits [
 	"The narrow name of kilowatt-hour in Azerbaijani says kilowatts per hour, which is another unit."
 
@@ -636,14 +690,11 @@ MFReadNumberTest >> testScientific [
 
 { #category : 'tests' }
 MFReadNumberTest >> testSecondUnitOfTwoParts [
-	"The name of the second unit can say two units itself."
+	"In CLDR `gram-per-part-per-1e6` are grams per part and per million, which is not what `g/ppm` says. No name of CLDR says it with one `per`, so the text is an error and not another amount."
 
-	#( #( '3 g/ppm' 'gram-per-part-per-1e6' ) #( '3 m/ppb' 'meter-per-part-per-1e9' ) #( '3 kg/mpg' 'kilogram-per-mile-per-gallon' ) )
-		do: [ :each |
-				| measure |
-				measure := (MFUnitFormat locale: 'en') readMeasure: each first.
-				self assert: measure number equals: 3.
-				self assert: measure unit equals: each second ]
+	#( '3 g/ppm' '3 m/ppb' '3 kg/mpg' '3 grams per part per million' ) do: [ :text |
+		self should: [ (MFUnitFormat locale: 'en') readMeasure: text ] raise: MFReadError ].
+	self assert: ((MFUnitFormat locale: 'en') readMeasure: '3 ppm') unit equals: 'part-per-1e6'
 ]
 
 { #category : 'tests' }

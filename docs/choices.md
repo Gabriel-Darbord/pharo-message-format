@@ -77,6 +77,8 @@ then ICU. This page names what was open, and what the library does.
 - `0,123` with a group sign is an error, although ICU reads 123.
 - Digits 0 to 9 in a language with digits of its own have the signs that CLDR gives for
   them: `1,234.5` in the Arabic of Egypt. The signs of the own digits count too.
+- The Arabic comma `،` and the comma are the same sign for the reader. Urdu with the digits
+  `arab` is the exception: there CLDR has `،` for the decimal sign and `,` for the groups.
 - The number before an exponent has no groups in the scientific form, unless the format
   writes some.
 - An exponent over 1000 is an error, as in a message.
@@ -91,9 +93,15 @@ then ICU. This page names what was open, and what the library does.
   CLDR writes the same word for half a degree. A sign can stand before the word.
 - Two names together make a unit, as in `3 liters per hour`. When the text is also the name of
   a unit, and this unit is one that the two names can make, the text means this one: `5 كم/س`
-  in Arabic are kilometers per hour, and not kilometers per siemens. When the two names make
-  only other units, the text has two meanings: `5 kVt/saat` in the narrow form of Azerbaijani
-  are kilowatt-hours or kilowatts per hour.
+  in Arabic are kilometers per hour, and not kilometers per siemens. The text has two meanings
+  when the two names make only other units: `5 kVt/saat` in the narrow form of Azerbaijani
+  are kilowatt-hours or kilowatts per hour. It also has two when the name comes from another
+  width, and the format itself writes the text for another unit: `5 km/t` in the short form of
+  Danish are kilometers per tonne, and in the narrow form they are kilometers per hour. A
+  format that knows its unit reads such a text.
+- `3 g/ppm` is not read. In LDML `gram-per-part-per-1e6` are grams per part and per million,
+  and no name says grams per (part per million). For the same reason the library writes no
+  text for a unit with two `per`, although ICU writes `3 g/ppm` for this one.
 - A unit is read without the usage of the format. Feet and inches in one text are not read.
 - Brackets, as in `[1.5E3]`, are not read. CLDR has them in the scientific pattern of a few
   languages of India, and neither this library nor `Intl` writes them.

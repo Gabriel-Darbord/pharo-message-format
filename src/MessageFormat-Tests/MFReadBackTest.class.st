@@ -29,14 +29,15 @@ MFReadBackTest >> anyNumber [
 
 { #category : 'private' }
 MFReadBackTest >> anyUnit [
-	"With a name of its own, or put together from two units. Such a pair often has no name. The second unit can be a pair itself, such as parts per million."
+	"With a name of its own, or put together from two units. Such a pair often has no name."
 
-	| units |
+	| units single |
 	units := self unitNames.
 	self perhaps ifTrue: [ ^ self one: units ].
+	single := units reject: [ :each | each includesSubstring: '-per-' ].
 	^ '-per-' join: {
-			  (self one: (units reject: [ :each | each includesSubstring: '-per-' ])).
-			  (self one: units) }
+			  (self one: single).
+			  (self one: single) }
 ]
 
 { #category : 'private' }
@@ -323,6 +324,25 @@ MFReadBackTest >> testScientific [
 					 exponentSign: (self one: #( #auto #always ));
 					 yourself).
 			self readBack: format ].
+	self assertNoFailures
+]
+
+{ #category : 'tests' }
+MFReadBackTest >> testSigns [
+	"Groups and a fraction, with all the digits that a language has signs for."
+
+	| systems |
+	systems := self data supplementalAt: 'digits'.
+	names do: [ :name |
+			| locale |
+			locale := self locale: name.
+			((locale sectionAt: 'numbers') keys select: [ :each | systems includesKey: each ]) do: [ :system |
+					self
+						readBack: 2469135 / 2
+						of: ((MFNumberFormat locale: locale)
+								 numberingSystem: system;
+								 yourself)
+						scale: 1 ] ].
 	self assertNoFailures
 ]
 

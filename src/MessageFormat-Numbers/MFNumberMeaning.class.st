@@ -102,3 +102,13 @@ MFNumberMeaning >> text [
 	number := decimal plainText ifNil: [ decimal asNumber printString ].
 	^ name ifNil: [ number ] ifNotNil: [ number , ' ' , name ]
 ]
+
+{ #category : 'accessing' }
+MFNumberMeaning >> withRank: anInteger [
+
+	^ self class
+		  decimal: decimal
+		  name: name
+		  rank: anInteger
+		  place: place
+]

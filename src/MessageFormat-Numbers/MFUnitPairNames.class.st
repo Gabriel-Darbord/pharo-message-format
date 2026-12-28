@@ -2,7 +2,7 @@
 I find the units that a text puts together from two names, such as `liter-per-hour` in `3 liters per hour`. So I know each unit that two names can make, and need no list of them.
 
 - `names` has the names of the first unit.
-- `perTexts` are the texts for the second unit, which stand around the number with its first unit. They are kept by the text before and the text after. The second unit can be a pair itself when it has a name, such as `ppm`.
+- `perTexts` are the texts for the second unit, which stand around the number with its first unit. They are kept by the text before and the text after.
 
 "
 Class {
@@ -39,20 +39,22 @@ MFUnitPairNames >> addMeanings: meanings per: units to: aCollection [
 
 { #category : 'adding' }
 MFUnitPairNames >> addUnit: aName forms: aDictionary pattern: aStringOrNil rank: anInteger [
-	"The unit as the second one of a pair."
+	"The unit as the second one of a pair. A unit that is already a pair is none: `3 kg/mpg` are kilograms per (mile per gallon), but in CLDR `kilogram-per-mile-per-gallon` are kilograms per mile and per gallon."
 
-	(aDictionary includesKey: 'other') ifFalse: [ ^ self ].
+	| name |
+	name := names writtenNameFor: aName.
+	((self isPair: name) or: [ (aDictionary includesKey: 'other') not ]) ifTrue: [ ^ self ].
 	(aStringOrNil isNil and: [ (aDictionary includesKey: 'per') not ]) ifTrue: [ ^ self ].
 	names
 		addText: (MFUnitFormat textAfterPer: aDictionary pattern: aStringOrNil)
-		name: (names writtenNameFor: aName)
+		name: name
 		rank: anInteger
 		around: perTexts
 ]
 
 { #category : 'testing' }
 MFUnitPairNames >> isPair: aName [
-	"A pair is not the first unit of another one, because in `a-per-b-per-c` the first unit is `a`."
+	"Whether the unit is already one unit per another."
 
 	^ aName isNotNil and: [ aName includesSubstring: '-per-' ]
 ]

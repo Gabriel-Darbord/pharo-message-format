@@ -66,7 +66,7 @@ MFNumberScanner >> noteSeparator [
 	"What stands here between digits, and is not where a group sign can be."
 
 	| character |
-	character := text at: position.
+	character := signs signAt: position in: text.
 	((character = Character space or: [ signs isGroup: character ]) and: [
 		 signs isDigit: (text at: (text skipSpacesFrom: position + 1)) ]) ifTrue: [ reading note: #group at: position ]
 ]
@@ -78,7 +78,7 @@ MFNumberScanner >> numbers [
 	| integer fraction |
 	integer := self scanInteger.
 	integer ifNotEmpty: [ self addInteger: integer fraction: '' ].
-	(signs isDecimal: (text at: position)) ifTrue: [
+	(signs isDecimal: (signs signAt: position in: text)) ifTrue: [
 			position := position + 1.
 			fraction := self scanDigits.
 			fraction ifNotEmpty: [ self noteSeparator ].
@@ -106,9 +106,9 @@ MFNumberScanner >> scanInteger [
 	runs := OrderedCollection with: self scanDigits.
 	runs first ifEmpty: [ ^ '' ].
 	places := OrderedCollection new.
-	sign := text at: position.
+	sign := signs signAt: position in: text.
 	(signs isGroup: sign) ifTrue: [
-			[ (text at: position) = sign and: [ signs isDigit: (text at: position + 1) ] ] whileTrue: [
+			[ (signs signAt: position in: text) = sign and: [ signs isDigit: (text at: position + 1) ] ] whileTrue: [
 					places add: position.
 					position := position + 1.
 					runs add: self scanDigits ] ].

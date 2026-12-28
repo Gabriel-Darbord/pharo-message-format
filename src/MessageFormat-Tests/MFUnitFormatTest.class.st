@@ -88,6 +88,24 @@ MFUnitFormatTest >> testUnitOfTwoParts [
 ]
 
 { #category : 'tests' }
+MFUnitFormatTest >> testUnitPerPair [
+	"In CLDR these are kilograms per mile and per gallon, and `3 kg/mpg` would say something else."
+
+	#( 'kilogram-per-mile-per-gallon' 'gram-per-part-per-1e6' 'gram-per-permillion' 'kilogram-per-meter-per-second' ) do: [ :each |
+			| format |
+			format := (MFUnitFormat locale: 'en')
+				          unit: each;
+				          yourself.
+			self deny: format isKnown.
+			self should: [ format format: 3 ] raise: MFError ].
+	self
+		assert: ((MFUnitFormat locale: 'en')
+				 unit: 'part-per-1e6';
+				 format: 3)
+		equals: '3 ppm'
+]
+
+{ #category : 'tests' }
 MFUnitFormatTest >> testUnknownUnit [
 
 	self deny: ((MFUnitFormat locale: 'en') unit: 'parrot') isKnown.

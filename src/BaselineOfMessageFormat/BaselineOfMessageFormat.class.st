@@ -40,11 +40,12 @@ BaselineOfMessageFormat >> baseline: spec [
 	self class sourceUrl: (self packageRepositoryURLForSpec: spec).
 	spec for: #common do: [
 		spec postLoadDoIt: #loadDefaultLanguages.
+		self unicodeSegmentation: spec.
 		spec
 			package: 'MessageFormat-Locales';
 			package: 'MessageFormat-Numbers' with: [ spec requires: #( 'MessageFormat-Locales' ) ];
 			package: 'MessageFormat-Dates' with: [ spec requires: #( 'MessageFormat-Numbers' ) ];
-			package: 'MessageFormat-Core' with: [ spec requires: #( 'MessageFormat-Numbers' 'MessageFormat-Dates' ) ];
+			package: 'MessageFormat-Core' with: [ spec requires: #( 'MessageFormat-Numbers' 'MessageFormat-Dates' 'UnicodeSegmentation' ) ];
 			package: 'MessageFormat-Catalogs' with: [ spec requires: #( 'MessageFormat-Core' ) ];
 			package: 'MessageFormat-Inspector' with: [ spec requires: #( 'MessageFormat-Catalogs' ) ];
 			package: 'MessageFormat-DataBuilder' with: [ spec requires: #( 'MessageFormat-Locales' ) ];
@@ -69,4 +70,14 @@ BaselineOfMessageFormat >> loadDefaultLanguages [
 		defaultDirectory: self class dataDirectory;
 		current: nil;
 		current
+]
+
+{ #category : 'baselines' }
+BaselineOfMessageFormat >> unicodeSegmentation: spec [
+	"It puts names and keys in the normal form C. Pinned to a commit: the project has no release yet."
+
+	spec baseline: 'UnicodeSegmentation' with: [
+		spec
+			repository: 'github://Gabriel-Darbord/pharo-unicode-segmentation:17a861810000a7e0b3ff252dc3c63a12c82d96fb/src';
+			loads: #( 'Normalization' ) ]
 ]

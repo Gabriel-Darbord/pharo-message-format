@@ -57,6 +57,12 @@ MFScientificNotation >> minimumExponentDigits: anInteger [
 	minimumExponentDigits := anInteger
 ]
 
+{ #category : 'accessing' }
+MFScientificNotation >> mostIntegerDigits [
+
+	^ integerDigits ifNil: [ interval ]
+]
+
 { #category : 'rounding' }
 MFScientificNotation >> round: aDecimal for: aFormat [
 	"Rounding can make the number longer: 9.99E2 with two digits is 1.0E3."

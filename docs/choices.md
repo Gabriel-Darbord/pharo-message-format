@@ -61,6 +61,58 @@ then ICU. This page names what was open, and what the library does.
 - The unit `percent` of `:unit` uses the pattern of the unit, which can be
   different from `:percent`.
 
+## Reading numbers
+
+- The answer is an integer or a fraction. A `Float` cannot hold 0.1, and the program can
+  still ask for one.
+- The whole text must be the number. ICU reads the beginning and says where it stopped, so
+  a program that does not look at this place takes `1,23` for 1 in English.
+- A text with two meanings is an error, also when one of them is more likely. ICU takes one
+  of the currencies that share a symbol.
+- A symbol means the currency for which the language writes it. In English `$5` is an
+  amount in US dollars, and a format for Canadian dollars refuses it, unless its display is
+  `#narrowSymbol`.
+- The group signs can be missing, because people often do not type them. A sign at a wrong
+  place is an error. The lenient mode of ICU ignores such signs, and reads `1,23` as 123.
+- `0,123` with a group sign is an error, although ICU reads 123.
+- Digits 0 to 9 in a language with digits of its own have the signs that CLDR gives for
+  them: `1,234.5` in the Arabic of Egypt. The signs of the own digits count too.
+- The Arabic comma `،` and the comma are the same sign for the reader. Urdu with the digits
+  `arab` is the exception: there CLDR has `،` for the decimal sign and `,` for the groups.
+- The number before an exponent has no groups in the scientific form, unless the format
+  writes some.
+- An exponent over 1000 is an error, as in a message.
+- An amount without a currency is an error, unless the display is `#never`.
+- Only a format in the compact form reads words such as `Mio.`: `5 M` can also be a
+  mistake for `5 m`.
+- `5 mb` is an error when the program does not say which unit it expects, although `mb`
+  are millibars in the narrow form of English. A name that the format does not write
+  itself must have one meaning without a look at the capital letters.
+- The word of a unit that hides the number is read only when it stands for one number, as in
+  the Arabic for two days. The Hebrew for one degree is an error, because
+  CLDR writes the same word for half a degree. A sign can stand before the word.
+- Two names together make a unit, as in `3 liters per hour`. The text can also be the name of
+  one unit, or be put together from two other ones. It has two meanings when the format writes
+  the same text for both units: `5 كم/س` in Arabic are kilometers per hour or kilometers per
+  siemens, and `5m/s` in the narrow form of English are meters or minutes per second. The
+  short form writes `5 m/s` only for meters per second, and reads it so. The text also
+  has two when the name comes from another width: `5 km/t` are kilometers per tonne in the
+  short form of Danish, and kilometers per hour in the narrow one. A format that knows its
+  unit reads such a text.
+- A unit with a name of its own is not taken for a mistake in the capital letters. `5 km/h`
+  are kilometers per hour in each width of English, although `km/H` are kilometers per henry.
+  `5 KM/H` can be both, and is an error, but a format for kilometers per hour reads it.
+- Spaces beside a slash do not change a unit: `5 km / h` are kilometers per hour. Between two
+  names without a slash the space must be the one of the language, as within one name. In
+  Hebrew the long name of dots per inch is also two names that say points per inch. If
+  a second space were accepted between two names only, it would change the unit.
+- `3 g/ppm` is not read. In LDML `gram-per-part-per-1e6` are grams per part and per million,
+  and no name says grams per (part per million). For the same reason the library writes no
+  text for a unit with two `per`, although ICU writes `3 g/ppm` for this one.
+- A unit is read without the usage of the format. Feet and inches in one text are not read.
+- Brackets, as in `[1.5E3]`, are not read. CLDR has them in the scientific pattern of a few
+  languages of India, and neither this library nor `Intl` writes them.
+
 ## Dates and times
 
 - A program that gives no time zone gets the date as the value has it, with its own
@@ -110,8 +162,7 @@ then ICU. This page names what was open, and what the library does.
   after 1501 AP, from 2123 on, that leave this rule.
 - Umm al-Qura has the table of ICU for the years 1300 to 1600 AH. Other years are the ones
   of `islamic-civil`. CLDR has the name of this calendar and no table, and no rule can
-  compute it, so this is the only data that do not come from Unicode's CLDR or character
-  database.
+  compute it, so this is the only data that do not come from CLDR.
 - The positions of the sun and the moon, for the Chinese and the Korean calendar, are
   computed as ICU does it.
 
@@ -143,6 +194,8 @@ then ICU. This page names what was open, and what the library does.
   written.
 - Arabic and Hebrew have a word for one day and for two days that says the number too. A range
   whose plural form is this one takes the form `other`, because both numbers must be seen.
+  A single number with a sign does the same: minus two days is `-2 يوم`. ICU writes `يومان`,
+  and the sign is lost.
 - A language can lack the plural form of a pair in `pluralRanges`. LDML then takes the form of
   the second number. ICU takes `other`.
 - Two numbers that look the same are written once, with the sign "~" of the language, and with

@@ -64,6 +64,21 @@ MFPluralRulesTest >> testLanguageWithRulesOnly [
 ]
 
 { #category : 'tests' }
+MFPluralRulesTest >> testNumbersOfCategory [
+
+	{
+		('ar' -> 'two' -> #( 2 )).
+		('en' -> 'one' -> #( 1 )).
+		('en' -> 'other' -> #( 0 2 )).
+		('fr' -> 'one' -> #( 0 1 )).
+		('he' -> 'one' -> {
+			 1.
+			 (1 / 10) }).
+		('en' -> 'few' -> #(  )) } do: [ :each |
+		self assert: ((self locale: each key key) cardinalRules numbersIn: each key value) asArray equals: each value ]
+]
+
+{ #category : 'tests' }
 MFPluralRulesTest >> testOperands [
 
 	| operands |

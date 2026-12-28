@@ -1,9 +1,9 @@
 "
-I compare random cases with the answers of `Intl` in Node, and fail when a difference has no reason.
+I compare random cases with the answers of `Intl` in Node, and the reading of random texts with the one of ICU4J. I fail when a difference has no reason.
 
 Two things can make a difference. ICU can do something else with the same data: MFIntlComparison knows these reasons, and gets the data of the release that Node has. And the library ships a newer release: MFReleaseComparison finds the entries of CLDR behind each text that changed.
 
-The cases are made by `checks/intl.sh`, see MFIntlFiles and `docs/conformance.md`. Without them my tests are skipped. Each of them writes two tables in the directory `reports`, beside the cases: `lists.md` has the reasons, and `lists-releases.md` the entries.
+The cases are made by `checks/intl.sh`, see MFIntlFiles and `docs/conformance.md`. Without them my tests are skipped. Each of them writes two tables in the directory `reports`, beside the cases: `lists.md` has the reasons, and `lists-releases.md` the entries. The texts to read have only the first table, `reading.md`.
 "
 Class {
 	#name : 'MFIntlConformanceTest',
@@ -57,18 +57,22 @@ MFIntlConformanceTest >> compare: aName [
 ]
 
 { #category : 'private' }
-MFIntlConformanceTest >> comparisonOfSome: aName [
-	"One case of ten, with the data that Node has, until there are enough differences."
+MFIntlConformanceTest >> compareSome: aName with: aComparison [
+	"One case of eleven, with the data that Node has, until there are enough differences. The kinds of the cases come in turn, five or twelve of them, and with one case of ten a kind could be missing."
 
-	| comparison |
-	comparison := MFIntlComparison new
-		              data: self data;
-		              yourself.
 	(self cases: aName) readStreamDo: [ :stream |
-			[ stream atEnd or: [ comparison differences size >= 3 ] ] whileFalse: [
-					comparison compare: (STONJSON fromString: stream nextLine).
-					9 timesRepeat: [ stream atEnd ifFalse: [ stream nextLine ] ] ] ].
-	^ comparison
+			[ stream atEnd or: [ aComparison differences size >= 3 ] ] whileFalse: [
+					aComparison compare: (STONJSON fromString: stream nextLine).
+					10 timesRepeat: [ stream atEnd ifFalse: [ stream nextLine ] ] ] ].
+	^ aComparison
+]
+
+{ #category : 'private' }
+MFIntlConformanceTest >> comparisonOfSome: aName [
+
+	^ self compareSome: aName with: (MFIntlComparison new
+			   data: self data;
+			   yourself)
 ]
 
 { #category : 'accessing' }
@@ -245,7 +249,7 @@ MFIntlConformanceTest >> testNumberRanges [
 
 { #category : 'tests' }
 MFIntlConformanceTest >> testPlantedFaults [
-	"A fault in the library itself must leave differences without a reason among the random cases, here in one case of ten."
+	"A fault in the library itself must leave differences without a reason among the random cases, here in one case of eleven."
 
 	| root |
 	root := (self data supplementalAt: 'plurals') at: 'root'.
@@ -302,6 +306,62 @@ MFIntlConformanceTest >> testPlantedFaults [
 				              answering: row fourth
 				              during: [ self comparisonOfSome: row first ].
 			self deny: comparison differences isEmpty description: [ 'Not found in {1}: {2}' format: (row first: 3) allButFirst ] ]
+]
+
+{ #category : 'tests' }
+MFIntlConformanceTest >> testPlantedFaultsInReading [
+
+	{
+		{
+			MFNumberScanner.
+			#wrongGroupIn:.
+			[ :right | 0 ] }.
+		{
+			MFNumberShape.
+			#decimalFor:.
+			[ :right | right * 2 ] }.
+		{
+			MFNumberFormat.
+			#decimalSign.
+			[ :right | '.' ] }.
+		{
+			MFNumberFormat.
+			#groupSign.
+			[ :right | '.' ] }.
+		{
+			MFNumberReader.
+			#nearestOf:.
+			[ :right |
+				right collect: [ :each |
+						MFNumberMeaning
+							decimal: each decimal
+							name: 'EUR'
+							rank: 1
+							place: 1 ] ] } } do: [ :row |
+			| comparison |
+			comparison := MFReadingComparison new
+				              data: self data;
+				              yourself.
+			MFPlantedFault
+				in: row first
+				at: row second
+				answering: row third
+				during: [ self compareSome: 'reading' with: comparison ].
+			self deny: comparison differences isEmpty description: [ 'Not found in {1}: {2}' format: (row first: 2) ] ]
+]
+
+{ #category : 'tests' }
+MFIntlConformanceTest >> testReading [
+	"With the texts and the answers of ICU4J."
+
+	| comparison |
+	comparison := MFReadingComparison new
+		              data: self data;
+		              yourself.
+	comparison compareFile: (self cases: 'reading').
+	self denyEmpty: comparison counts.
+	self report: comparison to: 'reading'.
+	self assertNoDifferences: comparison differences
 ]
 
 { #category : 'tests' }

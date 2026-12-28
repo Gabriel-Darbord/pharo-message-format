@@ -1,12 +1,11 @@
 "
-I read what does not belong to one locale: the tree of the locales, plural rules, digits, currencies, hour cycles, time zones, and the tables of Unicode for the normal form C.
+I read what does not belong to one locale: the tree of the locales, plural rules, digits, currencies, hour cycles, time zones, calendars and the conversion of units.
 "
 Class {
 	#name : 'MFSupplementalDataReader',
 	#superclass : 'Object',
 	#instVars : [
 		'source',
-		'unicode',
 		'names'
 	],
 	#category : 'MessageFormat-DataBuilder-Builder',
@@ -68,35 +67,6 @@ MFSupplementalDataReader >> calendars [
 	^ result
 ]
 
-{ #category : 'private' }
-MFSupplementalDataReader >> characters: aString [
-	"A text from code points in hexadecimal, with spaces between them."
-
-	^ (aString substrings: ' ') collect: [ :each | Character codePoint: (Integer readFrom: each base: 16) ] as: String
-]
-
-{ #category : 'reading - normal form' }
-MFSupplementalDataReader >> combiningClasses [
-	"For each class the characters that are in it."
-
-	| result |
-	result := Dictionary new.
-	self unicodeDataDo: [ :fields |
-			fields fourth = '0' ifFalse: [
-				result at: fields fourth put: (result at: fields fourth ifAbsent: [ '' ]) , (self characters: fields first) ] ].
-	^ result
-]
-
-{ #category : 'reading - normal form' }
-MFSupplementalDataReader >> compositionExclusions [
-
-	^ String streamContents: [ :stream |
-			  (unicode / 'CompositionExclusions.txt') contents linesDo: [ :line |
-					  | code |
-					  code := (line copyUpTo: $#) trimBoth.
-					  code ifNotEmpty: [ stream nextPutAll: (self characters: code) ] ] ]
-]
-
 { #category : 'reading - numbers' }
 MFSupplementalDataReader >> currencies [
 	"For each currency: the fraction digits, the step of rounding, and the same two for cash."
@@ -115,16 +85,13 @@ MFSupplementalDataReader >> currencies [
 	^ result
 ]
 
-{ #category : 'reading - normal form' }
-MFSupplementalDataReader >> decompositions [
-	"The canonical ones. The others have a word in angle brackets."
+{ #category : 'reading - numbers' }
+MFSupplementalDataReader >> currencyCodes [
+	"The codes of all currencies, the old ones too. A language has names for some of them only."
 
-	| result |
-	result := Dictionary new.
-	self unicodeDataDo: [ :fields |
-			((fields at: 6) isEmpty or: [ (fields at: 6) beginsWith: '<' ]) ifFalse: [
-				result at: (self characters: fields first) put: (self characters: (fields at: 6)) ] ].
-	^ result
+	^ (self at: #( 'keyword' 'u' 'cu' ) in: (self json: source / 'cldr-bcp47' / 'bcp47' / 'currency.json')) keys
+		  reject: [ :each | each beginsWith: '_' ]
+		  thenCollect: [ :each | each asUppercase ]
 ]
 
 { #category : 'reading - numbers' }
@@ -324,14 +291,12 @@ MFSupplementalDataReader >> sections [
 		  at: 'ordinals' put: (self rulesOf: 'ordinals' type: 'ordinal');
 		  at: 'digits' put: self digits;
 		  at: 'currencies' put: self currencies;
+		  at: 'currencyCodes' put: self currencyCodes sorted;
 		  at: 'hours' put: self hours;
 		  at: 'firstWeekdays' put: self firstWeekdays;
 		  at: 'periods' put: self periods;
 		  at: 'zoneGroups' put: self zoneGroups;
 		  at: 'zoneAliases' put: self zoneAliases;
-		  at: 'decompositions' put: self decompositions;
-		  at: 'combiningClasses' put: self combiningClasses;
-		  at: 'compositionExclusions' put: self compositionExclusions;
 		  at: 'calendars' put: self calendars;
 		  at: 'japaneseEras' put: self eras;
 		  at: 'ummAlQura' put: self monthsOfUmmAlQura;
@@ -359,28 +324,6 @@ MFSupplementalDataReader >> textOf: aFileName [
 	^ source / aFileName readStreamEncoded: 'utf8' do: [ :stream | stream upToEnd ]
 ]
 
-{ #category : 'accessing' }
-MFSupplementalDataReader >> unicode: aFileReference [
-
-	unicode := aFileReference
-]
-
-{ #category : 'private' }
-MFSupplementalDataReader >> unicodeDataDo: aBlock [
-	"Evaluate aBlock with the fields of each line of UnicodeData.txt."
-
-	(unicode / 'UnicodeData.txt') contents linesDo: [ :line | line ifNotEmpty: [ aBlock value: (line splitOn: $;) ] ]
-]
-
-{ #category : 'reading' }
-MFSupplementalDataReader >> unicodeVersion [
-	"The first line of the file names the version: `# CompositionExclusions-17.0.0.txt`."
-
-	| line |
-	line := (unicode / 'CompositionExclusions.txt') contents lines first.
-	^ (line copyAfter: $-) copyUpToLast: $.
-]
-
 { #category : 'reading' }
 MFSupplementalDataReader >> unitsReader [
 
@@ -394,10 +337,7 @@ MFSupplementalDataReader >> unitsReader [
 { #category : 'reading' }
 MFSupplementalDataReader >> version [
 
-	^ Dictionary new
-		  at: 'cldr' put: ((self json: source / 'cldr-core' / 'package.json') at: 'version');
-		  at: 'unicode' put: self unicodeVersion;
-		  yourself
+	^ { ('cldr' -> ((self json: source / 'cldr-core' / 'package.json') at: 'version')) } asDictionary
 ]
 
 { #category : 'reading - dates' }

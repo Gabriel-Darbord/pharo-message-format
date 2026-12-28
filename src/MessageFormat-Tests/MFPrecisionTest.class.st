@@ -28,6 +28,18 @@ MFPrecisionTest >> testBothLimits [
 ]
 
 { #category : 'tests' }
+MFPrecisionTest >> testBothLimitsWithOneMoreDigit [
+	"The rounding to three digits makes 1.00 of 0.9998. Two places are left then, and the fraction keeps three."
+
+	| precision |
+	precision := (MFPrecision fraction: 3 to: 3)
+		             setSignificant: 1 to: 3;
+		             yourself.
+	self assert: (precision priority: #morePrecision) rounds: #( '0.9998' '1.000' '0.9984' '0.998' '9.946' '9.946' ).
+	self assert: (precision priority: #lessPrecision) rounds: #( '0.9998' '1' '9.946' '9.95' )
+]
+
+{ #category : 'tests' }
 MFPrecisionTest >> testCompact [
 
 	self assert: MFPrecision compact rounds: #( '1.25' '1.3' '12.5' '13' '125.4' '125' '0.0123' '0.012' '1' '1' )

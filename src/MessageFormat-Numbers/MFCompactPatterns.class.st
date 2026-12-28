@@ -22,6 +22,29 @@ MFCompactPatterns class >> from: aDictionary [
 		  yourself
 ]
 
+{ #category : 'reading' }
+MFCompactPatterns >> addTo: aLayout rank: anInteger [
+	"A word without digits stands for one of its size: `mille` is 1000."
+
+	patterns withIndexDo: [ :forms :size |
+			forms keysAndValuesDo: [ :category :pattern |
+					pattern hasDigits
+						ifTrue: [
+								aLayout
+									addPattern: pattern
+									exponent: (exponents at: size)
+									value: nil
+									rank: anInteger ]
+						ifFalse: [
+								aLayout
+									addPattern: pattern
+									exponent: size - 1
+									value: (category = '0'
+											 ifTrue: [ 0 ]
+											 ifFalse: [ 1 ])
+									rank: anInteger ] ] ]
+]
+
 { #category : 'accessing' }
 MFCompactPatterns >> exponentFor: anOrder [
 	"The power of ten that the word stands for, for a number whose first digit has the power anOrder."

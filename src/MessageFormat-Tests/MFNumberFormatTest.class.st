@@ -128,7 +128,9 @@ MFNumberFormatTest >> testPercent [
 
 	self assert: ((MFPercentFormat locale: 'en') format: 0.256) equals: '26%'.
 	self assert: ((MFPercentFormat locale: 'fr') format: 1 / 4) equals: '25 %'.
-	self assert: (((MFPercentFormat locale: 'en') compact: 'short') format: 12.5) equals: '1.3K%'
+	self assert: (((MFPercentFormat locale: 'en') compact: 'short') format: 12.5) equals: '1.3K%'.
+	self assert: (((MFPercentFormat locale: 'en') compact: 'short') format: 0.4) equals: '40%'.
+	self assert: (((MFPercentFormat locale: 'sw') compact: 'short') format: 0.4) equals: 'asilimia 40'
 ]
 
 { #category : 'tests' }

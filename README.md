@@ -11,7 +11,8 @@ French and `12,34,567.891` in Hindi.
 The developer writes a message once, translators translate it, and the program
 gives the values. It also writes relative times ("3 days ago"), lists, ranges,
 dates in the calendars of other cultures, and amounts in the units that a country
-uses. The messages are in the syntax of
+uses. It reads the numbers, amounts and measures that people type in their language. The
+messages are in the syntax of
 [Unicode MessageFormat 2](https://www.unicode.org/reports/tr35/tr35-messageFormat.html),
 the standard of part 9 of LDML 48.2. All of it comes from the data of
 [CLDR](https://cldr.unicode.org) 49.1, for all its languages.
@@ -77,8 +78,7 @@ The groups of the baseline are:
 
 ## What it does not do
 
-- It formats, and does not read: no number or date is parsed in the way of a
-  language.
+- It reads numbers in the way of a language, and no dates.
 - It does not know the calendars that depend on who sees the new moon: `islamic`
   and `islamic-rgsa`. [Calendars](docs/calendars.md) lists the ones it has.
 - It does not choose a calendar for you: Thai and Persian dates are in the
@@ -109,6 +109,7 @@ The groups of the baseline are:
   that mix writing directions
 - [Functions](docs/functions.md): numbers, currencies, units and dates, and
   your own functions
+- [Reading numbers](docs/reading.md): what a person types becomes an exact number
 - [Relative times](docs/relative-times.md), [lists](docs/lists.md) and
   [ranges](docs/ranges.md)
 - [Calendars](docs/calendars.md): the calendars other than the Gregorian one

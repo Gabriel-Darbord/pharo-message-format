@@ -38,7 +38,8 @@ Class {
 		'symbols',
 		'precision',
 		'pattern',
-		'patternPrecision'
+		'patternPrecision',
+		'reader'
 	],
 	#category : 'MessageFormat-Numbers-Formatting',
 	#package : 'MessageFormat-Numbers',
@@ -62,6 +63,22 @@ MFNumberFormat class >> pattern: aString locale: aNameOrLocale [
 	^ (self locale: aNameOrLocale)
 		  usePattern: (MFNumberPattern from: aString);
 		  yourself
+]
+
+{ #category : 'private - reading' }
+MFNumberFormat >> addNamesTo: aLayout [
+	"What stands around the number with its sign: nothing."
+
+	aLayout addNames: MFReadingNames none
+]
+
+{ #category : 'private - reading' }
+MFNumberFormat >> addSignsTo: aNumberSigns [
+	"The sign of an exponent can have digits too, such as the 10 of Swedish. They are typed in the same digits as the number."
+
+	aNumberSigns
+		addDecimal: self decimalSign group: self groupSign;
+		addExponent: (aNumberSigns inOwnDigits: (self symbols symbolAt: 'exponential'))
 ]
 
 { #category : 'private' }
@@ -121,9 +138,9 @@ MFNumberFormat >> basicPrecision [
 					^ MFPrecision new
 						  setSignificant: self leastSignificant to: self mostSignificant;
 						  yourself ].
-			(notation isCompact and: [ hasFraction not ]) ifTrue: [ ^ MFPrecision compact ].
+			(self isCompact and: [ hasFraction not ]) ifTrue: [ ^ MFPrecision compact ].
 			^ MFPrecision fraction: self leastFraction to: self mostFraction ].
-	(notation isCompact and: [ hasFraction not and: [ hasSignificant not ] ]) ifTrue: [ ^ MFPrecision compact ].
+	(self isCompact and: [ hasFraction not and: [ hasSignificant not ] ]) ifTrue: [ ^ MFPrecision compact ].
 	^ MFPrecision new
 		  setSignificant: self leastSignificant to: self mostSignificant;
 		  setFraction: self leastFraction to: self mostFraction;
@@ -156,15 +173,23 @@ MFNumberFormat >> categoryOrOtherOf: aRoundedNumberOrNil [
 MFNumberFormat >> compact: aWidth [
 	"`short` for 1.2M, `long` for 1.2 million."
 
-	notation := MFCompactNotation new
-		            width: aWidth;
-		            yourself
+	self notation: (MFCompactNotation new
+			 width: aWidth;
+			 yourself)
 ]
 
 { #category : 'accessing' }
 MFNumberFormat >> compactPatterns [
 
 	^ self symbols compactPatternsAt: { notation width }
+]
+
+{ #category : 'private - reading' }
+MFNumberFormat >> decimalOf: aNumberMeaning [
+	"The number before my scale: 25% is a quarter."
+
+	(scale isFloat or: [ scale <= 0 ]) ifTrue: [ MFError signal: 'Only a format with a scale greater than zero reads numbers' ].
+	^ aNumberMeaning decimal * (1 / scale)
 ]
 
 { #category : 'private' }
@@ -200,11 +225,27 @@ MFNumberFormat >> digitsOf: aRoundedNumber [
 	^ parts
 ]
 
+{ #category : 'private - reading' }
+MFNumberFormat >> expectedName [
+	"The currency or unit that a text must have, or nil."
+
+	^ nil
+]
+
+{ #category : 'private - reading' }
+MFNumberFormat >> fillLayout: aLayout [
+	"Say what a text of mine can look like."
+
+	self addNamesTo: aLayout.
+	notation addPatternsOf: self to: aLayout
+]
+
 { #category : 'private' }
 MFNumberFormat >> forgetPattern [
 	"What was found for the options before counts no more. A pattern that the program gave stays."
 
-	pattern := patternPrecision
+	pattern := patternPrecision.
+	reader := nil
 ]
 
 { #category : 'formatting' }
@@ -285,6 +326,19 @@ MFNumberFormat >> grouping: aSymbol [
 	grouping := aSymbol
 ]
 
+{ #category : 'private - reading' }
+MFNumberFormat >> hasNameForPair: aNameOrNil [
+	"Whether this is one unit per another, and the language has a name for both together. Only units have such names."
+
+	^ false
+]
+
+{ #category : 'testing' }
+MFNumberFormat >> hasSignIn: parts [
+
+	^ parts anySatisfy: [ :each | #( #minusSign #plusSign ) includes: each key ]
+]
+
 { #category : 'initialization' }
 MFNumberFormat >> initialize [
 
@@ -304,7 +358,7 @@ MFNumberFormat >> integerDigitsOf: aRoundedNumber [
 
 	| integer minimum digits |
 	integer := aRoundedNumber integerPart.
-	minimum := minimumInteger ifNil: [ self pattern minimumInteger ].
+	minimum := self leastInteger.
 	digits := integer = 0
 		          ifTrue: [ '' ]
 		          ifFalse: [ integer printString ].
@@ -312,6 +366,13 @@ MFNumberFormat >> integerDigitsOf: aRoundedNumber [
 	^ digits size < minimum
 		  ifTrue: [ digits padLeftTo: minimum with: $0 ]
 		  ifFalse: [ digits ]
+]
+
+{ #category : 'testing' }
+MFNumberFormat >> isCompact [
+	"Whether I write large numbers with a word or a letter, such as `1.2K`."
+
+	^ notation isCompact
 ]
 
 { #category : 'private' }
@@ -340,6 +401,12 @@ MFNumberFormat >> leastFraction [
 ]
 
 { #category : 'private' }
+MFNumberFormat >> leastInteger [
+
+	^ minimumInteger ifNil: [ self pattern minimumInteger ]
+]
+
+{ #category : 'private' }
 MFNumberFormat >> leastSignificant [
 
 	^ minimumSignificant ifNil: [ 1 ]
@@ -348,7 +415,7 @@ MFNumberFormat >> leastSignificant [
 { #category : 'private' }
 MFNumberFormat >> literalKind [
 
-	^ notation isCompact
+	^ self isCompact
 		  ifTrue: [ #compact ]
 		  ifFalse: [ #literal ]
 ]
@@ -432,7 +499,8 @@ MFNumberFormat >> mostSignificant [
 { #category : 'settings' }
 MFNumberFormat >> notation: aNotation [
 
-	notation := aNotation
+	notation := aNotation.
+	reader := nil
 ]
 
 { #category : 'settings' }
@@ -507,6 +575,14 @@ MFNumberFormat >> piecesFor: aDecimal with: aBlock [
 		  yourself
 ]
 
+{ #category : 'copying' }
+MFNumberFormat >> postCopy [
+	"A copy gets other settings, so it finds out itself what it can read."
+
+	super postCopy.
+	reader := nil
+]
+
 { #category : 'accessing' }
 MFNumberFormat >> precision [
 
@@ -528,6 +604,54 @@ MFNumberFormat >> printOn: aStream [
 				nextPut: $(;
 				nextPutAll: locale name;
 				nextPut: $) ]
+]
+
+{ #category : 'reading' }
+MFNumberFormat >> read: aString [
+	"The exact number that the text stands for: an integer or a fraction. Signal an MFReadError when it has no meaning here, or more than one."
+
+	^ (self readDecimal: aString) asNumber
+]
+
+{ #category : 'reading' }
+MFNumberFormat >> read: aString ifError: aBlock [
+	"The block can take the MFReadError."
+
+	^ [ self read: aString ]
+		  on: MFReadError
+		  do: [ :error | error return: (aBlock cull: error) ]
+]
+
+{ #category : 'reading' }
+MFNumberFormat >> readDecimal: aString [
+	"As read:, with the sign of -0."
+
+	^ self decimalOf: (self reader meaningOf: aString)
+]
+
+{ #category : 'private - reading' }
+MFNumberFormat >> readableGroupSizes [
+	"As groupSizes. Where the language has no groups in a percentage, the ones of its other numbers count, but a pattern of the program is taken as it is. `4,394E7` has too few digits for a group: the comma is more likely the decimal sign of another country."
+
+	| sizes |
+	sizes := self groupSizes.
+	(sizes first = 0 and: [ patternPrecision isNil ]) ifTrue: [ sizes := (MFNumberFormat locale: locale) groupSizes ].
+	^ (notation mostIntegerDigits max: self leastInteger) > sizes first
+		  ifTrue: [ sizes ]
+		  ifFalse: [ #( 0 0 ) ]
+]
+
+{ #category : 'private' }
+MFNumberFormat >> reader [
+
+	^ reader ifNil: [ reader := MFNumberReader for: self ]
+]
+
+{ #category : 'private - reading' }
+MFNumberFormat >> readsNames [
+	"Whether the text must have a currency or a unit."
+
+	^ false
 ]
 
 { #category : 'settings' }
@@ -552,9 +676,9 @@ MFNumberFormat >> roundingPriority: aSymbol [
 
 { #category : 'settings' }
 MFNumberFormat >> scale: aNumber [
-	"Multiply each number before the rounding."
+	"Multiply each number before the rounding. A float stands for its shortest decimal number, as in format:, so the digits stay exact."
 
-	scale := aNumber
+	scale := (MFDecimal from: aNumber) asNumber
 ]
 
 { #category : 'settings' }
@@ -610,9 +734,13 @@ MFNumberFormat >> wrap: parts category: aCategory [
 
 { #category : 'private' }
 MFNumberFormat >> wrap: parts for: aRoundedNumber [
-	"Add what stands around the number with its sign, such as the name of a unit."
+	"Add what stands around the number with its sign, such as the name of a unit. A word that says the number, such as the Arabic for `two days`, has no place for the sign. So a number with a sign keeps its digits, and has the form for all other numbers."
 
-	^ self wrap: parts category: (self categoryOrOtherOf: aRoundedNumber)
+	| category |
+	category := self categoryOrOtherOf: aRoundedNumber.
+	^ self wrap: parts category: (((self hasSignIn: parts) and: [ self wrapperHidesNumber: category ])
+			   ifTrue: [ 'other' ]
+			   ifFalse: [ category ])
 ]
 
 { #category : 'private' }

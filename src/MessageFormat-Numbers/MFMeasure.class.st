@@ -11,7 +11,14 @@ I can also be converted:
 
 ```
 ((MFMeasure number: 1 unit: 'mile') asUnit: 'meter') number
-"""">>> (201168/125)""""
+"">>> (201168/125)""
+```
+
+A unit format also reads me from a text:
+
+```
+((MFUnitFormat locale: 'en') readMeasure: '3.5 km') unit
+"">>> 'kilometer'""
 ```
 "
 Class {
@@ -21,8 +28,8 @@ Class {
 		'number',
 		'unit'
 	],
-	#category : 'MessageFormat-Core-Values',
-	#package : 'MessageFormat-Core',
+	#category : 'MessageFormat-Numbers-Values',
+	#package : 'MessageFormat-Numbers',
 	#tag : 'Values'
 }
 
@@ -32,16 +39,6 @@ MFMeasure class >> number: aNumber unit: aString [
 	^ self new
 		  setNumber: aNumber unit: aString;
 		  yourself
-]
-
-{ #category : 'converting' }
-MFMeasure >> asMessageValueIn: aContext [
-
-	^ MFNumberValue
-		  number: (MFDecimal from: number)
-		  settings: (Dictionary with: 'unit' -> unit)
-		  function: (MFFunctionRegistry standard at: 'unit')
-		  context: aContext
 ]
 
 { #category : 'converting' }

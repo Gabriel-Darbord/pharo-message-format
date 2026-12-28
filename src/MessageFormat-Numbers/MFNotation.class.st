@@ -9,6 +9,13 @@ Class {
 	#tag : 'Notations'
 }
 
+{ #category : 'reading' }
+MFNotation >> addPatternsOf: aFormat to: aLayout [
+	"What can stand around the digits in a text of the format."
+
+	aLayout addPattern: aFormat pattern
+]
+
 { #category : 'accessing' }
 MFNotation >> defaultGrouping [
 
@@ -19,6 +26,13 @@ MFNotation >> defaultGrouping [
 MFNotation >> isCompact [
 
 	^ false
+]
+
+{ #category : 'accessing' }
+MFNotation >> mostIntegerDigits [
+	"How many digits can stand before the decimal sign."
+
+	^ SmallInteger maxVal
 ]
 
 { #category : 'accessing' }

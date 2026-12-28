@@ -524,6 +524,22 @@ MFRandomComparisonTest >> testIntlShortMonths [
 ]
 
 { #category : 'tests' }
+MFRandomComparisonTest >> testIntlSignOfHiddenNumber [
+	"Node writes minus two days as `two days` in Arabic. A word of another number has no reason."
+
+	| comparison |
+	comparison := self comparisonOf: (#( '\u064A\u0648\u0645\u0627\u0646' '\u064A\u0648\u0645' ) collect: [ :text |
+				               {
+					               'unit'.
+					               'ar'.
+					               '-2'.
+					               #( 'unit' 'day' 'unitDisplay' 'long' ).
+					               (self unescaped: text) } ]).
+	self assert: comparison explained size equals: 1.
+	self assert: comparison differences size equals: 1
+]
+
+{ #category : 'tests' }
 MFRandomComparisonTest >> testMixedData [
 	"An entry of the newer release changes the text, and a longer path below an entry nothing more."
 

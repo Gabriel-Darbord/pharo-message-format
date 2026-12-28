@@ -54,6 +54,13 @@ MFNumberSymbols >> compactPatternsAt: aPath [
 		  ifAbsentPut: [ MFCompactPatterns from: texts ]
 ]
 
+{ #category : 'accessing' }
+MFNumberSymbols >> digits [
+	"The ten digits of my numbering system, from zero."
+
+	^ digits
+]
+
 { #category : 'writing' }
 MFNumberSymbols >> digitsFor: aString [
 	"The digits 0 to 9 in my numbering system."

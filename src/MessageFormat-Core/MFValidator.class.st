@@ -82,32 +82,28 @@ MFValidator >> checkVariants [
 
 	| known |
 	known := Set new.
-	message variants do: [ :each | | keys |
-		each keys size = message selectors size ifFalse: [
-			self
-				add: MFVariantKeyMismatch
-				at: each
-				reason: (String streamContents: [ :stream |
-						 stream
-							 nextPutAll: 'The number of keys is ';
-							 print: each keys size;
-							 nextPutAll: ', the number of selectors is ';
-							 print: message selectors size ]) ].
-		keys := each keys collect: [ :key |
-			        key isCatchall
-				        ifTrue: [ nil ]
-				        ifFalse: [ MFNormalizer normalize: key value ] ] as: Array.
-		(known includes: keys) ifTrue: [
-			self
-				add: MFDuplicateVariant
-				at: each
-				reason: 'Another variant has the same keys' ].
-		known add: keys ].
+	message variants do: [ :each |
+			| keys |
+			each keys size = message selectors size ifFalse: [
+					self add: MFVariantKeyMismatch at: each reason: (String streamContents: [ :stream |
+								 stream
+									 nextPutAll: 'The number of keys is ';
+									 print: each keys size;
+									 nextPutAll: ', the number of selectors is ';
+									 print: message selectors size ]) ].
+			keys := each keys
+				        collect: [ :key |
+						        key isCatchall
+							        ifTrue: [ nil ]
+							        ifFalse: [ UnicodeNormalizationForm nfc normalize: key value ] ]
+				        as: Array.
+			(known includes: keys) ifTrue: [ self add: MFDuplicateVariant at: each reason: 'Another variant has the same keys' ].
+			known add: keys ].
 	(message variants anySatisfy: [ :each | each isCatchall ]) ifFalse: [
-		self
-			add: MFMissingFallbackVariant
-			at: (message variants ifEmpty: [ message ] ifNotEmpty: [ :all | all last ])
-			reason: 'One variant must have * for each selector' ]
+			self
+				add: MFMissingFallbackVariant
+				at: (message variants ifEmpty: [ message ] ifNotEmpty: [ :all | all last ])
+				reason: 'One variant must have * for each selector' ]
 ]
 
 { #category : 'validating' }

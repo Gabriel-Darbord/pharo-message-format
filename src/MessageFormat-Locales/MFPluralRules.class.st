@@ -16,7 +16,8 @@ Class {
 	#name : 'MFPluralRules',
 	#superclass : 'Object',
 	#instVars : [
-		'categories'
+		'categories',
+		'samples'
 	],
 	#category : 'MessageFormat-Locales-Plurals',
 	#package : 'MessageFormat-Locales',
@@ -46,6 +47,38 @@ MFPluralRules >> categoryOf: someOperands [
 			(each value anySatisfy: [ :relations | relations allSatisfy: [ :relation | relation matches: someOperands ] ]) ifTrue: [
 				^ each key ] ].
 	^ 'other'
+]
+
+{ #category : 'private' }
+MFPluralRules >> findNumbersIn: aCategory [
+	"No rule needs an integer over 111 or a second fraction digit to show that its category has two numbers."
+
+	| found |
+	found := OrderedCollection new.
+	0 to: 9 do: [ :digit |
+			0 to: 111 do: [ :integer |
+					| fraction |
+					fraction := digit = 0
+						            ifTrue: [ '' ]
+						            ifFalse: [ digit printString ].
+					(self categoryOf: (MFPluralOperands integer: integer fraction: fraction exponent: 0)) = aCategory ifTrue: [
+							found add: integer + (digit / 10).
+							found size = 2 ifTrue: [ ^ found ] ] ] ].
+	^ found
+]
+
+{ #category : 'initialization' }
+MFPluralRules >> initialize [
+
+	super initialize.
+	samples := Dictionary new
+]
+
+{ #category : 'accessing' }
+MFPluralRules >> numbersIn: aCategory [
+	"The first numbers that have this category, two at most. When there is only one, a word of this category says the number itself: `two` in Arabic is always 2. In Hebrew `one` is 1 and also 0.1, and in French 0 and 1."
+
+	^ samples at: aCategory ifAbsentPut: [ self findNumbersIn: aCategory ]
 ]
 
 { #category : 'initialization' }

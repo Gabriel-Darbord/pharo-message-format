@@ -1,5 +1,5 @@
 "
-I hold what MFIntlConformanceTest reads: the cases that Node wrote, and the data of the release of CLDR that Node has.
+I hold what MFIntlConformanceTest reads: the cases that Node and ICU4J wrote, and the data of the release of CLDR that Node has.
 
 The program `checks/intl.sh` fills a directory, and the variable `MESSAGEFORMAT_INTL` of the environment names it. The first time I make `data` in it, which takes a few minutes. Without the variable I hold nothing.
 "
@@ -23,7 +23,6 @@ MFIntlFiles >> buildData [
 	target := directory / 'data-unfinished'.
 	MFDataBuilder new
 		source: directory / 'cldr';
-		unicode: directory / 'ucd';
 		target: target;
 		build.
 	target renameTo: 'data'

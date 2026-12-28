@@ -75,8 +75,7 @@ MFLocaleData defaultDirectory: '/path/to/data' asFileReference
 ## Make the data from another release
 
 `MFDataBuilder` makes the files from
-[cldr-json](https://github.com/unicode-org/cldr-json) and the Unicode character
-database. cldr-json leaves out what a language has for digits that it does not
+[cldr-json](https://github.com/unicode-org/cldr-json). cldr-json leaves out what a language has for digits that it does not
 use, which patterns a calendar has itself, and the units. These come from the XML of
 [CLDR](https://github.com/unicode-org/cldr) itself, and the scale of Beaufort from its
 tools, at the same release.
@@ -96,7 +95,6 @@ Then evaluate in an image that has the group `Tools`:
 ```smalltalk
 MFDataBuilder new
 	source: '/path/to/release/cldr' asFileReference;
-	unicode: '/path/to/release/ucd' asFileReference;
 	target: 'data' asFileReference;
 	build
 ```

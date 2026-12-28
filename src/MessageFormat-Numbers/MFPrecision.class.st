@@ -125,18 +125,22 @@ MFPrecision >> round: aMagnitude negative: aBoolean [
 
 { #category : 'rounding' }
 MFPrecision >> roundDecimal: aDecimal [
+	"The rounding can add a digit: 0.9998 with three digits is 1.00. The limits for the fraction are compared with the places that are left then."
 
-	| order usesFraction places coefficient |
-	maximumSignificant ifNil: [
-		^ self shorten: (self coefficientOf: aDecimal places: maximumFraction) places: maximumFraction to: minimumFraction ].
+	| order places coefficient |
+	maximumSignificant ifNil: [ ^ self roundFractionOf: aDecimal ].
 	order := aDecimal order.
 	places := maximumSignificant - 1 - order.
-	usesFraction := self prefersFractionTo: places.
-	usesFraction ifTrue: [ places := maximumFraction ].
 	coefficient := self coefficientOf: aDecimal places: places.
-	usesFraction ifTrue: [ ^ self shorten: coefficient places: places to: minimumFraction ].
 	(coefficient numberOfDigitsInBase: 10) > maximumSignificant ifTrue: [ order := order + 1 ].
+	(self prefersFractionTo: maximumSignificant - 1 - order) ifTrue: [ ^ self roundFractionOf: aDecimal ].
 	^ self shorten: coefficient places: places to: minimumSignificant - 1 - order
+]
+
+{ #category : 'private' }
+MFPrecision >> roundFractionOf: aDecimal [
+
+	^ self shorten: (self coefficientOf: aDecimal places: maximumFraction) places: maximumFraction to: minimumFraction
 ]
 
 { #category : 'initialization' }
